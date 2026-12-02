@@ -3,6 +3,8 @@
 Four browser games built with [three.js](https://threejs.org) and [Vite](https://vite.dev):
 **Skyforge Drift**, **Ember Keep**, **Coral Bay** (open world) and **Vanguard** (tactical FPS).
 
+**Play online:** https://alhusamia.github.io/game/ (redeployed automatically on every push to `main`).
+
 ## Run
 Double-click **Start Games.command**: it starts a local server and opens the menu at http://localhost:5173.
 Close the Terminal window to stop it. (The first run installs packages if `node_modules` is missing.)
