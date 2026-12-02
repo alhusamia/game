@@ -6,7 +6,7 @@ import { S } from '../core/settings.js';
 import { match, view } from '../core/state.js';
 import { $, DEG, V3, clamp, lerp, rnd } from '../core/util.js';
 import { chars, eye, player } from '../game/characters.js';
-import { KS, booms } from '../game/killstreaks.js';
+import { KS } from '../game/killstreaks.js';
 import { G, POSE, W, rifle } from '../game/loadout.js';
 import { H, step } from '../game/sim.js';
 import { decals, parts, puff, shells, updateFx } from './fx.js';
@@ -47,7 +47,8 @@ renderer.setAnimationLoop(() => {
   if (!match.paused && match.state !== 'results') { acc += dt; while (acc >= H) { step(H); acc -= H; } }
   const P = player;
   // camera
-  if (KS.chopper && P.alive) { // on-rails orbit 32 m above Foundry
+  if (KS.missile && P.alive) { const m = KS.missile; camera.position.copy(m.pos); camera.rotation.set(m.pitch, m.yaw, 0); $('chopInfo').textContent = `${Math.max(0, m.pos.y).toFixed(0)} m · ${W.firing ? 'BOOST' : ''}`; }
+  else if (KS.chopper && P.alive) { // on-rails orbit 32 m above Foundry
     const c = KS.chopper; camera.position.set(Math.cos(c.ang) * 24, 32 + Math.sin(c.ang * 2) * 1.5, Math.sin(c.ang) * 20);
     camera.rotation.set(c.pitch + (view.shake ? rnd(-1, 1) * view.shake * .002 : 0), c.yaw, 0);
     $('chopInfo').textContent = `${Math.ceil(c.t)} s · ${c.ammo}`;
@@ -105,11 +106,12 @@ renderer.setAnimationLoop(() => {
 
   // world fx
   updateFx(dt);
-  for (const p of parts) if (p.visible) { const u = p.userData; u.life -= dt; u.v.y -= 9 * dt; p.position.addScaledVector(u.v, dt); p.scale.multiplyScalar(.97); if (u.life <= 0) p.visible = false; }
+  for (const p of parts) if (p.visible) { const u = p.userData; u.life -= dt; u.v.y -= 9 * dt; p.position.addScaledVector(u.v, dt); p.scale.multiplyScalar(u.shrink ?? .97);
+    if (p.position.y < .03 && u.v.y < 0) { p.position.y = .03; u.v.y *= -.3; u.v.x *= .6; u.v.z *= .6; } if (u.life <= 0) p.visible = false; } // debris bounces
   for (const d of decals) if (d.visible && match.time - d.userData.born > 18) { d.material.opacity = Math.max(0, 1 - (match.time - d.userData.born - 18) / 2); if (d.material.opacity <= 0) d.visible = false; }
   // your own soldier, seen in third person: same model as the bots, always shouldering the gun except while sprinting
   const body = view.playerBody;
-  if (body && P.alive && !KS.chopper) {
+  if (body && P.alive && !KS.chopper && !KS.missile) {
     const bu = body.userData;
     if (view.tp && P.mesh !== body) { P.mesh = body; body.visible = bu.gun.visible = true; bu.deadT = 0; }
     if (!view.tp && P.mesh === body) { P.mesh = null; body.visible = bu.gun.visible = bu.muzzle.visible = false; }
@@ -133,7 +135,6 @@ renderer.setAnimationLoop(() => {
   const dp = dust.geometry.attributes.position; for (let i = 0; i < dp.count; i++) dp.setY(i, (dp.getY(i) + dt * .08) % 7.2); dp.needsUpdate = true;
 
   renderer.autoClear = true; if (S.gfx) composer.render(dt); else renderer.render(scene, camera);
-  for (const sp of booms) if (sp.visible) { sp.userData.life -= dt; sp.material.opacity = sp.userData.life / .45; sp.scale.multiplyScalar(1 + dt * 1.5); if (sp.userData.life <= 0) sp.visible = false; }
-  if (P.alive && match.state !== 'results' && !scoped && !KS.chopper && !view.tp) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, vmCam); }
+  if (P.alive && match.state !== 'results' && !scoped && !KS.chopper && !KS.missile && !view.tp) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, vmCam); }
   updateHUD(dt);
 });

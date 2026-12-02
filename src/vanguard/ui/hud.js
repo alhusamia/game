@@ -24,9 +24,13 @@ export const mmBg = document.createElement('canvas'); mmBg.width = 160; mmBg.hei
 let hudTick = 0, lastFilter = '';
 // blood at the screen edges: splatter drawn once, shown more as health drops
 { const c = document.createElement('canvas'); c.width = 640; c.height = 360; const g = c.getContext('2d');
-  for (let i = 0; i < 140; i++) { const e = Math.random() * 4 | 0, t = Math.random(), d = Math.pow(Math.random(), 2.2) * 70;
-    const [x, y] = [[t * 640, d], [t * 640, 360 - d], [d, t * 360], [640 - d, t * 360]][e], r = Math.random() * 9 + 2;
-    g.fillStyle = `rgba(${110 + Math.random() * 40 | 0},0,0,${.35 + Math.random() * .4})`; g.beginPath(); g.ellipse(x, y, r * (1 + Math.random()), r, Math.random() * 3, 0, 7); g.fill(); }
+  for (let k = 0; k < 9; k++) { // splatters hug the corners and edges: a dark core, satellite drops, a few runs
+    const corner = k % 4, cx = (corner & 1 ? 640 : 0) + (Math.random() - .5) * (k < 4 ? 120 : 520) * (corner & 1 ? -1 : 1) * (k < 4 ? 1 : 0) + (k >= 4 ? Math.random() * 640 * 0 : 0), cy = (corner & 2 ? 360 : 0);
+    const x0 = k < 4 ? cx : Math.random() < .5 ? (Math.random() < .5 ? 0 : 640) : Math.random() * 640, y0 = k < 4 ? cy : x0 === 0 || x0 === 640 ? Math.random() * 360 : (Math.random() < .5 ? 0 : 360);
+    const R = 30 + Math.random() * 45, gr = g.createRadialGradient(x0, y0, 0, x0, y0, R * 1.6); gr.addColorStop(0, 'rgba(70,0,0,.85)'); gr.addColorStop(.55, 'rgba(90,2,2,.55)'); gr.addColorStop(1, 'rgba(90,2,2,0)');
+    g.fillStyle = gr; g.beginPath(); for (let a = 0; a < 6.3; a += .35) { const r = R * (.7 + Math.random() * .6); g.lineTo(x0 + Math.cos(a) * r * 1.6, y0 + Math.sin(a) * r * 1.6); } g.fill();
+    for (let d = 0; d < 26; d++) { const a = Math.random() * 6.3, r = R * (.9 + Math.random() * .8), s = Math.random() * 3.5 + .8; g.fillStyle = `rgba(${70 + Math.random() * 30 | 0},0,0,${.5 + Math.random() * .4})`; g.beginPath(); g.arc(x0 + Math.cos(a) * r, y0 + Math.sin(a) * r, s, 0, 7); g.fill(); }
+  }
   $('blood').style.backgroundImage = `url(${c.toDataURL()})`; }
 export function updateHUD(dt) {
   const P = player;
@@ -46,10 +50,10 @@ export function updateHUD(dt) {
   if (filt !== lastFilter) { lastFilter = filt; $('game').style.filter = filt; }
   // crosshair gap follows the real spread cone
   const spread = currentSpread() * DEG / 2, gap = Math.max(5, Math.tan(spread) / Math.tan(camera.fov * DEG / 2) * innerHeight / 2);
-  $('cross').style.setProperty('--gap', gap.toFixed(1) + 'px'); $('cross').style.opacity = P.alive && !P.sprinting && W.switchT <= 0 && !KS.chopper ? (view.tp ? 1 : 1 - W.ads) : 0; for (const id of ['ammo', 'streak', 'health']) $(id).style.opacity = KS.chopper ? 0 : 1;
+  $('cross').style.setProperty('--gap', gap.toFixed(1) + 'px'); $('cross').style.opacity = P.alive && !P.sprinting && W.switchT <= 0 && !(KS.chopper || KS.missile) ? (view.tp ? 1 : 1 - W.ads) : 0; for (const id of ['ammo', 'streak', 'health']) $(id).style.opacity = (KS.chopper || KS.missile) ? 0 : 1;
   view.hitT -= dt; $('hitm').style.opacity = view.hitT > 0 ? 1 : 0; $('hitm').style.transform = `scale(${view.hitT > .06 ? 1.15 : 1})`;
   view.dirT -= dt; $('dmgDir').style.opacity = clamp(view.dirT, 0, 1);
-  const prompt = !P.alive ? '' : W.reloadT > 0 ? 'Reloading' : W.mag === 0 ? (W.reserve ? 'Press R to reload' : 'Out of ammo') : P.protectT > 0 ? 'Spawn protected' : '';
+  const prompt = !P.alive || KS.chopper || KS.missile ? '' : W.reloadT > 0 ? 'Reloading' : W.mag === 0 ? (W.reserve ? 'Press R to reload' : 'Out of ammo') : P.protectT > 0 ? 'Spawn protected' : '';
   if ($('prompt').textContent !== prompt) $('prompt').textContent = prompt;
   const ksHtml = MYSTREAKS.map((id, i) => { const cost = streakCost(id), n = KS.inv[id] || 0;
     return `<div class="ks ${n ? 'ready' : ''}"><kbd>${4 + i}</kbd><b>${STREAKS[id].name}${n > 1 ? ' ×' + n : ''}</b>${n ? 'READY' : `${Math.min(P.streak, cost)} / ${cost} kills`}<div class="p"><i style="width:${n ? 100 : Math.min(P.streak / cost, 1) * 100}%"></i></div></div>`; }).join('');

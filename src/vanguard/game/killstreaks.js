@@ -1,4 +1,4 @@
-// UAV, care package, airstrike, chopper gunner (+ bot streaks).
+// UAV, care package, mortar, airstrike, sentry, guided missile, chopper gunner, carpet bomber (+ bot streaks).
 import * as THREE from 'three';
 import { SND, noise, tone } from '../audio/sound.js';
 import { KSR, STREAKS } from '../config/loadouts.js';
@@ -6,26 +6,26 @@ import { foe } from '../config/modes.js';
 import { S } from '../core/settings.js';
 import { match, view } from '../core/state.js';
 import { $, DEG, V3, clamp, pick, rnd } from '../core/util.js';
-import { chars, chest, player } from './characters.js';
+import { chars, chest, eye, player } from './characters.js';
 import { MYSTREAKS, W } from './loadout.js';
 import { damage } from './match.js';
 import { lock } from '../input/input.js';
-import { burst, decal, hitmarker, tracer } from '../render/fx.js';
+import { burst, decal, explosion, hitmarker, puff, tracer } from '../render/fx.js';
 import { TEX } from '../render/materials.js';
 import { camera, flashLight, scene, std } from '../render/scene.js';
 import { flashTex } from '../render/viewmodel.js';
 import { mmBg } from '../ui/hud.js';
-import { coneDir, fromAngles, resolveShot } from '../world/collision.js';
+import { blocked, coneDir, fromAngles, los, resolveShot, worldHit } from '../world/collision.js';
 
 // ---------- killstreaks: UAV, care package, airstrike, chopper gunner (+ bot UAVs and airstrikes) ----------
-export const KS = { inv: {}, uav: [0, 0], chopper: null, selecting: false, crates: [], drops: [], bombs: [] };
+export const KS = { inv: {}, uav: [0, 0], chopper: null, missile: null, selecting: false, crates: [], drops: [], bombs: [], sentries: [] };
+export const remote = () => KS.chopper || KS.missile; // the player is flying something: body stands still, camera is elsewhere
+const PICK = { air: 'Precision Airstrike', mortar: 'Mortar Barrage', bomber: 'Carpet Bomber' }; // streaks aimed on the map
 
-export const booms = Array.from({ length: 6 }, () => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: flashTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, color: 0xffb060 })); sp.visible = false; scene.add(sp); sp.userData.life = 0; return sp; });
-let boomI = 0;
 export function banner(text, enemy = false) { const b = $('banner'); b.textContent = text; b.className = enemy ? 'enemy' : ''; void b.offsetWidth; b.classList.add('show'); }
 export function resetStreaks() {
-  for (const cr of KS.crates) scene.remove(cr.mesh); for (const d of KS.drops) scene.remove(d);
-  Object.assign(KS, { inv: {}, uav: [0, 0], chopper: null, selecting: false, crates: [], drops: [], bombs: [] });
+  for (const cr of KS.crates) scene.remove(cr.mesh); for (const d of KS.drops) scene.remove(d); for (const t of KS.sentries) scene.remove(t.mesh);
+  Object.assign(KS, { inv: {}, uav: [0, 0], chopper: null, missile: null, selecting: false, crates: [], drops: [], bombs: [], sentries: [] });
   $('airmap').classList.add('hidden'); $('chopperHud').style.display = 'none';
 }
 export function callUAV(team, by) {
@@ -33,12 +33,14 @@ export function callUAV(team, by) {
   if (team === 0) banner(by.isPlayer ? 'UAV ONLINE' : `UAV ONLINE · ${by.name.toUpperCase()}`); else banner('ENEMY UAV ONLINE', true);
 }
 export function activateStreak(id) {
-  if (KS.selecting || (id === 'chopper' && KS.chopper)) return;
+  if (KS.selecting || ((id === 'chopper' || id === 'missile') && remote())) return;
   if (id === 'uav') callUAV(0, player);
   else if (id === 'care') { dropCrate(player.pos.clone().add(new V3(-Math.sin(player.yaw) * 2, 0, -Math.cos(player.yaw) * 2))); banner('CARE PACKAGE INBOUND'); }
-  else if (id === 'air') { KS.selecting = true; W.firing = false; document.exitPointerLock?.(); $('airmap').classList.remove('hidden'); drawAirMap(); }
+  else if (PICK[id]) { KS.selecting = id; W.firing = false; document.exitPointerLock?.(); $('airTitle').textContent = `${PICK[id]} · choose the target`; $('airHelp').textContent = { air: 'Click a spot. 3 bombs land in a line along the direction you are facing.', mortar: 'Click a spot. 8 shells land scattered around it.', bomber: 'Click a spot. 10 bombs fall in a line through it, along the direction you are facing.' }[id] + ' Esc cancels.'; $('airmap').classList.remove('hidden'); drawAirMap(); }
+  else if (id === 'sentry') placeSentry();
+  else if (id === 'missile') startMissile();
   else if (id === 'chopper') startChopper();
-  if (id !== 'air') KS.inv[id]--; // the airstrike is spent only once a target is chosen
+  if (!PICK[id]) KS.inv[id]--; // map-aimed streaks are spent only once a target is chosen
 }
 function dropCrate(pos) {
   const m = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ ...TEX.wood, color: 0x9a8a6a, roughness: 1 });
@@ -49,51 +51,98 @@ function dropCrate(pos) {
   tone(140, 1.6, { to: 90, type: 'sawtooth', vol: .05 });
 }
 export function openCrate(i) {
-  const r = Math.random(), id = r < .5 ? 'uav' : r < .8 ? 'air' : 'chopper';
+  const r = Math.random(), id = r < .3 ? 'uav' : r < .5 ? 'mortar' : r < .65 ? 'sentry' : r < .8 ? 'air' : r < .9 ? 'missile' : 'chopper';
   KS.inv[id] = (KS.inv[id] || 0) + 1; scene.remove(KS.crates[i].mesh); KS.crates.splice(i, 1);
   const key = MYSTREAKS.indexOf(id); banner(`${STREAKS[id].name.toUpperCase()} ${key >= 0 ? `· PRESS ${4 + key}` : '· ACTIVATES NOW'}`); SND.ready();
-  if (key < 0) { KS.inv[id]--; activateStreak(id); KS.inv[id] = Math.max(0, KS.inv[id] || 0); if (id === 'air') KS.inv[id] = 1; } // not in this class: use it right away
+  if (key < 0) { KS.inv[id]--; activateStreak(id); KS.inv[id] = Math.max(0, KS.inv[id] || 0); if (PICK[id]) KS.inv[id] = 1; } // not in this class: use it right away
 }
 // airstrike target picker: a large top-down map; bombs land 6 m apart along the direction you face
 function airToWorld(e) { const r = $('airCanvas').getBoundingClientRect(); return new V3((e.clientX - r.left) / r.width * 80 - 40, 0, (e.clientY - r.top) / r.height * 60 - 30); }
 function drawAirMap(hover) {
   const x = $('airCanvas').getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(mmBg, 0, 0, 480, 360);
   for (const c of chars) if (c.alive && (!foe(c, player) || KS.uav[0] > match.time)) { x.fillStyle = c.isPlayer ? '#F2F3F5' : foe(c, player) ? '#EF4444' : '#4F9DFF'; x.beginPath(); x.arc((c.pos.x + 40) * 6, (c.pos.z + 30) * 6, c.isPlayer ? 6 : 4, 0, 7); x.fill(); }
-  if (hover) { const f = new V3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)); x.strokeStyle = '#F5A623'; x.lineWidth = 2;
-    for (const k of [-1, 0, 1]) { const p = hover.clone().addScaledVector(f, k * 6); x.beginPath(); x.arc((p.x + 40) * 6, (p.z + 30) * 6, KSR.airRadius * 6, 0, 7); x.stroke(); } }
+  if (hover) { x.strokeStyle = '#F5A623'; x.lineWidth = 2; const ring = (p, r) => { x.beginPath(); x.arc((p.x + 40) * 6, (p.z + 30) * 6, r * 6, 0, 7); x.stroke(); };
+    for (const b of strikePlan(KS.selecting, hover)) ring(b.pos, KS.selecting === 'mortar' ? .8 : b.r);
+    if (KS.selecting === 'mortar') { x.setLineDash([6, 5]); ring(hover, KSR.mortarSpread + KSR.mortarRadius); x.setLineDash([]); } }
 }
 $('airCanvas').addEventListener('mousemove', e => drawAirMap(airToWorld(e)));
+// where each bomb / shell of a map-aimed streak lands (the hover preview uses the same plan, minus the mortar's randomness)
+function strikePlan(id, t, f = new V3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)), by = player, delay = 0) {
+  if (id === 'mortar') return Array.from({ length: KSR.mortarCount }, (_, i) => { const a = rnd(0, 6.3), d = Math.sqrt(Math.random()) * KSR.mortarSpread;
+    return { pos: t.clone().add(new V3(Math.cos(a) * d, 0, Math.sin(a) * d)), t: 2.6 + delay + i * rnd(.25, .5), by, r: KSR.mortarRadius, dmg: KSR.mortarDamage, k: .85, src: 'mortar', whistle: true }; });
+  if (id === 'bomber') return Array.from({ length: KSR.bomberCount }, (_, i) => { const o = (i - (KSR.bomberCount - 1) / 2) * KSR.bomberGap;
+    return { pos: t.clone().addScaledVector(f, o), t: KSR.airDelay + delay + i * .14, by, r: KSR.bomberRadius, dmg: KSR.bomberDamage, k: 1.05, src: 'bomber' }; });
+  return [-1, 0, 1].map((k, i) => ({ pos: t.clone().addScaledVector(f, k * 6), t: KSR.airDelay + delay + i * .25, by, r: KSR.airRadius, dmg: KSR.airDamage, k: 1.2, src: 'air' }));
+}
 $('airCanvas').addEventListener('click', e => {
-  const t = airToWorld(e), f = new V3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
-  [-1, 0, 1].forEach((k, i) => KS.bombs.push({ pos: t.clone().addScaledVector(f, k * 6), t: KSR.airDelay + i * .25, by: player }));
-  KS.inv.air--; KS.selecting = false; $('airmap').classList.add('hidden'); banner('AIRSTRIKE INBOUND'); SND.jets(); lock();
+  const id = KS.selecting; KS.bombs.push(...strikePlan(id, airToWorld(e)));
+  KS.inv[id]--; KS.selecting = false; $('airmap').classList.add('hidden'); banner({ air: 'AIRSTRIKE INBOUND', mortar: 'MORTARS INBOUND', bomber: 'CARPET BOMBER INBOUND' }[id]); id === 'mortar' ? tone(300, .5, { to: 200, type: 'square', vol: .05 }) : SND.jets(); lock();
 });
 addEventListener('keydown', e => { if (e.code === 'Escape' && KS.selecting) { KS.selecting = false; $('airmap').classList.add('hidden'); match.paused = true; $('pause').classList.remove('hidden'); } });
-export function botAirstrike(by) {
+export function botAirstrike(by, id = 'air') {
   const foes = chars.filter(c => c.alive && foe(c, by)); if (!foes.length) return;
-  const t = pick(foes).pos.clone(), a = rnd(0, Math.PI * 2), f = new V3(Math.cos(a), 0, Math.sin(a));
-  [-1, 0, 1].forEach((k, i) => KS.bombs.push({ pos: t.clone().addScaledVector(f, k * 6), t: KSR.airDelay + .8 + i * .25, by }));
-  banner(by.team === 0 ? `AIRSTRIKE INBOUND · ${by.name.toUpperCase()}` : 'ENEMY AIRSTRIKE INBOUND', by.team === 1); SND.jets();
+  const t = pick(foes).pos.clone(), a = rnd(0, Math.PI * 2); KS.bombs.push(...strikePlan(id, t, new V3(Math.cos(a), 0, Math.sin(a)), by, .8));
+  const what = id === 'mortar' ? 'MORTARS' : 'AIRSTRIKE'; banner(by.team === 0 ? `${what} INBOUND · ${by.name.toUpperCase()}` : `ENEMY ${what} INBOUND`, by.team === 1); if (id !== 'mortar') SND.jets();
 }
-function explode(pos, by) {
+function explode(pos, by, { r = KSR.airRadius, dmg = KSR.airDamage, k = 1.2, src = 'air' } = {}) {
   for (const c of chars) {
     if (!c.alive || !foe(c, by)) continue;
-    const d = chest(c).distanceTo(pos.clone().setY(1)); if (d < KSR.airRadius) damage(c, KSR.airDamage * (1 - d / KSR.airRadius * .7), by, false, 'air');
+    const d = chest(c).distanceTo(pos.clone().setY(Math.max(1, pos.y))); if (d < r) damage(c, dmg * (1 - d / r * .7), by, false, src);
   }
-  const sp = booms[boomI++ % booms.length]; sp.position.copy(pos).setY(1.6); sp.scale.setScalar(9); sp.visible = true; sp.userData.life = .45;
-  for (let i = 0; i < 3; i++) burst(pos.clone().setY(.5), new V3(0, 1, 0), i ? 'concrete' : 'metal');
-  flashLight.position.copy(pos).setY(3); flashLight.intensity = 60;
-  const dist = pos.distanceTo(camera.position); SND.boom(dist); if (S.shake) view.shake = Math.max(view.shake, clamp(3 - dist / 12, 0, 3));
+  explosion(pos, k);
+  for (let i = 0; i < 2; i++) burst(pos.clone().setY(Math.max(.5, pos.y)), new V3(0, 1, 0), i ? 'concrete' : 'metal');
+  flashLight.position.copy(pos).setY(Math.max(3, pos.y + 2)); flashLight.intensity = 80 * k;
+  const dist = pos.distanceTo(camera.position); SND.boom(dist); if (S.shake) view.shake = Math.max(view.shake, clamp(3.2 * k - dist / 12, 0, 3));
 }
+// ---------- sentry gun: tripod turret placed in front of you, tracks and shoots enemies it can see ----------
+const sentryMat = { body: std(0x3a3e3a, { metalness: .4, roughness: .55 }), dark: std(0x1c1d1f, { metalness: .6, roughness: .4 }), lamp: new THREE.MeshBasicMaterial({ color: 0x4f9dff }) };
+function placeSentry() {
+  const f = new V3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)); let pos = player.pos.clone().addScaledVector(f, 1.6); if (blocked(pos, 1.2)) pos = player.pos.clone(); pos.y = player.pos.y;
+  const m = new THREE.Group(), head = new THREE.Group(), add = (par, geo, mat, x, y, z, rx = 0, rz = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.set(rx, 0, rz); o.castShadow = true; par.add(o); return o; };
+  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2, leg = add(m, new THREE.CylinderGeometry(.025, .02, .9), sentryMat.dark, Math.cos(a) * .28, .4, Math.sin(a) * .28); leg.lookAt(0, 1.2, 0); leg.rotateX(Math.PI / 2); }
+  add(m, new THREE.CylinderGeometry(.05, .05, .25), sentryMat.dark, 0, .82, 0); head.position.y = .98; m.add(head);
+  add(head, new THREE.BoxGeometry(.3, .24, .42), sentryMat.body, 0, 0, 0); add(head, new THREE.BoxGeometry(.2, .14, .2), sentryMat.body, .2, -.05, .05);          // receiver, ammo box
+  add(head, new THREE.CylinderGeometry(.03, .03, .55, 10), sentryMat.dark, 0, .02, -.45, Math.PI / 2); add(head, new THREE.BoxGeometry(.34, .3, .03), sentryMat.dark, 0, .02, -.16); // barrel, shield
+  add(head, new THREE.BoxGeometry(.04, .04, .04), sentryMat.lamp, 0, .14, .1);
+  const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: flashTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); fl.position.set(0, .02, -.75); fl.scale.setScalar(.4); fl.visible = false; head.add(fl);
+  m.position.copy(pos); head.rotation.y = player.yaw; scene.add(m);
+  KS.sentries.push({ mesh: m, head, fl, t: KSR.sentryTime, cd: 0, aim: player.yaw, by: player }); banner('SENTRY GUN DEPLOYED'); tone(500, .08, { type: 'square', vol: .06 }); tone(800, .1, { type: 'square', vol: .06, delay: .1 });
+}
+function sentryStep(tr, h) {
+  tr.t -= h; tr.cd -= h; tr.fl.visible = tr.cd > 60 / KSR.sentryRpm - .04;
+  const o = tr.mesh.position.clone().setY(tr.mesh.position.y + 1); let best = null, bd = KSR.sentryRange;
+  for (const c of chars) { if (!c.alive || !foe(c, tr.by)) continue; const d = c.pos.distanceTo(tr.mesh.position); if (d < bd && los(o, chest(c))) { bd = d; best = c; } }
+  const want = best ? Math.atan2(-(best.pos.x - o.x), -(best.pos.z - o.z)) : tr.aim + Math.sin(match.time * .8) * .02; // idle: slow sweep
+  let d = want - tr.head.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); tr.head.rotation.y += clamp(d, -4 * h, 4 * h);
+  if (!best || Math.abs(d) > .12 || tr.cd > 0 || match.state !== 'live') return;
+  tr.cd += 60 / KSR.sentryRpm; const dir = coneDir(chest(best).sub(o).normalize(), 2.2 * DEG / 2), hit = resolveShot(o, dir, tr.by, KSR.sentryRange + 5);
+  if (hit.target && foe(hit.target, tr.by)) { const k = damage(hit.target, KSR.sentryDmg, tr.by, hit.part === 'head', 'sentry'); if (tr.by.isPlayer && k) hitmarker('kill'); burst(hit.point, null, 'flesh'); }
+  else if (hit.normal) { burst(hit.point, hit.normal, hit.surf); decal(hit.point, hit.normal); }
+  tracer(o.clone().addScaledVector(dir, .7), hit.point); SND.farShot(o);
+}
+// ---------- guided missile: launched high above the map, you steer it down; click to boost ----------
+function startMissile() {
+  KS.missile = { pos: new V3(player.pos.x * .4, 95, player.pos.z * .4 + 18), yaw: player.yaw, pitch: -1.2, t: KSR.missileTime, trail: 0 };
+  W.firing = W.adsHeld = false; banner('GUIDED MISSILE AWAY'); SND.jets(); showBody(); $('chopperHud').style.display = 'block'; $('remoteLabel').textContent = 'Guided missile · steer with the mouse · left click to boost';
+}
+export function endMissile() { KS.missile = null; $('chopperHud').style.display = 'none'; hideBody(); }
+function missileStep(h) {
+  const m = KS.missile, sp = W.firing ? KSR.missileBoost : KSR.missileSpeed, d = fromAngles(m.yaw, m.pitch), step = sp * h; m.t -= h;
+  let hit = worldHit(m.pos, d, step); const near = chars.find(c => c.alive && foe(c, player) && chest(c).distanceTo(m.pos) < 1.4);
+  if ((m.trail -= h) <= 0) { m.trail = .03; puff(m.pos.clone().addScaledVector(d, -1.5), 0xbab4aa, { size: .5, grow: 3, life: 2.5, rise: .2, alpha: .45 }); }
+  if (hit || near || m.t <= 0 || m.pos.y < .3) { const at = hit ? m.pos.clone().addScaledVector(d, hit.t) : m.pos.clone(); endMissile();
+    explode(at, player, { r: KSR.missileRadius, dmg: KSR.missileDamage, k: 1.5, src: 'missile' }); return; }
+  m.pos.addScaledVector(d, step);
+}
+const showBody = () => { if (view.playerBody) { player.mesh = view.playerBody; view.playerBody.visible = true; view.playerBody.userData.gun.visible = true; view.playerBody.userData.deadT = 0; view.playerBody.rotation.set(0, player.yaw, 0); } };
+const hideBody = () => { if (player.alive && view.playerBody) { view.playerBody.visible = false; view.playerBody.userData.gun.visible = false; player.mesh = null; } };
 function startChopper() {
   KS.chopper = { t: KSR.chopperTime, ang: Math.atan2(player.pos.z, player.pos.x), yaw: player.yaw, pitch: -.75, fireCd: 0, ammo: KSR.chopperAmmo };
-  W.firing = false; W.adsHeld = false; banner('CHOPPER GUNNER ONLINE'); SND.jets();
-  if (view.playerBody) { player.mesh = view.playerBody; view.playerBody.visible = true; view.playerBody.userData.gun.visible = true; view.playerBody.userData.deadT = 0; view.playerBody.rotation.set(0, player.yaw, 0); }
-  $('chopperHud').style.display = 'block';
+  W.firing = false; W.adsHeld = false; banner('CHOPPER GUNNER ONLINE'); SND.jets(); showBody();
+  $('chopperHud').style.display = 'block'; $('remoteLabel').textContent = 'Chopper gunner · left click to fire';
 }
 export function endChopper() {
-  KS.chopper = null; $('chopperHud').style.display = 'none';
-  if (player.alive && view.playerBody) { view.playerBody.visible = false; view.playerBody.userData.gun.visible = false; player.mesh = null; }
+  KS.chopper = null; $('chopperHud').style.display = 'none'; hideBody();
 }
 function chopperFire() {
   const c = KS.chopper, o = camera.position.clone(), dir = coneDir(fromAngles(c.yaw, c.pitch), 1.4 * DEG / 2), hit = resolveShot(o, dir, player, 160);
@@ -104,7 +153,11 @@ function chopperFire() {
   SND.minigun(); if (S.shake) view.shake = Math.max(view.shake, .25);
 }
 export function streakStep(h) {
-  for (let i = KS.bombs.length - 1; i >= 0; i--) { const b = KS.bombs[i]; if ((b.t -= h) <= 0) { explode(b.pos, b.by); KS.bombs.splice(i, 1); } }
+  for (let i = KS.bombs.length - 1; i >= 0; i--) { const b = KS.bombs[i]; b.t -= h;
+    if (b.whistle && b.t < 1 && !b.heard) { b.heard = true; tone(2200, 1, { to: 600, type: 'sine', vol: clamp(.12 - b.pos.distanceTo(camera.position) / 400, .02, .1) }); } // incoming-shell whistle
+    if (b.t <= 0) { explode(b.pos, b.by, b); KS.bombs.splice(i, 1); } }
+  for (let i = KS.sentries.length - 1; i >= 0; i--) { const tr = KS.sentries[i]; sentryStep(tr, h); if (tr.t <= 0) { scene.remove(tr.mesh); KS.sentries.splice(i, 1); } }
+  if (KS.missile && match.state === 'live') missileStep(h); else if (KS.missile) endMissile();
   for (const cr of KS.crates) if (!cr.landed) { cr.t -= h; cr.mesh.position.y = cr.y + Math.max(0, cr.t / KSR.careDelay) * 25; cr.mesh.rotation.y += h * .6; if (cr.t <= 0) { cr.landed = true; noise(.3, { freq: 600, to: 120, vol: .3 }); } }
   for (const d of KS.drops) d.rotation.y += h * 2;
   const c = KS.chopper; if (!c) return;

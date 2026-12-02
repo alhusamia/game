@@ -53,7 +53,7 @@
   <div id="spawnCard"></div>
   <div id="streak"></div>
   <div id="banner"></div>
-  <div id="chopperHud"><div class="tint"></div><div class="ring"></div><div class="info"><div class="label">Chopper gunner · left click to fire</div><div class="h2 mono" id="chopInfo"></div></div></div>
+  <div id="chopperHud"><div class="tint"></div><div class="ring"></div><div class="info"><div class="label" id="remoteLabel">Chopper gunner · left click to fire</div><div class="h2 mono" id="chopInfo"></div></div></div>
   <div id="cross"><i></i><i></i><i></i><i></i></div>
   <div id="hitm"><i></i><i></i><i></i><i></i></div>
   <div id="dmgDir"><i></i></div>
@@ -92,10 +92,10 @@
   <div class="label">Perks · one per slot</div><div id="loPerks" style="margin:8px 0 16px"></div>
   <div class="label">Killstreaks · pick 3 <span class="muted" style="text-transform:none;letter-spacing:0">· kills in one life, activate with 4 / 5 / 6</span></div><div class="ksrow" id="loStreaks"></div>
 </div></div>
-<div id="airmap" class="hidden" role="dialog" aria-modal="true" aria-label="Choose airstrike target"><div class="panel" style="width:auto">
-  <div class="h3">Precision Airstrike · choose the target</div>
+<div id="airmap" class="hidden" role="dialog" aria-modal="true" aria-label="Choose strike target"><div class="panel" style="width:auto">
+  <div class="h3" id="airTitle">Precision Airstrike · choose the target</div>
   <canvas id="airCanvas" width="480" height="360"></canvas>
-  <div class="sm">Click a spot. 3 bombs land in a line along the direction you are facing. Esc cancels.</div>
+  <div class="sm" id="airHelp">Click a spot. 3 bombs land in a line along the direction you are facing. Esc cancels.</div>
 </div></div>
 <div id="settings" class="modal hidden" role="dialog" aria-modal="true" aria-label="Settings">
   <div class="panel"><div class="h2">Settings</div><div id="setRows"></div>

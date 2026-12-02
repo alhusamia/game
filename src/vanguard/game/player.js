@@ -5,7 +5,7 @@ import { match } from '../core/state.js';
 import { S, saveS } from '../core/settings.js';
 import { V3, clamp } from '../core/util.js';
 import { player } from './characters.js';
-import { KS, activateStreak, openCrate } from './killstreaks.js';
+import { KS, activateStreak, openCrate, remote } from './killstreaks.js';
 import { G, MYSTREAKS, SLOT, W, cur, equip, has, startSwitch } from './loadout.js';
 import { playerFire, startReload } from './weapon.js';
 import { k, tap } from '../input/input.js';
@@ -16,7 +16,7 @@ export function playerStep(h) {
   const P = player;
   if (!P.alive) return;
   const live = match.state === 'live';
-  if (KS.chopper) { P.vel.set(0, 0, 0); P.vy = 0; return; } // your body stands still while you fly the chopper
+  if (remote()) { P.vel.set(0, 0, 0); P.vy = 0; return; } // your body stands still while you fly the chopper / missile
   if (tap('KeyV')) { S.cam = { fp: 'tps', tps: 'chase', chase: 'fp' }[S.cam] || 'fp'; saveS(); } // camera: first person → over the shoulder → chase
   if (live) MYSTREAKS.forEach((id, i) => { if (tap('Digit' + (4 + i)) && KS.inv[id]) activateStreak(id); });
   for (let i = KS.crates.length - 1; i >= 0; i--) { const cr = KS.crates[i]; if (cr.landed && cr.mesh.position.distanceTo(P.pos) < 1.8) openCrate(i); }

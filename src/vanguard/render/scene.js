@@ -48,5 +48,7 @@ export const std = (color, extra = {}) => new THREE.MeshStandardMaterial({ color
 export const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const gtao = new GTAOPass(scene, camera, innerWidth, innerHeight); gtao.updateGtaoMaterial({ radius: .6, distanceExponent: 1.2, thickness: 1.5, scale: 1 }); composer.addPass(gtao);
+{ const hide = gtao.overrideVisibility.bind(gtao); // AO must ignore effects (smoke, fire, tracers, decals): drawn as solid quads they leave black squares
+  gtao.overrideVisibility = () => { hide(); scene.traverse(o => { if (o.isSprite || (o.material && o.material.transparent && !o.material.depthWrite)) o.visible = false; }); }; }
 composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .3, .5, 1.6)); // only very bright things glow: flashes, lamps
 composer.addPass(new OutputPass());

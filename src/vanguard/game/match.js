@@ -9,7 +9,7 @@ import { S } from '../core/settings.js';
 import { match, view } from '../core/state.js';
 import { $, angDiff, pick, rnd } from '../core/util.js';
 import { chars } from './characters.js';
-import { KS, banner, botAirstrike, callUAV, endChopper, resetStreaks } from './killstreaks.js';
+import { KS, banner, botAirstrike, callUAV, endChopper, endMissile, remote, resetStreaks } from './killstreaks.js';
 import { G, MYSTREAKS, W, has, streakCost } from './loadout.js';
 import { checkEnd, dropTag, playerWon, resetMode } from './modes.js';
 import { spawn } from './spawns.js';
@@ -35,11 +35,11 @@ export function startMatch() {
 // damage, kills, assists, killfeed
 export function damage(t, amount, by, head, src) { // src: undefined = gun, or a killstreak id
   if (!t.alive || t.protectT > 0 || !foe(t, by)) return false;
-  if (t.isPlayer && src === 'air' && has('mask')) amount *= KSR.maskFactor;
+  if (t.isPlayer && ['air', 'mortar', 'bomber', 'missile'].includes(src) && has('mask')) amount *= KSR.maskFactor; // blast mask: all explosives
   t.hp -= amount; t.hurtT = match.time; t.hurtBy = by; t.dmg.set(by, match.time);
   if (t.isPlayer) { SND.hurt(); showDmgDir(by); const fl = has('tough') ? .25 : 1; if (S.shake) view.shake = Math.max(view.shake, .5 * fl);
     view.hurtT = Math.min(1, .45 + amount / 60); if (S.shake) view.punch += (Math.random() < .5 ? -1 : 1) * .045 * fl; // red flash + head roll
-    if (!KS.chopper) { t.pitch += rnd(.015, .04) * fl; t.yaw += rnd(-.025, .025) * fl; } } // flinch
+    if (!remote()) { t.pitch += rnd(.015, .04) * fl; t.yaw += rnd(-.025, .025) * fl; } } // flinch
   if (t.mesh) { t.flashT = .1; t.mesh.userData.hitT = .18; }
   if (t.hp > 0) return false;
   kill(t, by, head, src); return true;
@@ -55,14 +55,14 @@ export function kill(v, k, head, src) {
   if (!src) { // killstreak kills don't build streaks
     k.streak++; k.best = Math.max(k.best, k.streak);
     if (k.isPlayer) { for (const id of MYSTREAKS) if (k.streak === streakCost(id)) { KS.inv[id] = (KS.inv[id] || 0) + 1; banner(`${STREAKS[id].name.toUpperCase()} READY · PRESS ${4 + MYSTREAKS.indexOf(id)}`); SND.ready(); } }
-    else if (!FFA) { if (k.streak === 3) callUAV(k.team, k); else if (k.streak === 7) botAirstrike(k); } // no shared radar in FFA
+    else if (!FFA) { if (k.streak === 3) callUAV(k.team, k); else if (k.streak === 5) botAirstrike(k, 'mortar'); else if (k.streak === 7) botAirstrike(k); } // no shared radar in FFA
   }
   if (k.isPlayer && has('scav') && !src) { const d = new THREE.Mesh(new THREE.BoxGeometry(.4, .25, .3), std(0x3d4a2e, { emissive: 0x2a3a10, emissiveIntensity: .8 })); d.position.copy(v.pos).setY(v.pos.y + .15); d.castShadow = true; scene.add(d); KS.drops.push(d); }
   if (!match.firstKill) match.firstKill = k;
   for (const [a, t] of v.dmg) if (a !== k && foe(a, v) && match.time - t < RULES.assistWindow) a.assists++;
   if (MODE_ID === 'tdm') match.score[k.team]++; else if (MODE_ID === 'kc') dropTag(v);
   feed(k, v, head, src);
-  if (v.isPlayer) { showDeath(k, head, src); if (KS.chopper) endChopper(); }
+  if (v.isPlayer) { showDeath(k, head, src); if (KS.chopper) endChopper(); if (KS.missile) endMissile(); }
   checkEnd();
 }
 function feed(k, v, head, src) {
