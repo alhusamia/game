@@ -4,7 +4,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rnd } from '../core/util.js';
 import { ANISO, TEX, scan } from '../render/materials.js';
 import { scene } from '../render/scene.js';
-import { SURF, addBox, deco, dressList, geoBy, lampGeos, propGeos, tint } from './builder.js';
+import { SURF, addBox, boxes, deco, dressList, geoBy, lampGeos, propGeos, tint } from './builder.js';
+import { floorGrime, groundGrime, weather } from './weathering.js';
 import { MAP, MAP_ID } from './maps.js';
 
 // ---------- set dressing: architecture trim, container ribs, crate frames, windows, planters, trees, skyline ----------
@@ -42,6 +43,19 @@ for (const { x, z, w, d, h, surf, color, y0 } of [...dressList]) {
     for (const yy of [y0, y0 + h - t]) for (const sz of [-1, 1]) { deco(x, yy, z + sz * (Z + .005), w, t, t, 'wood', 0x5a4128); deco(x + sz * (X + .005), yy, z, t, t, d, 'wood', 0x5a4128); }
   }
 }
+// clutter along wall bases: pallets, rubble, cones, tyres (visual only, low, hugging walls so lanes stay clear)
+const clutterGeos = [];
+for (const { x, z, w, d, h, surf, y0 } of dressList) {
+  if (surf !== 'concrete' || y0 > 0 || h < 1) continue;
+  const long = w >= d, L = long ? w : d, T = long ? d : w, sides = h >= 6 ? [long ? -Math.sign(z) : -Math.sign(x)] : [-1, 1];
+  for (let k = 0; k < Math.floor(L / 5); k++) {
+    const sd = sides[k % sides.length], s0 = rnd(-L / 2 + .8, L / 2 - .8), off = sd * (T / 2 + rnd(.35, .6)), [px, pz] = long ? [x + s0, z + off] : [x + off, z + s0], kind = Math.random();
+    if (kind < .3) { deco(px, 0, pz, long ? 1.2 : 1, .14, long ? 1 : 1.2, 'wood', 0x8a7052); if (Math.random() < .4) deco(px, .14, pz, long ? 1.2 : 1, .14, long ? 1 : 1.2, 'wood', 0x7d6449); }
+    else if (kind < .6) for (let r = 0; r < 4; r++) { const sz = rnd(.12, .32); deco(px + rnd(-.4, .4), 0, pz + rnd(-.3, .3), sz, sz * rnd(.5, .9), sz * rnd(.7, 1.3), 'concrete', 0x8a857c); }
+    else if (kind < .8) { clutterGeos.push(tint(new THREE.CylinderGeometry(.03, .17, .5, 12).translate(px, .27, pz), 0xe0561f), tint(new THREE.BoxGeometry(.38, .04, .38).translate(px, .02, pz), 0x2a2a2a), tint(new THREE.CylinderGeometry(.115, .145, .07, 12).translate(px, .33, pz), 0xeeeeee)); }
+    else for (let t = 0; t < (Math.random() < .5 ? 1 : 2); t++) clutterGeos.push(tint(new THREE.TorusGeometry(.3, .11, 8, 18).rotateX(Math.PI / 2).translate(px, .11 + t * .22, pz), 0x1c1c1c));
+  }
+}
 // palms: canvas-drawn fronds (alpha-tested), bent planes around a curved trunk
 const leafTex = (() => {
   const c = document.createElement('canvas'); c.width = 128; c.height = 512; const g = c.getContext('2d');
@@ -75,8 +89,12 @@ for (const [x, z] of MAP.planters) for (const s of [1, -1]) {
 // skyline: warehouses and tall palms outside the walls, so the horizon reads as a place instead of empty sky
 for (const s of [1, -1]) {
   for (const [x, z, w, d, h] of [[-58, -20, 14, 22, 15], [-60, 14, 12, 18, 11], [-20, -50, 26, 14, 13], [18, -54, 20, 16, 18], [52, -48, 16, 14, 9]]) {
-    const X = x * s, Z = z * s; deco(X, 0, Z, w, h, d, 'paint', 0xb8b2a6); deco(X, h, Z, w + .3, .4, d + .3, 'paint', 0x7d786f);
-    for (let yy = 2.5; yy < h - 1.5; yy += 3.2) for (const f of [-1, 1]) { deco(X + f * (w / 2 + .02), yy, Z, .04, 1.3, d * .8, 'glass', 0x2a3846); deco(X, yy, Z + f * (d / 2 + .02), w * .8, 1.3, .04, 'glass', 0x2a3846); }
+    const X = x * s, Z = z * s; deco(X, 0, Z, w, h, d, 'concrete', 0x9a948a); deco(X, h, Z, w + .3, .4, d + .3, 'paint', 0x6f6a62);
+    for (let yy = 1.3; yy < h - 1.6; yy += 3.2) for (const f of [-1, 1]) {
+      for (let t = -w / 2 + 1.4; t < w / 2 - 1; t += 2.4) { deco(X + t, yy, Z + f * (d / 2 + .02), 1.2, 1.5, .04, 'glass', 0x26323c); deco(X + t, yy - .12, Z + f * (d / 2 + .06), 1.4, .12, .12, 'paint', 0x7a746a); }
+      for (let t = -d / 2 + 1.4; t < d / 2 - 1; t += 2.4) { deco(X + f * (w / 2 + .02), yy, Z + t, .04, 1.5, 1.2, 'glass', 0x26323c); deco(X + f * (w / 2 + .06), yy - .12, Z + t, .12, .12, 1.4, 'paint', 0x7a746a); }
+    }
+    deco(X - w * .2, h + .4, Z, 2.2, 1.2, 1.6, 'metal', 0x8d9196); deco(X + w * .25, h + .4, Z + d * .2, 1.6, .9, 1.6, 'metal', 0x8d9196); deco(X + w * .1, h + .4, Z - d * .25, 2.4, 2.4, 2.4, 'concrete', 0x8f897f); // AC units, stair housing
   }
   for (const [x, z] of [[-45, -34], [-30, -36], [-6, -35], [12, -36], [34, -35], [46, -26], [47, 4], [45, 22]]) palm(x * s, z * s, rnd(8, 11.5));
 }
@@ -86,12 +104,17 @@ for (const s of [1, -1]) {
   const bark = new THREE.Mesh(mergeGeometries(barkGeos), new THREE.MeshStandardMaterial({ vertexColors: true, normalMap: TEX.wood.normalMap, roughness: .95 })); bark.castShadow = bark.receiveShadow = true;
   scene.add(leaves, bark); }
 for (const [surf, list] of Object.entries(geoBy)) {
-  const m = new THREE.Mesh(mergeGeometries(list), new THREE.MeshStandardMaterial({ vertexColors: true, ...TEX[surf], roughness: SURF[surf].rough ?? 1, metalness: SURF[surf].metal }));
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, ...TEX[surf], roughness: SURF[surf].rough ?? 1, metalness: SURF[surf].metal });
+  if (surf !== 'glass') weather(mat, { concrete: 1, paint: .8, wood: .7, metal: .7, container: .6 }[surf]);
+  const m = new THREE.Mesh(mergeGeometries(list), mat);
   m.castShadow = m.receiveShadow = true; scene.add(m);
 }
-{ const p = new THREE.Mesh(mergeGeometries(propGeos), new THREE.MeshStandardMaterial({ vertexColors: true, ...TEX.metal, roughness: 1, metalness: .55 }));
+{ const p = new THREE.Mesh(mergeGeometries(propGeos), weather(new THREE.MeshStandardMaterial({ vertexColors: true, ...TEX.metal, roughness: 1, metalness: .55 }), .6));
+  const cl = new THREE.Mesh(mergeGeometries(clutterGeos), weather(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7 }), .5)); cl.castShadow = cl.receiveShadow = true; scene.add(cl);
   p.castShadow = p.receiveShadow = true; scene.add(p);
   scene.add(new THREE.Mesh(mergeGeometries(lampGeos), new THREE.MeshStandardMaterial({ color: 0xfff1d6, emissive: 0xffe2b0, emissiveIntensity: 6 }))); }
+// aerial perspective: the skyline 40-80 m out sits in haze instead of looking pasted on
+scene.fog.near = 40; scene.fog.far = 300;
 // floating dust in the light
 export const dust = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(Float32Array.from({ length: 900 }, (_, i) => i % 3 === 0 ? rnd(-40, 40) : i % 3 === 1 ? rnd(.2, 7) : rnd(-30, 30)), 3)),
   new THREE.PointsMaterial({ color: 0xfff2dc, size: .03, transparent: true, opacity: .3, depthWrite: false }));
@@ -105,7 +128,7 @@ scene.add(dust);
     for (let k = 0; k < 14; k++) { const x = rnd(0, 1024), y = rnd(0, 1024), r = rnd(30, 120), gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(60,50,40,.07)'); gr.addColorStop(1, 'rgba(60,50,40,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
     g.fillStyle = 'rgba(40,36,32,.55)'; for (let i = 0; i <= n; i++) { const sw = n > 8 ? 2 : 3; g.fillRect(i * px - 1, 0, sw, 1024); g.fillRect(0, i * px - 1, 1024, sw); }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO; t.repeat.set(82 / 16, 62 / 16); return t; })();
-  const f = new THREE.Mesh(new THREE.PlaneGeometry(82, 62), new THREE.MeshStandardMaterial({ map: slab, normalMap: fm.normalMap, roughnessMap: fm.roughnessMap, roughness: .78 })); // sealed floor: soft sky sheen
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(82, 62), groundGrime(new THREE.MeshStandardMaterial({ map: slab, normalMap: fm.normalMap, roughnessMap: fm.roughnessMap, roughness: .78 }), floorGrime(boxes))); // sealed floor + baked grime, stains, cracks, puddles
   f.rotation.x = -Math.PI / 2; f.receiveShadow = true; scene.add(f);
   const paint = (x, z, w, d, color) => { const l = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color, roughness: .5, polygonOffset: true, polygonOffsetFactor: -2 })); l.rotation.x = -Math.PI / 2; l.position.set(x, .006, z); l.receiveShadow = true; scene.add(l); };
   if (MAP_ID === 'foundry') for (const z of [-20, 20]) paint(0, z, 56, .15, 0xd4ad2a);
