@@ -78,3 +78,4 @@ On the dev server, Vanguard exposes `window.vanguard` (match state, characters, 
 browser console. Startup self-checks print to the console if a rule is broken.
 To check gun models, open http://localhost:5173/weapon-lab.html: every weapon in a side view and in its
 first-person pose (`?w=ar,sr` picks guns, `&att=optic:holo,barrel:supp` adds attachments). Dev only, not deployed.
+http://localhost:5173/soldier-lab.html does the same for the soldier model (both teams, several angles, game daylight).
