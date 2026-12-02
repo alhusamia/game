@@ -9,12 +9,12 @@ import { scene, soldierGLTF } from './scene.js';
 import { CAMO, flash } from './viewmodel.js';
 import { makeWeapon } from './weapon-models.js';
 
-// third-person rifle: the viewmodel rifle merged into one mesh (3 materials) so 11 soldiers stay cheap to draw
+// third-person rifle: the viewmodel rifle merged into one mesh (one draw per material) so 11 soldiers stay cheap to draw
 const botGunCache = {};
 export function botRifle(wid = 'ar') {
   if (!botGunCache[wid]) {
     const r = makeWeapon(wid), byMat = new Map(); r.updateMatrixWorld(true);
-    r.traverse(o => { if (!o.isMesh) return; const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld); geo.deleteAttribute('uv'); /* rounded boxes are non-indexed */ if (!byMat.has(o.material)) byMat.set(o.material, []); byMat.get(o.material).push(geo); });
+    r.traverse(o => { if (!o.isMesh || o.userData.fine) return; /* roll-mark decals: invisible at bot range */ const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld); geo.deleteAttribute('uv'); /* rounded boxes are non-indexed */ if (!byMat.has(o.material)) byMat.set(o.material, []); byMat.get(o.material).push(geo); });
     botGunCache[wid] = { geo: mergeGeometries([...byMat.values()].map(l => mergeGeometries(l)), true), mats: [...byMat.keys()], len: r.userData.len };
   }
   const c = botGunCache[wid], m = new THREE.Mesh(c.geo, c.mats); m.castShadow = true; m.userData.len = c.len; return m;
