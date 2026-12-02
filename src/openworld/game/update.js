@@ -1,10 +1,10 @@
 // Per-frame update: movement, driving, swimming, wanted level, HUD.
 import * as THREE from 'three';
-import { aiCar, cars } from '../actors/cars.js';
+import { aiCar, animCar, cars, setCarLights } from '../actors/cars.js';
 import { animHuman, npcs } from '../actors/people.js';
 import { city, engine, siren, waves } from '../audio/ambience.js';
 import { AC, chord, noise, out, tone } from '../audio/sound.js';
-import { SEABED, SEA_X1, SHORE, SKY, UNDER, WATER_Y, X0, X1, Z0, Z1 } from '../config.js';
+import { SEABED, SEA_X1, SHORE, WATER_Y, X0, X1, Z0, Z1 } from '../config.js';
 import { ps } from '../core/state.js';
 import { $, clamp, rnd } from '../core/util.js';
 import { k, tap } from '../input/input.js';
@@ -13,17 +13,19 @@ import { player, spawn } from '../player/player.js';
 import { shoot, tmp, tmp2 } from '../player/shooting.js';
 import { clearPolice, copAI, crime, policeCar, stars, updateWanted } from '../police/wanted.js';
 import { burst, knock, scare, updateFx } from '../render/effects.js';
-import { camera, scene, sun } from '../render/scene.js';
+import { camera, headlight, scene } from '../render/scene.js';
+import { clock, tod, updateSky } from '../render/sky.js';
 import { drawMap } from '../ui/minimap.js';
-import { chests } from '../world/city.js';
+import { chests, updateCity } from '../world/city.js';
 import { collide } from '../world/collision.js';
+import { BASE_Y, NAMES, clampCam, interiorAction, leave, updateInterior } from '../world/interiors.js';
 
 let lastStep = 0;
 export function gunshot(vol = .45) { noise(.2, { freq: 3200, to: 300, vol }); tone(120, .15, { to: 50, vol: vol * .8 }); }
 export function crash(vol = .4) { noise(.45, { freq: 1500, to: 200, vol }); tone(80, .3, { to: 40, vol: vol * .8 }); }
 export function respawn() {
-  clearPolice();
-  ps.dead = false; ps.health = 100; ps.oxy = 1; ps.mode = 'foot'; ps.car = null; player.visible = true;
+  leave(); clearPolice();
+  ps.drunk = 0; ps.dead = false; ps.health = 100; ps.oxy = 1; ps.mode = 'foot'; ps.car = null; player.visible = true;
   player.position.copy(spawn); ps.vy = 0; player.rotation.x = 0;
 }
 
@@ -42,10 +44,10 @@ export function update(dt, t) {
     if (ps.slideT > 0) { ps.slideT -= dt; move.copy(ps.slideDir); speed = 4 + 12 * (ps.slideT / .8); }
     else if (!moving) speed = 0;
     P.addScaledVector(move, speed * dt);
-    collide(P, .4);
+    collide(P, .4, ps.inside?.room.colliders);
     if (tap('Space') && ps.onGround) { ps.vy = 7.5; ps.onGround = false; tone(260, .15, { to: 480, type: 'triangle', vol: .06 }); }
     ps.vy -= 22 * dt; P.y += ps.vy * dt;
-    const ground = P.x < X1 + 5 ? .2 : 0;
+    const ground = ps.inside ? BASE_Y : P.x < X1 + 5 ? .2 : 0;
     if (P.y <= ground) { P.y = ground; ps.vy = 0; ps.onGround = true; }
     if (P.x > SHORE) { ps.mode = 'swim'; ps.vy = 0; noise(.9, { freq: 1600, to: 250, vol: .35 }); }
 
@@ -56,12 +58,12 @@ export function update(dt, t) {
     ps.phase += dt * speed * 1.7;
     if (Math.floor(ps.phase / Math.PI) !== lastStep) { lastStep = Math.floor(ps.phase / Math.PI); if (ps.onGround && speed && ps.slideT <= 0) noise(.06, { freq: running ? 1800 : 1200, type: 'bandpass', vol: running ? .12 : .07, q: 1.5 }); }
     animHuman(player, ps.phase, ps.slideT > 0 ? .9 : speed ? clamp(speed / 10, .4, 1) : 0);
-    if (aiming) parts.armR.rotation.x = -Math.PI / 2 - ps.pitch;
-    if (ps.punchT > 0) { ps.punchT -= dt; parts.armL.rotation.x = -Math.PI / 2; }
+    if (aiming) { parts.armR.rotation.x = -Math.PI / 2 - ps.pitch; parts.elbowR.rotation.x = 0; }
+    if (ps.punchT > 0) { ps.punchT -= dt; parts.armL.rotation.x = -Math.PI / 2; parts.elbowL.rotation.x = 0; }
 
     ps.fireCd -= dt;
-    if (ps.firing && ps.fireCd <= 0) { shoot(); ps.fireCd = .14; }
-    if (tap('KeyF')) {
+    if (ps.firing && ps.fireCd <= 0 && !ps.inside) { shoot(); ps.fireCd = .14; } // no gunfire indoors
+    if (tap('KeyF') && !ps.inside) {
       noise(.15, { freq: 1000, to: 400, type: 'bandpass', vol: .12 });
       ps.punchT = .25;
       const face = new THREE.Vector3(Math.sin(player.rotation.y), 0, Math.cos(player.rotation.y));
@@ -71,12 +73,15 @@ export function update(dt, t) {
       }
     }
     const near = cars.filter(c => !c.dead && c.mesh.position.distanceTo(P) < 3.8).sort((a, b) => a.mesh.position.distanceTo(P) - b.mesh.position.distanceTo(P))[0];
-    if (near) {
+    const act = interiorAction(P);
+    if (act) { prompt = act.text; if (tap('KeyE')) act.run(); }
+    else if (near) {
       prompt = 'Press E to drive';
       if (tap('KeyE')) { if (near.police) { near.police = false; crime(1); } ps.mode = 'car'; ps.car = near; ps.car.ai = false; tone(150, .08, { vol: .2 }); tone(120, .08, { vol: .2, delay: .12 }); noise(.5, { freq: 200, to: 900, vol: .15, delay: .2 }); ps.car.heading = ps.car.mesh.rotation.y; player.visible = false; scare(P, 10); }
     }
     camGoal.copy(P).addScaledVector(fwd, -5.5 * Math.cos(ps.pitch)).add(right.clone().multiplyScalar(1.2));
     camGoal.y = P.y + 2.4 - Math.sin(ps.pitch) * 5.5;
+    if (ps.inside) clampCam(camGoal);
     camera.position.lerp(camGoal, Math.min(1, dt * 14));
     tmp.copy(P).addScaledVector(fwd, 10).add(right.clone().multiplyScalar(1.2)); tmp.y = P.y + 1.6 + Math.sin(ps.pitch) * 10;
     camera.lookAt(tmp);
@@ -124,10 +129,13 @@ export function update(dt, t) {
       else if (tmp.length() < 12 && Math.abs(c.speed) > 6) n.fear = Math.max(n.fear, 2);
     }
     c.mesh.rotation.y = c.heading; c.mesh.rotation.z = -ix * clamp(c.speed / 40, -1, 1) * .05;
+    animCar(c, dt, -ix, (k('KeyS') && c.speed > 0) || k('Space'));
+    headlight.intensity = tod.night * 90; headlight.position.copy(pos).addScaledVector(cf, 2.4).setY(.9);
+    headlight.target.position.copy(pos).addScaledVector(cf, 22).setY(0);
     P.copy(pos);
     prompt = 'E: get out · Space: handbrake';
     if (tap('KeyE')) {
-      ps.mode = 'foot'; player.visible = true; ps.car = null; tone(150, .08, { vol: .2 });
+      ps.mode = 'foot'; player.visible = true; ps.car = null; headlight.intensity = 0; animCar(c, 0); tone(150, .08, { vol: .2 });
       P.copy(pos).add(new THREE.Vector3(Math.cos(c.heading), 0, -Math.sin(c.heading)).multiplyScalar(2.4)); P.y = .2;
       collide(P, .4); ps.facing = player.rotation.y = c.heading;
     }
@@ -138,8 +146,9 @@ export function update(dt, t) {
   }
 
   // world simulation
-  updateWanted(dt, P);
-  for (const c of cars) { if (c.ai && !c.dead) aiCar(c, dt); else if (c.police && !c.dead && c !== ps.car) policeCar(c, dt, t); }
+  updateWanted(dt, ps.inside ? ps.inside.door.pos : P);
+  for (const c of cars) { if (c.ai && !c.dead) aiCar(c, dt); else if (c.police && !c.dead && c !== ps.car) { policeCar(c, dt, t); animCar(c, dt); } }
+  updateInterior(dt, t);
   for (const n of npcs) {
     const m = n.mesh;
     if (n.dead) { m.rotation.x += (-Math.PI / 2 - m.rotation.x) * Math.min(1, dt * 8); m.position.y = .25; continue; }
@@ -161,15 +170,14 @@ export function update(dt, t) {
   for (const ch of chests) ch.rotation.y += dt;
   updateFx(dt);
 
-  // sun follows the player so shadows stay crisp
-  sun.position.set(P.x - 40, 80, P.z + 30); sun.target.position.copy(P);
-  const under = camera.position.y < WATER_Y;
-  scene.background.copy(under ? UNDER : SKY); scene.fog.color.copy(under ? UNDER : SKY);
-  scene.fog.near = under ? 2 : 60; scene.fog.far = under ? 45 : 260;
+  // sky, sun (follows the player so shadows stay crisp), night lights
+  const under = camera.position.y < WATER_Y && !ps.inside;
+  updateSky(dt, P, under, !!ps.inside); updateCity(dt, t, tod.night); setCarLights(tod.night);
+  if (ps.drunk > 0) { ps.drunk -= dt; const a = Math.min(1, ps.drunk / 6); camera.rotation.z += Math.sin(t * 1.3) * .07 * a; camera.fov = 68 + Math.sin(t * .9) * 4 * a; camera.updateProjectionMatrix(); }
   // ambience: muffled underwater, waves near the beach, city hum, engine, siren
   out.frequency.setTargetAtTime(under ? 500 : 20000, AC.currentTime, .1);
   const sea = clamp(1 - (130 - P.x) / 90, 0, 1), swell = .6 + .4 * Math.sin(t * .8);
-  waves.set(.14 * sea * swell, 300 + 250 * swell); city.set(P.x < X1 ? .05 : .015);
+  waves.set(ps.inside ? 0 : .14 * sea * swell, 300 + 250 * swell); city.set(ps.inside ? .008 : P.x < X1 ? .05 : .015);
   engine.set(ps.mode === 'car' ? .07 : 0, 300 + Math.abs(ps.car?.speed || 0) * 25, 45 + Math.abs(ps.car?.speed || 0) * 3);
   let dn = 999; for (const c of cars) if (c.police && !c.dead) dn = Math.min(dn, c.mesh.position.distanceTo(P));
   siren.set(stars() && dn < 130 ? .1 * (1 - dn / 130) : 0, 3000, 825 + 175 * Math.sin(t * 5));
@@ -183,6 +191,8 @@ export function update(dt, t) {
   $('hp').style.width = clamp(ps.health, 0, 100) + '%';
   $('oxyWrap').style.display = ps.mode === 'swim' ? 'block' : 'none'; $('oxy').style.width = ps.oxy * 100 + '%';
   $('info').textContent = ps.mode === 'car' ? `${Math.round(Math.abs(ps.car.speed) * 3.6)} km/h` : `Chests left: ${chests.length}`;
+  $('clock').textContent = clock();
+  $('place').textContent = ps.inside ? NAMES[ps.inside.door.type].replace(/^the /, '') : ps.mode === 'swim' ? 'Coral Reef' : P.x > X1 + 4 ? 'Coral Beach' : 'Downtown';
   $('cross').style.display = ps.mode === 'foot' ? 'block' : 'none';
   $('prompt').style.display = prompt ? 'block' : 'none'; $('prompt').textContent = prompt;
   drawMap();
