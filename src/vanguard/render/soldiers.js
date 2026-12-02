@@ -58,7 +58,7 @@ export function poseSoldier(c, dt) {
     const fall = 1.48 * k2;
     m.rotation.set(u.death === 'back' ? fall : u.death === 'fwd' ? -fall : 0, c.yaw, u.death === 'left' ? fall : u.death === 'right' ? -fall : 0);
     m.position.set(c.pos.x, c.pos.y - .3 * k1 * (1 - k2) + .12 * k2, c.pos.z);
-    u.gun.visible = t < .5; // the rifle drops out of their hands
+    u.gun.visible = t < .5; u.muzzle.visible = false; u.flashT = 0; // the rifle drops out of their hands; no flash left hanging in the air
     if (t > 2.8) { m.visible = false; u.gun.visible = false; }
     return;
   }
@@ -73,6 +73,7 @@ export function poseSoldier(c, dt) {
     rotateBoneWorld(B.LeftUpLeg, right, 1.25 * sk); rotateBoneWorld(B.RightUpLeg, right, .7 * sk); rotateBoneWorld(B.RightLeg, right, -1.3 * sk);
     rotateBoneWorld(B.Spine, right, .45 * sk); rotateBoneWorld(B.Head, right, -.35 * sk);
   } else if (air) { for (const sd of ['Left', 'Right']) { rotateBoneWorld(B[sd + 'UpLeg'], right, .45); rotateBoneWorld(B[sd + 'Leg'], right, -.7); } } // tuck in the air
+  if (u.legYaw && sk < .5) { rotateBoneWorld(B.Hips, up, -u.legYaw); rotateBoneWorld(B.Spine, up, u.legYaw * .7); rotateBoneWorld(B.Spine1, up, u.legYaw * .3); } // legs follow the movement, chest stays on the aim
   rotateBoneWorld(B.Spine1, right, p * .35 + flinch); rotateBoneWorld(B.Spine2, right, p * .35);
   const aim = new V3(-Math.sin(c.yaw) * Math.cos(u.aimP), Math.sin(u.aimP), -Math.cos(c.yaw) * Math.cos(u.aimP));
   const mix = (a, b, cc) => new V3().addScaledVector(aim, a).addScaledVector(up, b).addScaledVector(right, cc).normalize();

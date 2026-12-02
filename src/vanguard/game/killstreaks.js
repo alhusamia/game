@@ -19,7 +19,8 @@ import { blocked, coneDir, fromAngles, los, resolveShot, worldHit } from '../wor
 
 // ---------- killstreaks: UAV, care package, airstrike, chopper gunner (+ bot UAVs and airstrikes) ----------
 export const KS = { inv: {}, uav: [0, 0], chopper: null, missile: null, selecting: false, crates: [], drops: [], bombs: [], sentries: [] };
-export const remote = () => KS.chopper || KS.missile; // the player is flying something: body stands still, camera is elsewhere
+export const remote = () => KS.chopper || KS.missile;
+export function closePicker() { if (!KS.selecting) return; KS.selecting = false; $('airmap').classList.add('hidden'); } // the strike map never outlives your life or the match // the player is flying something: body stands still, camera is elsewhere
 const PICK = { air: 'Precision Airstrike', mortar: 'Mortar Barrage', bomber: 'Carpet Bomber' }; // streaks aimed on the map
 
 export function banner(text, enemy = false) { const b = $('banner'); b.textContent = text; b.className = enemy ? 'enemy' : ''; void b.offsetWidth; b.classList.add('show'); }
@@ -46,6 +47,7 @@ function dropCrate(pos) {
   const m = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ ...TEX.wood, color: 0x9a8a6a, roughness: 1 });
   const b = new THREE.Mesh(new THREE.BoxGeometry(1.1, .8, 1.1), wood); b.position.y = .4; b.castShadow = true; m.add(b);
   for (const z of [-.3, .3]) { const st = new THREE.Mesh(new THREE.BoxGeometry(1.14, .82, .08), std(0xc9a227, { emissive: 0x3a2a00 })); st.position.set(0, .4, z); m.add(st); }
+  if (blocked(new V3(pos.x, 0, pos.z), 1)) pos = player.pos.clone(); // never inside a wall (out of reach)
   m.position.set(clamp(pos.x, -38, 38), 25, clamp(pos.z, -28, 28)); scene.add(m);
   KS.crates.push({ mesh: m, t: KSR.careDelay, landed: false, y: Math.max(0, pos.y) });
   tone(140, 1.6, { to: 90, type: 'sawtooth', vol: .05 });
@@ -78,7 +80,7 @@ $('airCanvas').addEventListener('click', e => {
   const id = KS.selecting; KS.bombs.push(...strikePlan(id, airToWorld(e)));
   KS.inv[id]--; KS.selecting = false; $('airmap').classList.add('hidden'); banner({ air: 'AIRSTRIKE INBOUND', mortar: 'MORTARS INBOUND', bomber: 'CARPET BOMBER INBOUND' }[id]); id === 'mortar' ? tone(300, .5, { to: 200, type: 'square', vol: .05 }) : SND.jets(); lock();
 });
-addEventListener('keydown', e => { if (e.code === 'Escape' && KS.selecting) { KS.selecting = false; $('airmap').classList.add('hidden'); match.paused = true; $('pause').classList.remove('hidden'); } });
+addEventListener('keydown', e => { if (e.code === 'Escape' && KS.selecting) { closePicker(); lock(); } }); // Esc only cancels the strike (the streak is kept), no pause
 export function botAirstrike(by, id = 'air') {
   const foes = chars.filter(c => c.alive && foe(c, by)); if (!foes.length) return;
   const t = pick(foes).pos.clone(), a = rnd(0, Math.PI * 2); KS.bombs.push(...strikePlan(id, t, new V3(Math.cos(a), 0, Math.sin(a)), by, .8));
@@ -87,7 +89,7 @@ export function botAirstrike(by, id = 'air') {
 function explode(pos, by, { r = KSR.airRadius, dmg = KSR.airDamage, k = 1.2, src = 'air' } = {}) {
   for (const c of chars) {
     if (!c.alive || !foe(c, by)) continue;
-    const d = chest(c).distanceTo(pos.clone().setY(Math.max(1, pos.y))); if (d < r) damage(c, dmg * (1 - d / r * .7), by, false, src);
+    const d = chest(c).distanceTo(pos.clone().setY(Math.max(1, pos.y))); if (d < r) { const k = damage(c, dmg * (1 - d / r * .7), by, false, src, pos); if (by.isPlayer) hitmarker(k ? 'kill' : 'body'); }
   }
   explosion(pos, k);
   for (let i = 0; i < 2; i++) burst(pos.clone().setY(Math.max(.5, pos.y)), new V3(0, 1, 0), i ? 'concrete' : 'metal');

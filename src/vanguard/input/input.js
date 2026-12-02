@@ -20,7 +20,8 @@ const locked = () => document.pointerLockElement === canvas || window.__testNoLo
 export const lock = () => canvas.requestPointerLock?.();
 addEventListener('keydown', e => {
   if (inMatch() && ['Space', 'Tab', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault(); // menus keep normal Tab navigation
-  if (!e.repeat) tapped.add(e.code); keys.add(e.code);
+  const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
+  if (!e.repeat && inMatch() && !match.paused && !typing) tapped.add(e.code); keys.add(e.code); // menu / pause / text-field keys never leak into the match
   if (e.code === 'Tab' && inMatch()) $('board').classList.remove('hidden');
 });
 addEventListener('keyup', e => { keys.delete(e.code); if (e.code === 'Tab') $('board').classList.add('hidden'); });
@@ -41,6 +42,9 @@ const inMatch = () => ['countdown', 'live', 'ending'].includes(match.state);
 document.addEventListener('pointerlockchange', () => {
   if (!locked() && inMatch() && match.state !== 'ending' && !KS.selecting) { match.paused = true; W.firing = W.adsHeld = false; $('pause').classList.remove('hidden'); }
 });
-$('resume').onclick = () => { match.paused = false; $('pause').classList.add('hidden'); lock(); };
+let resuming = false; // unpause only once the mouse is actually captured (browsers refuse a re-lock right after Esc)
+const unpause = () => { resuming = false; match.paused = false; $('pause').classList.add('hidden'); };
+$('resume').onclick = () => { if (locked()) return unpause(); resuming = true; lock(); };
+document.addEventListener('pointerlockchange', () => { if (locked() && resuming) unpause(); });
 $('quit').onclick = () => { $('pause').classList.add('hidden'); match.paused = false; resetStreaks(); if (view.playerBody) view.playerBody.visible = false; player.mesh = null; toDeploy(); };
 $('pSet').onclick = () => openSettings();

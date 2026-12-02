@@ -21,7 +21,7 @@ import { MAP, MAPS, MAP_ID } from '../world/maps.js';
 // =====================================================================
 function setScreen(id) { for (const s of ['deploy', 'loading', 'results']) $(s).classList.toggle('hidden', s !== id); $('hud').classList.toggle('hidden', id !== 'hud'); }
 export function toDeploy() {
-  match.state = 'deploy'; document.exitPointerLock?.(); setScreen('deploy');
+  match.state = 'deploy'; document.exitPointerLock?.(); setScreen('deploy'); $('game').style.filter = ''; // no low-health tint on the menu
   for (const c of chars) if (c.mesh) c.mesh.visible = false;
   $('pLv').textContent = prof.level; $('pXp').style.width = (prof.xp / xpToNext(prof.level) * 100) + '%';
   const kd = prof.deaths ? (prof.kills / prof.deaths).toFixed(2) : prof.kills.toFixed(2);

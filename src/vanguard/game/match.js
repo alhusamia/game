@@ -9,38 +9,39 @@ import { S } from '../core/settings.js';
 import { match, view } from '../core/state.js';
 import { $, angDiff, pick, rnd } from '../core/util.js';
 import { chars } from './characters.js';
-import { KS, banner, botAirstrike, callUAV, endChopper, endMissile, remote, resetStreaks } from './killstreaks.js';
+import { KS, banner, botAirstrike, callUAV, closePicker, endChopper, endMissile, remote, resetStreaks } from './killstreaks.js';
 import { G, MYSTREAKS, W, has, streakCost } from './loadout.js';
 import { checkEnd, dropTag, playerWon, resetMode } from './modes.js';
 import { spawn } from './spawns.js';
-import { showDmgDir } from '../render/fx.js';
+import { clearFx, showDmgDir } from '../render/fx.js';
 import { scene, std } from '../render/scene.js';
 import { botRifle } from '../render/soldiers.js';
 import { showDeath } from '../ui/screens.js';
 
 export function startMatch() {
   match.time = 0; match.timeLeft = RULES.timeLimit; match.score = [0, 0]; match.overtime = false; match.firstKill = null; match.deathsLog = []; match.paused = false;
-  for (const c of chars) { Object.assign(c, { kills: 0, deaths: 0, assists: 0, headshots: 0, best: 0, caps: 0, tags: 0, denies: 0, alive: false, slot: Math.floor(rnd(0, 3)) }); c.pos.set(999, 0, 999); }
+  for (const c of chars) { Object.assign(c, { kills: 0, deaths: 0, assists: 0, headshots: 0, best: 0, caps: 0, tags: 0, denies: 0, alive: false, slot: Math.floor(rnd(0, 3)), firedT: -99, hurtT: -99, hurtBy: null, lastSeen: null, lastSeenT: -99 }); c.pos.set(999, 0, 999); } // nothing carries over from the last match
   resetMode();
   for (const c of chars) if (!c.isPlayer) { // bots roll a random loadout each match
     c.wid = pick(['ar', 'ar', 'br', 'smg', 'smg', 'smg2', 'lmg', 'dmr', 'sr', 'sg']); c.G = stats(c.wid); c.mag = c.G.mag;
     if (c.mesh) { const u = c.mesh.userData; scene.remove(u.gun); u.gun = botRifle(c.wid); scene.add(u.gun); }
   }
-  resetStreaks();
+  resetStreaks(); clearFx();
   for (const c of chars) spawn(c, true);
   $('feed').innerHTML = ''; $('center').innerHTML = ''; $('board').classList.add('hidden');
   match.state = 'countdown'; match.countdown = 3.999; match.lastCount = 4;
 }
 
 // damage, kills, assists, killfeed
-export function damage(t, amount, by, head, src) { // src: undefined = gun, or a killstreak id
+export function damage(t, amount, by, head, src, at) { // src: undefined = gun, or a killstreak id; at: blast position (damage arrow points there)
   if (!t.alive || t.protectT > 0 || !foe(t, by)) return false;
   if (t.isPlayer && ['air', 'mortar', 'bomber', 'missile'].includes(src) && has('mask')) amount *= KSR.maskFactor; // blast mask: all explosives
   t.hp -= amount; t.hurtT = match.time; t.hurtBy = by; t.dmg.set(by, match.time);
-  if (t.isPlayer) { SND.hurt(); showDmgDir(by); const fl = has('tough') ? .25 : 1; if (S.shake) view.shake = Math.max(view.shake, .5 * fl);
+  if (t.isPlayer) { SND.hurt(); showDmgDir(at ? { pos: at } : by); const fl = has('tough') ? .25 : 1; if (S.shake) view.shake = Math.max(view.shake, .5 * fl);
     view.hurtT = Math.min(1, .45 + amount / 60); if (S.shake) view.punch += (Math.random() < .5 ? -1 : 1) * .045 * fl; // red flash + head roll
     if (!remote()) { t.pitch += rnd(.015, .04) * fl; t.yaw += rnd(-.025, .025) * fl; } } // flinch
   if (t.mesh) { t.flashT = .1; t.mesh.userData.hitT = .18; }
+  if (!t.isPlayer) { t.errY += rnd(-.07, .07); t.errP += rnd(.02, .07); } // bots flinch too: their aim is thrown off when hit
   if (t.hp > 0) return false;
   kill(t, by, head, src); return true;
 }
@@ -60,9 +61,9 @@ export function kill(v, k, head, src) {
   if (k.isPlayer && has('scav') && !src) { const d = new THREE.Mesh(new THREE.BoxGeometry(.4, .25, .3), std(0x3d4a2e, { emissive: 0x2a3a10, emissiveIntensity: .8 })); d.position.copy(v.pos).setY(v.pos.y + .15); d.castShadow = true; scene.add(d); KS.drops.push(d); }
   if (!match.firstKill) match.firstKill = k;
   for (const [a, t] of v.dmg) if (a !== k && foe(a, v) && match.time - t < RULES.assistWindow) a.assists++;
-  if (MODE_ID === 'tdm') match.score[k.team]++; else if (MODE_ID === 'kc') dropTag(v);
+  if (match.state === 'live') { if (MODE_ID === 'tdm') match.score[k.team]++; else if (MODE_ID === 'kc') dropTag(v); } // a late airstrike can't flip the result
   feed(k, v, head, src);
-  if (v.isPlayer) { showDeath(k, head, src); if (KS.chopper) endChopper(); if (KS.missile) endMissile(); }
+  if (v.isPlayer) { closePicker(); showDeath(k, head, src); if (KS.chopper) endChopper(); if (KS.missile) endMissile(); }
   checkEnd();
 }
 function feed(k, v, head, src) {
@@ -74,7 +75,7 @@ function feed(k, v, head, src) {
 }
 export function endMatch() {
   if (match.state !== 'live') return;
-  match.state = 'ending'; match.endT = 5; W.firing = false;
+  match.state = 'ending'; match.endT = 5; W.firing = false; closePicker();
   const win = playerWon();
   $('center').innerHTML = `<div class="display" style="color:var(${win ? '--accent' : '--danger'})">${win ? 'VICTORY' : 'DEFEAT'}</div>`;
   win ? SND.victory() : SND.defeat();

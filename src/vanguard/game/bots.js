@@ -6,22 +6,23 @@ import { WEAPONS, falloff, partDmg } from '../config/weapons.js';
 import { S } from '../core/settings.js';
 import { match } from '../core/state.js';
 import { DEG, V3, angDiff, clamp, pick, rnd } from '../core/util.js';
-import { chars, chest, eye } from './characters.js';
+import { chars, chest, eye, player } from './characters.js';
 import { KS } from './killstreaks.js';
 import { has } from './loadout.js';
 import { damage } from './match.js';
 import { FLAGS, objectiveGoal } from './modes.js';
-import { burst, tracer } from '../render/fx.js';
+import { burst, puff, tracer } from '../render/fx.js';
 import { coneDir, fromAngles, los, moveChar, resolveShot } from '../world/collision.js';
 import { findPath } from '../world/nav.js';
 
 export function botStep(b, h) {
   const D = DIFF[S.diff], live = match.state === 'live';
+  b.errY *= Math.pow(.01, h); b.errP *= Math.pow(.01, h); // a hit flinch wears off in about half a second
   if ((b.think -= h) <= 0 && live) { b.think = .12; botThink(b, D); }
   let wish = new V3(), speed = 0;
   const t = b.target;
   if (t && t.alive && live) {
-    const tp = Math.random() < D.head ? eye(t) : chest(t), e = eye(b), dx = tp.x - e.x, dz = tp.z - e.z;
+    const tp = b.aimHead ? eye(t) : chest(t), e = eye(b), dx = tp.x - e.x, dz = tp.z - e.z;
     const wantYaw = Math.atan2(-dx, -dz) + b.errY, wantPitch = Math.atan2(tp.y - e.y, Math.hypot(dx, dz)) + b.errP;
     const turn = 7 * h; b.yaw += clamp(angDiff(wantYaw, b.yaw), -turn, turn); b.pitch += clamp(wantPitch - b.pitch, -turn, turn);
     b.track += h; b.react -= h;
@@ -31,7 +32,7 @@ export function botStep(b, h) {
     if (dist > (G2.id === 'sg' ? 8 : G2.falloffEnd <= 30 ? 18 : G2.scope ? 1e9 : 30)) { wish.add(new V3(-Math.sin(b.yaw), 0, -Math.cos(b.yaw))); speed = G2.id === 'sg' ? 5 : 4; } // shotguns and SMGs close in, marksmen hold distance
     if (b.react <= 0 && b.reloadT <= 0 && Math.abs(angDiff(wantYaw, b.yaw)) < .2) {
       if (b.burst > 0) { b.fireCd -= h; if (b.fireCd <= 0) { botFire(b); b.burst--; b.fireCd += 60 / G2.rpm; if (!b.burst) b.pauseT = rnd(...D.pause) * (G2.semi ? .6 : 1); } }
-      else if ((b.pauseT -= h) <= 0) { b.burst = G2.semi ? 1 : G2.id === 'lmg' ? 6 + Math.floor(Math.random() * 5) : 3 + Math.floor(Math.random() * 3); const err = D.err * (1 - .6 * Math.min(b.track / 1.5, 1)) * DEG; b.errY = rnd(-1, 1) * err; b.errP = rnd(-.6, .6) * err; }
+      else if ((b.pauseT -= h) <= 0) { b.aimHead = Math.random() < D.head; /* head or chest: chosen per burst, not per frame */ b.burst = G2.semi ? 1 : G2.id === 'lmg' ? 6 + Math.floor(Math.random() * 5) : 3 + Math.floor(Math.random() * 3); const err = D.err * (1 - .6 * Math.min(b.track / 1.5, 1)) * DEG; b.errY = rnd(-1, 1) * err; b.errP = rnd(-.6, .6) * err; }
     }
   } else if (live && b.path.length) {
     const wp = b.path[0], dx = wp.x - b.pos.x, dz = wp.z - b.pos.z, d = Math.hypot(dx, dz);
@@ -42,7 +43,8 @@ export function botStep(b, h) {
   const tx = wish.x * speed, tz = wish.z * speed, rate = 30 * h, dvx = tx - b.vel.x, dvz = tz - b.vel.z, dl = Math.hypot(dvx, dvz);
   if (dl <= rate) { b.vel.x = tx; b.vel.z = tz; } else { b.vel.x += dvx / dl * rate; b.vel.z += dvz / dl * rate; }
   b.vy -= MOVE.gravity * h;
-  moveChar(b, b.vel.x * h, b.vy * h, b.vel.z * h);
+  { const bx = b.pos.x, bz = b.pos.z; moveChar(b, b.vel.x * h, b.vy * h, b.vel.z * h); b.steps = (b.steps || 0) + Math.hypot(b.pos.x - bx, b.pos.z - bz); }
+  if (b.steps > 2.2 && b.onGround) { b.steps = 0; if (foe(b, player) && b.pos.distanceTo(player.pos) < 22) SND.stepAt(b.pos, Math.hypot(b.vel.x, b.vel.z) > 4); } // you can hear enemies moving near you
   if (b.protectT > 0 && b.pos.distanceTo(b.spawnPos) > 2) b.protectT = 0;
   // stuck → new route
   if ((b.stuckT += h) > 1) { if (speed > 4 && b.pos.distanceTo(b.lastPos) < .5) { b.path = []; b.pathT = 0; } b.stuckT = 0; b.lastPos.copy(b.pos); }
@@ -82,5 +84,7 @@ function botFire(b) {
   for (const [t, e] of hitsOn) damage(t, Math.round(e.dmg), b, e.head);
   const u = b.mesh?.userData; if (u) { u.kick = 1; u.flashT = .05; }
   const m = u && u.gun.visible ? u.gun.position.clone().addScaledVector(aim, u.gun.userData.len - .08) : o.clone().addScaledVector(aim, .9);
-  tracer(m, hit.point); SND.farShot(o); b.firedT = match.time; b.protectT = 0;
+  if (Math.random() < .25) tracer(m, hit.point); // one tracer round in four, like real belts and mags — not a line per bullet
+  puff(m, 0xc9c4bb, { size: .05, grow: 4, life: .8, rise: .3, alpha: .12, v: aim.clone().multiplyScalar(.6) });
+  SND.farShot(o); b.firedT = match.time; b.protectT = 0;
 }

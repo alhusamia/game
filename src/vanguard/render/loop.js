@@ -92,6 +92,7 @@ renderer.setAnimationLoop(() => {
   const sw = W.switchT > 0 ? Math.sin((1 - W.switchT / W.switchDur) * Math.PI) : 0; // lower then raise while swapping
   rifle.position.set(pose[0] + view.swayX + Math.sin(bobT) * amp - view.slideK * .02, pose[1] + view.swayY - Math.abs(Math.cos(bobT)) * amp - sw * .3 + clamp(-P.vy * .004, -.03, .03) * (1 - ads) - view.land * .05 - view.slideK * .03, pose[2] + W.kick * .04 * (1 - ads * .5));
   const hr = rifle.userData.hipRot || [0, 0, 0], hk = (1 - ads) * (1 - s), lat = (P.vel.x * Math.cos(P.yaw) - P.vel.z * Math.sin(P.yaw)) / MOVE.sprint, inert = 1 - ads * .8;
+  rifle.position.x -= lat * .016 * inert; // the gun lags against a strafe (diagonal runs read as a body moving, not a camera sliding)
   let rx = W.kick * 1.5 * DEG + hr[0] * hk + view.swayY * 1.2 * inert, rz = s * .44 + hr[2] * hk - lat * .06 * inert + view.swayX * .8 * inert + view.slideK * .35 + Math.cos(bobT * 2) * .035 * s, ry = s * .6 + hr[1] * hk + view.swayX * 1.5 * inert + Math.sin(bobT) * .07 * s; // sprint: the gun swings with the stride // canted at the hip, lags behind turns, leans into strafes
   if (W.reloadT > 0) { const pr = 1 - W.reloadT / W.reloadDur, d = Math.sin(Math.min(pr, 1) * Math.PI); rx -= d * .35; rz += d * .5; rifle.position.y -= d * .06;
     rifle.userData.mag.position.y = rifle.userData.magY - (G.id !== 'sg' && pr > .15 && pr < G.magInAt ? Math.sin((pr - .15) / (G.magInAt - .15) * Math.PI) * .25 : 0);
@@ -126,6 +127,10 @@ renderer.setAnimationLoop(() => {
       const sk = c.slideK || 0; m.position.copy(c.pos); m.position.y -= .42 * sk; m.rotation.set(0, c.yaw, 0); m.scale.set(1, lerp(c.h / MOVE.stand, 1, sk), 1); // sliding: posed low, not squashed
       const v = sk > .5 ? 0 : Math.hypot(c.vel.x, c.vel.z), wRun = clamp((v - 3) / 2, 0, 1), wWalk = clamp(v / 1.5, 0, 1) * (1 - wRun);
       u.act.Idle.setEffectiveWeight(1 - wWalk - wRun); u.act.Walk.setEffectiveWeight(wWalk); u.act.Run.setEffectiveWeight(wRun);
+      // directional legs: hips turn toward the actual movement (up to ~65°), backwards plays the cycle in reverse; poseSoldier keeps the torso on the aim
+      const fwdV = -c.vel.x * Math.sin(c.yaw) - c.vel.z * Math.cos(c.yaw), sideV = c.vel.x * Math.cos(c.yaw) - c.vel.z * Math.sin(c.yaw), ang = Math.atan2(sideV, fwdV), back = v > .4 && Math.abs(ang) > 1.9;
+      u.legYaw = lerp(u.legYaw || 0, v > .4 ? clamp(back ? ang - Math.sign(ang) * Math.PI : ang, -1.15, 1.15) : 0, Math.min(1, dt * 8));
+      u.act.Walk.timeScale = u.act.Run.timeScale = back ? -1 : 1;
       u.mixer.update(dt);
     }
     poseSoldier(c, dt);

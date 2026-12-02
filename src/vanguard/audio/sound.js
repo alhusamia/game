@@ -56,6 +56,10 @@ export const SND = {
     tone(150, .09, { to: 45, vol: .55 }); noise(.08, { freq: 3000, to: 400, vol: .5 });
     noise(.3, { freq: 1500, to: 250, vol: .18, bus: verb });
   },
+  stepAt(pos, run) { // an enemy footstep: quieter with distance, panned to where it is
+    const d = pos.distanceTo(camera.position), rel = angDiff(Math.atan2(-(pos.x - camera.position.x), -(pos.z - camera.position.z)), player.yaw);
+    noise(.05, { freq: run ? 1300 : 950, type: 'bandpass', vol: clamp(1 - d / 22, 0, 1) * (run ? .08 : .05), q: 1.5, pan: -Math.sin(rel) * .8 });
+  },
   farShot(pos) {
     const d = pos.distanceTo(camera.position), rel = angDiff(Math.atan2(-(pos.x - camera.position.x), -(pos.z - camera.position.z)), player.yaw);
     const v = clamp(1 - d / 100, .04, 1) * .32, f = Math.max(450, 4200 - d * 55), pan = -Math.sin(rel) * .8;

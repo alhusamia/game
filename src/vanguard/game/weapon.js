@@ -37,10 +37,10 @@ export function playerFire() {
       hitsOn.set(hit.target, e); burst(hit.point, null, 'flesh');
     } else if (hit.normal) { decal(hit.point, hit.normal); burst(hit.point, hit.normal, hit.surf); if (i === 0) SND.impact(hit.surf, hit.point); }
   }
-  for (const [t, e] of hitsOn) { const dmg = Math.round(e.dmg), k = damage(t, dmg, P, e.head); hitmarker(k ? 'kill' : e.head ? 'head' : 'body'); dmgNumber(e.point, dmg, e.head, k); }
+  for (const [t, e] of hitsOn) { if (t.protectT > 0) continue; /* spawn-protected: no fake hitmarker */ const dmg = Math.round(e.dmg), k = damage(t, dmg, P, e.head); hitmarker(k ? 'kill' : e.head ? 'head' : 'body'); dmgNumber(e.point, dmg, e.head, k); }
   const bu = view.tp && P.mesh?.userData, mz = bu ? bu.gun.position.clone().addScaledVector(aimDir, bu.gun.userData.len - .08) : muzzleWorld();
   if (bu) { bu.kick = 1; bu.flashT = G.quiet ? .02 : .05; }
-  if (W.shots % 3 === 0 || G.semi) tracer(mz, first.point);
+  if ((W.shots % 4 === 0 && G.id !== 'sg') || G.id === 'sr') tracer(mz, first.point); // tracer every 4th round (sniper: every shot)
   puff(mz.clone().addScaledVector(aimDir, .1), 0xc9c4bb, { size: .05, grow: 5, life: 1, rise: .3, alpha: G.quiet ? .1 : .16, v: aimDir.clone().multiplyScalar(.8) }); // muzzle smoke
   // recoil: vertical kick (lighter first 3), learnable horizontal pattern, viewmodel kick on top
   const v = (W.shots < 3 ? G.recoilVFirst : G.recoilV) * DEG;

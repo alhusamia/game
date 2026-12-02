@@ -11,9 +11,9 @@ import { flashTex, vmScene } from './viewmodel.js';
 // =====================================================================
 // FX: tracers, decals, particles, shells, damage numbers, hitmarkers
 // =====================================================================
-// tracers: a short glowing streak that travels from the muzzle to the hit point (~380 m/s), not an instant line
-const tracerMat = new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false });
-const tracerGeo = new THREE.CylinderGeometry(.007, .007, 1, 5, 1, true);
+// tracers: a short glowing streak that flicks from the muzzle to the hit point (~650 m/s), not a lingering line
+const tracerMat = new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false });
+const tracerGeo = new THREE.CylinderGeometry(.005, .005, 1, 5, 1, true);
 export const tracers = Array.from({ length: 32 }, () => { const m = new THREE.Mesh(tracerGeo, tracerMat); m.visible = false; m.frustumCulled = false; scene.add(m); m.userData = { a: new V3(), d: new V3(), len: 0, at: 0 }; return m; });
 let tracerI = 0;
 const _up = new V3(0, 1, 0);
@@ -62,8 +62,11 @@ export function explosion(at, k = 1) {
   const r = rings[ringI++ % rings.length]; r.position.copy(g).setY(.08); r.userData.life = .4; r.userData.k = k; r.visible = true;
   const sc = scorches[scorchI++ % scorches.length]; sc.position.copy(g).setY(.012); sc.scale.setScalar(5.5 * k); sc.rotation.y = rnd(0, 6); sc.material.opacity = 1; sc.userData.born = match.time; sc.visible = true;
 }
+export function clearFx() { // a new match starts clean: no old bullet holes, scorches, smoke or streaks
+  for (const list of [tracers, puffs, sparkPool, fires, rings, scorches, decals, parts, shells]) for (const o of list) o.visible = false; later.length = 0;
+}
 export function updateFx(dt) {
-  for (const m of tracers) if (m.visible) { const u = m.userData; u.at += dt * 380; const head = Math.min(u.at, u.len), tail = Math.max(0, head - 3);
+  for (const m of tracers) if (m.visible) { const u = m.userData; u.at += dt * 650; const head = Math.min(u.at, u.len), tail = Math.max(0, head - 1.6);
     if (tail >= u.len) { m.visible = false; continue; } m.position.copy(u.a).addScaledVector(u.d, (head + tail) / 2); m.scale.set(1, Math.max(.01, head - tail), 1); }
   for (let i = later.length - 1; i >= 0; i--) if ((later[i][0] -= dt) <= 0) { later[i][1](); later.splice(i, 1); }
   for (const s of puffs) if (s.visible) { const u = s.userData; u.life -= dt; if (u.life <= 0) { s.visible = false; continue; }

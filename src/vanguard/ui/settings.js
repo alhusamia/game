@@ -12,14 +12,17 @@ const SET_ROWS = [
   ['invert', 'Invert Y', 'Moving the mouse up looks down'],
   ['shake', 'Camera shake', 'Small screen shake when firing and taking damage'],
   ['gfx', 'High quality graphics', 'Ambient occlusion and bloom. Turn off if the game stutters'],
+  ['cam', 'Camera view', 'Also switch in a match with V', { fp: 'First person', tps: 'Over the shoulder', chase: 'Chase' }],
 ];
 export function openSettings() {
   $('settings').classList.remove('hidden');
-  $('setRows').innerHTML = SET_ROWS.map(([key, label, desc, min, max, st]) => min === undefined
+  $('setRows').innerHTML = SET_ROWS.map(([key, label, desc, min, max, st]) => typeof min === 'object'
+    ? `<label class="set"><span>${label}<span class="sm">${desc}</span></span><select data-k="${key}">${Object.entries(min).map(([v, t]) => `<option value="${v}" ${S[key] === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`
+    : min === undefined
     ? `<label class="set"><span>${label}<span class="sm">${desc}</span></span><span></span><input type="checkbox" data-k="${key}" ${S[key] ? 'checked' : ''}></label>`
     : `<label class="set"><span>${label}<span class="sm">${desc}</span></span><input type="range" data-k="${key}" min="${min}" max="${max}" step="${st}" value="${S[key]}"><output class="mono">${S[key]}</output></label>`).join('');
-  for (const el of $('setRows').querySelectorAll('input')) el.oninput = () => {
-    S[el.dataset.k] = el.type === 'checkbox' ? el.checked : +el.value; if (el.nextElementSibling) el.nextElementSibling.textContent = el.value; saveS(); applyVolume();
+  for (const el of $('setRows').querySelectorAll('input, select')) el.oninput = () => {
+    S[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.tagName === 'SELECT' ? el.value : +el.value; if (el.nextElementSibling) el.nextElementSibling.textContent = el.value; saveS(); applyVolume();
   };
   $('setRows').querySelector('input').focus();
 }
