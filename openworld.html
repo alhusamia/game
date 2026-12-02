@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head><link rel="icon" href="data:,">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coral Bay – Open World</title>
+<link rel="stylesheet" href="/src/openworld/style.css">
+</head>
+<body>
+<div id="hud">
+  <div id="money">$0</div>
+  <div>Health</div><div class="bar"><i id="hp" style="background:#ff4f6b;width:100%"></i></div>
+  <div id="oxyWrap" style="display:none">Oxygen<div class="bar"><i id="oxy" style="background:#5fd0ff;width:100%"></i></div></div>
+  <div id="info"></div>
+</div>
+<div id="cross"></div>
+<div id="prompt"></div>
+<div id="stars"></div>
+<canvas id="map" width="180" height="180"></canvas>
+<a id="back" href="index.html">← All games</a>
+<div id="screen"><div>
+  <h1>CORAL BAY</h1>
+  <p id="sub">An open-world sandbox by the sea</p>
+  <table>
+    <tr><td>Mouse</td><td>Look around (click to capture the mouse)</td></tr>
+    <tr><td>W A S D</td><td>Move · Shift to run</td></tr>
+    <tr><td>Space</td><td>Jump · swim up · handbrake in a car</td></tr>
+    <tr><td>C</td><td>Slide while running · dive down in water</td></tr>
+    <tr><td>Left click</td><td>Shoot</td></tr>
+    <tr><td>F</td><td>Push people</td></tr>
+    <tr><td>E</td><td>Get in / out of a car</td></tr>
+    <tr><td>★ Wanted</td><td>Crimes bring the police · hide for 10 s or dive to lose a star</td></tr>
+  </table>
+  <p>Find the glowing treasure chests on the sea floor east of the beach 💰</p>
+  <button id="play">Click to play</button>
+</div></div>
+
+<script type="module" src="/src/openworld/main.js"></script>
+</body>
+</html>

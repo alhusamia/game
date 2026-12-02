@@ -1,0 +1,24 @@
+// Player + bot character records and teams.
+import { FFA } from '../config/modes.js';
+import { MOVE, RULES } from '../config/tuning.js';
+import { V3 } from '../core/util.js';
+
+// =====================================================================
+// CHARACTERS
+// =====================================================================
+const NAMES = ['Atlas', 'Birch', 'Cobalt', 'Drift', 'Ember', 'Flint', 'Gale', 'Harbor', 'Iris', 'Jett', 'Kestrel', 'Lynx', 'Moss', 'Nomad', 'Onyx', 'Pike'];
+export function makeChar(name, team, isPlayer) {
+  return { name, team, isPlayer, pos: new V3(), vel: new V3(), vy: 0, yaw: 0, pitch: 0, h: MOVE.stand, onGround: true, alive: false, hp: 100,
+    kills: 0, deaths: 0, assists: 0, headshots: 0, streak: 0, best: 0, dmg: new Map(), respawnT: 0, protectT: 0, hurtT: -99, hurtBy: null,
+    lastSpawn: null, phase: 0, flashT: 0, firedT: -99, mesh: null, // soldier model is attached once assets load
+    // bot brain
+    think: 0, target: null, react: 0, track: 0, burst: 0, pauseT: 0, fireCd: 0, mag: 30, reloadT: 0, path: [], pathT: 0,
+    strafe: 0, strafeT: 0, errY: 0, errP: 0, stuckT: 0, lastPos: new V3(), lastSeen: null, lastSeenT: -99 };
+}
+export const player = makeChar('You', 0, true);
+export const chars = [player];
+{ const names = [...NAMES].sort(() => Math.random() - .5);
+  for (let i = 0; i < RULES.teamSize - 1; i++) chars.push(makeChar(names[i], FFA ? 1 : 0, false));
+  for (let i = 0; i < RULES.teamSize; i++) chars.push(makeChar(names[i + 6], 1, false)); }
+export const eye = c => new V3(c.pos.x, c.pos.y + c.h - .12, c.pos.z);
+export const chest = c => new V3(c.pos.x, c.pos.y + c.h * .72, c.pos.z);

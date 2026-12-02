@@ -1,0 +1,19 @@
+  body{margin:0;overflow:hidden;background:#000;font-family:system-ui,-apple-system,sans-serif;color:#fff;user-select:none}
+  #hud{position:fixed;top:14px;left:16px;font-weight:700;font-size:18px;text-shadow:0 2px 6px #000;pointer-events:none;line-height:1.55}
+  .bar{width:200px;height:10px;background:#0008;border-radius:6px;overflow:hidden;border:1px solid #fff5}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#ff6a00,#ffd36b)}
+  #boss{position:fixed;top:16px;left:50%;transform:translateX(-50%);text-align:center;font-weight:800;display:none;pointer-events:none}
+  #boss .bar{width:360px;height:14px}#boss .bar i{background:linear-gradient(90deg,#ff0040,#ff7a9a)}
+  #tip{position:fixed;pointer-events:none;background:#000c;padding:6px 10px;border-radius:8px;font-size:14px;display:none;white-space:nowrap}
+  #toast{position:fixed;top:28%;left:50%;transform:translateX(-50%);font-size:34px;font-weight:900;text-shadow:0 2px 12px #000;pointer-events:none;text-align:center}
+  #shop{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:none;gap:10px;background:#0009;padding:12px;border-radius:16px;border:1px solid #fff3}
+  #shop button{font:inherit;font-weight:700;padding:10px 16px;border-radius:12px;border:0;background:#fff;color:#111;cursor:pointer}
+  #shop button.go{background:#ff8a2a;color:#fff}
+  #shop button:disabled{opacity:.4;cursor:not-allowed}
+  #help{position:fixed;bottom:16px;right:16px;font-size:13px;opacity:.75;max-width:260px;text-align:right;pointer-events:none}
+  .screen{position:fixed;inset:0;display:none;place-items:center;background:radial-gradient(circle at 50% 30%,#ff6a00aa,#0d0b1ff0 65%);text-align:center}
+  .screen h1{font-size:60px;margin:0;letter-spacing:3px;text-shadow:0 0 24px #ff8a2a}
+  .screen button{font:inherit;font-size:20px;font-weight:700;padding:12px 28px;border-radius:14px;border:0;background:#fff;color:#111;cursor:pointer;margin-top:14px}
+  .screen table{margin:16px auto;text-align:left;border-spacing:14px 4px}
+  a.home{position:fixed;top:12px;right:14px;color:#fff;background:#0008;border:1px solid #fff4;border-radius:10px;padding:8px 12px;text-decoration:none;z-index:5}
+  #mute{position:fixed;bottom:14px;left:14px;z-index:6;font-size:20px;width:44px;height:44px;border-radius:50%;border:1px solid #fff5;background:#0009;color:#fff;cursor:pointer}

@@ -1,0 +1,15 @@
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(circle at 50% 20%,#3a2466,#0b0d14 70%);font-family:system-ui,-apple-system,sans-serif;color:#fff}
+  main{padding:28px;text-align:center}
+  h1{font-size:46px;margin:0 0 6px;letter-spacing:2px}
+  p.sub{opacity:.7;margin:0 0 30px}
+  .grid{display:grid;grid-template-columns:repeat(4,minmax(200px,250px));gap:20px}
+  @media (max-width:1150px){.grid{grid-template-columns:repeat(2,minmax(220px,290px))}}
+  a.card{display:flex;flex-direction:column;justify-content:flex-end;min-height:260px;text-align:left;text-decoration:none;color:#fff;padding:24px;border-radius:20px;
+         border:1px solid #ffffff22;background:linear-gradient(160deg,var(--a),var(--b));box-shadow:0 14px 34px #0009;transition:transform .15s}
+  a.card:hover,a.card:focus-visible{transform:translateY(-6px) scale(1.02);outline:2px solid #fff8}
+  .icon{font-size:54px;margin-bottom:auto}
+  a.card b{font-size:25px;display:block;margin:10px 0 6px}
+  a.card span{opacity:.9;font-size:14px;line-height:1.4}
+  a.card em{display:block;margin-top:12px;font-style:normal;font-weight:700;font-size:13px;color:#ffe9a8}
+  .more{display:inline-block;margin-top:26px;color:#fff;opacity:.6}
+  @media (max-width:800px){.grid{grid-template-columns:1fr}}

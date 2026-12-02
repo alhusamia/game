@@ -1,0 +1,92 @@
+// Procedural Web Audio: synth helpers + every game sound (no audio files).
+import { S } from '../core/settings.js';
+import { angDiff, clamp } from '../core/util.js';
+import { player } from '../game/characters.js';
+import { camera } from '../render/scene.js';
+
+// =====================================================================
+// AUDIO — layered, procedural (no files)
+// =====================================================================
+const AC = new (window.AudioContext || window.webkitAudioContext)();
+const master = AC.createGain(); master.connect(AC.destination);
+const sfx = AC.createGain(); sfx.connect(master);
+const uiBus = AC.createGain(); uiBus.gain.value = .8; uiBus.connect(master);
+const musicBus = AC.createGain(); musicBus.gain.value = .6; musicBus.connect(master);
+const verb = AC.createConvolver();
+{ const len = AC.sampleRate * .7, b = AC.createBuffer(2, len, AC.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+  verb.buffer = b; }
+const verbOut = AC.createGain(); verbOut.gain.value = .5; verb.connect(verbOut).connect(sfx);
+export const applyVolume = () => { master.gain.value = S.volume; };
+applyVolume();
+const unlock = () => { if (AC.state !== 'running') AC.resume(); };
+addEventListener('pointerdown', unlock); addEventListener('keydown', unlock);
+const noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
+{ const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+function out(bus, pan) { if (!pan) return bus; const p = AC.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); p.connect(bus); return p; }
+function env(g, t, vol, attack, dur) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(vol, .0002), t + attack); g.gain.exponentialRampToValueAtTime(.0001, t + dur); }
+export function tone(freq, dur = .2, { to, type = 'sine', vol = .25, delay = 0, attack = .004, pan = 0, bus = sfx } = {}) {
+  if (AC.state !== 'running') return;
+  const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  env(g, t, vol, attack, dur); o.connect(g).connect(out(bus, pan)); o.start(t); o.stop(t + dur + .05);
+}
+export function noise(dur = .3, { freq = 1000, to, type = 'lowpass', vol = .3, delay = 0, attack = .003, q = 1, pan = 0, bus = sfx } = {}) {
+  if (AC.state !== 'running') return;
+  const t = AC.currentTime + delay, s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  s.buffer = noiseBuf; s.loop = true; f.type = type; f.Q.value = q;
+  f.frequency.setValueAtTime(freq, t); if (to) f.frequency.exponentialRampToValueAtTime(to, t + dur);
+  env(g, t, vol, attack, dur); s.connect(f).connect(g).connect(out(bus, pan)); s.start(t, Math.random()); s.stop(t + dur + .05);
+}
+function loop(freq) {
+  const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = freq; g.gain.value = 0;
+  o.connect(g).connect(musicBus); o.start();
+  return v => g.gain.setTargetAtTime(v, AC.currentTime, .6);
+}
+export const pad = [loop(110), loop(164.81), loop(220), loop(329.6)];
+let hoverT = 0;
+export const SND = {
+  hover() { const n = performance.now(); if (n - hoverT < 80) return; hoverT = n; noise(.012, { freq: 2600, type: 'highpass', vol: .03, bus: uiBus }); },
+  click() { tone(200, .045, { to: 120, vol: .14, bus: uiBus }); noise(.01, { freq: 3000, type: 'highpass', vol: .05, bus: uiBus }); },
+  quietShot() { noise(.03, { freq: 5000, type: 'highpass', vol: .1 }); noise(.08, { freq: 1200, to: 300, vol: .14 }); tone(110, .06, { to: 60, vol: .12 }); },
+  shotgun() { noise(.015, { freq: 5000, type: 'highpass', vol: .15 }); tone(90, .18, { to: 35, vol: .7 }); noise(.16, { freq: 2200, to: 200, vol: .65 }); noise(.5, { freq: 1100, to: 180, vol: .25, bus: verb });
+    noise(.05, { freq: 1500, type: 'bandpass', vol: .1, delay: .35 }); tone(420, .04, { vol: .08, delay: .42 }); }, // pump
+  shot() { // mechanical + body + tail
+    noise(.012, { freq: 6000, type: 'highpass', vol: .12 });
+    tone(150, .09, { to: 45, vol: .55 }); noise(.08, { freq: 3000, to: 400, vol: .5 });
+    noise(.3, { freq: 1500, to: 250, vol: .18, bus: verb });
+  },
+  farShot(pos) {
+    const d = pos.distanceTo(camera.position), rel = angDiff(Math.atan2(-(pos.x - camera.position.x), -(pos.z - camera.position.z)), player.yaw);
+    const v = clamp(1 - d / 100, .04, 1) * .32, f = Math.max(450, 4200 - d * 55), pan = -Math.sin(rel) * .8;
+    noise(.12, { freq: f, to: f * .3, vol: v, pan }); tone(110, .1, { to: 40, vol: v * .6, pan });
+    if (d > 35) noise(.45, { freq: 300, to: 80, vol: v * .5, pan, bus: verb });
+  },
+  impact(surf, pos) {
+    const d = pos.distanceTo(camera.position); if (d > 40) return; const v = (1 - d / 40);
+    if (surf === 'metal') tone(2800 + Math.random() * 800, .14, { type: 'triangle', vol: .05 * v });
+    else if (surf === 'wood') { tone(240, .06, { to: 120, vol: .08 * v }); noise(.05, { freq: 900, vol: .06 * v }); }
+    else noise(.05, { freq: 3500, type: 'highpass', vol: .05 * v });
+  },
+  hit(kind) {
+    if (kind === 'kill') { tone(1600, .05, { type: 'triangle', vol: .12 }); tone(2400, .09, { type: 'triangle', vol: .12, delay: .05 }); }
+    else if (kind === 'head') tone(3200, .08, { type: 'triangle', vol: .12 });
+    else tone(2200, .035, { type: 'square', vol: .05 });
+  },
+  hurt() { tone(120, .12, { to: 70, vol: .25 }); noise(.08, { freq: 600, vol: .15 }); },
+  dry() { tone(1800, .02, { type: 'square', vol: .05 }); },
+  step(run) { noise(.05, { freq: run ? 1400 : 1000, type: 'bandpass', vol: run ? .07 : .04, q: 1.5 }); },
+  magOut() { noise(.05, { freq: 2000, type: 'bandpass', vol: .1 }); tone(420, .04, { vol: .06 }); },
+  magIn() { tone(300, .05, { vol: .12 }); noise(.06, { freq: 1500, vol: .1 }); },
+  charge() { noise(.04, { freq: 3500, type: 'highpass', vol: .12 }); tone(900, .03, { vol: .08, delay: .07 }); },
+  countdown(n) { tone(300 + (3 - n) * 80, .2, { vol: .15, bus: uiBus }); },
+  go() { tone(880, .4, { type: 'triangle', vol: .18, bus: uiBus }); },
+  ready() { [660, 880, 1320].forEach((f, i) => tone(f, .18, { type: 'triangle', vol: .12, delay: i * .07, bus: uiBus })); },
+  uav() { tone(400, 1.2, { to: 1600, type: 'sine', vol: .08 }); tone(1600, .6, { to: 400, vol: .05, delay: 1.1 }); },
+  jets() { noise(2.4, { freq: 300, to: 3000, type: 'bandpass', vol: .3, attack: .8, q: .7 }); },
+  boom(d) { const v = clamp(1.2 - d / 60, .15, 1); noise(1.6, { freq: 900, to: 40, vol: .9 * v, attack: .005 }); tone(55, 1.2, { to: 25, vol: .8 * v }); noise(1.2, { freq: 500, to: 60, vol: .4 * v, bus: verb, delay: .05 }); },
+  minigun() { noise(.05, { freq: 2500, to: 600, vol: .22 }); tone(95, .05, { to: 60, vol: .2 }); },
+  victory() { [523, 659, 784].forEach((f, i) => tone(f, .6, { type: 'triangle', vol: .15, delay: i * .14, bus: musicBus })); },
+  defeat() { tone(392, 1.2, { to: 260, type: 'triangle', vol: .14, bus: musicBus }); },
+  levelUp() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .5, { type: 'triangle', vol: .14, delay: i * .1, bus: uiBus })); },
+};

@@ -1,0 +1,59 @@
+// First-person layer: separate scene/camera, gloved hands, muzzle flash.
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { V3, rnd } from '../core/util.js';
+import { STIPPLE } from './materials.js';
+import { assetsReady, envTex } from './scene.js';
+import { makeWeapon } from './weapon-models.js';
+
+// viewmodel layer (separate camera → never clips into walls)
+export const vmScene = new THREE.Scene();
+assetsReady.then(() => { vmScene.environment = envTex; vmScene.environmentIntensity = .7; }); // sky reflections on the gun
+export const vmCam = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, .01, 10);
+vmScene.add(new THREE.HemisphereLight(0xe0e8f4, 0x60584c, 1.4), new THREE.AmbientLight(0x9aa3b0, .4));
+const vmSun = new THREE.DirectionalLight(0xffe2c0, 2.1); vmSun.position.set(-1, 2, 1); vmScene.add(vmSun);
+{ const rim = new THREE.DirectionalLight(0xdfe8ff, 1.4); rim.position.set(1.5, 1, -2); vmScene.add(rim); }
+export const vm = new THREE.Group(); vmScene.add(vm);
+const glove = new THREE.MeshStandardMaterial({ color: 0x1e1f1d, roughness: .8, bumpMap: STIPPLE, bumpScale: .8 }), knuckle = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: .55 });
+// woodland-style camo, painted once per palette (used on sleeves and on the soldier models)
+function camoTex(cols) {
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.fillStyle = cols[0]; g.fillRect(0, 0, 512, 512);
+  for (let l = 1; l < cols.length; l++) { g.fillStyle = cols[l];
+    for (let k = 0; k < 26 - l * 4; k++) { const x = rnd(0, 512), y = rnd(0, 512), r = rnd(18, 46) / (l * .5 + .6); g.beginPath();
+      for (let a = 0; a < 6.28; a += .5) { const rr = r * rnd(.55, 1.25); g.lineTo(x + Math.cos(a) * rr * 1.5, y + Math.sin(a) * rr); }
+      g.closePath(); for (const [dx, dy] of [[0, 0], [512, 0], [-512, 0], [0, 512], [0, -512]]) { g.save(); g.translate(dx, dy); g.fill(); g.restore(); } } }
+  const d = g.getImageData(0, 0, 512, 512); for (let i = 0; i < d.data.length; i += 4) { const n = (Math.random() - .5) * 18; d.data[i] += n; d.data[i + 1] += n; d.data[i + 2] += n; } g.putImageData(d, 0, 0); // fabric weave noise
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+export const CAMO = [camoTex(['#5d6150', '#3f4537', '#7a7660', '#2a2c25']), camoTex(['#a48f6b', '#7c6a4f', '#c3b18c', '#57493a'])]; // friendly woodland / enemy desert
+const sleeve = new THREE.MeshStandardMaterial({ map: CAMO[0], roughness: .9, bumpMap: STIPPLE, bumpScale: .6 });
+function limb(a, b, r0, r1, mat) { // tapered cylinder from point a to point b
+  const d = new V3(...b).sub(new V3(...a)), m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, d.length(), 14), mat);
+  m.position.set(...a).addScaledVector(d, .5); m.quaternion.setFromUnitVectors(new V3(0, 1, 0), d.normalize()); return m;
+}
+function makeHand(left, [x, y, z], wid) { // grip hand (right) wraps a vertical grip; support hand (left) cups the handguard from below
+  const h = new THREE.Group(), RB = (w, hh, d) => new RoundedBoxGeometry(w, hh, d, 2, Math.min(w, hh, d) * .45), M = (geo, mat, px, py, pz, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); m.rotation.set(rx, ry, rz); h.add(m); return m; };
+  if (!left) {
+    M(RB(.026, .085, .07), glove, .027, -.005, .012, -.3);                                    // palm on the grip's right side
+    for (let f = 0; f < 4; f++) { const fy = .022 - f * .021; M(RB(.05, .019, .022), glove, .004, fy, -.046 + f * .006, -.3); M(RB(.012, .016, .016), knuckle, .029, fy + .002, -.04 + f * .006, -.3); } // fingers round the front
+    M(RB(.018, .02, .05), glove, -.022, .03, .005, -.6, 0, .3);                              // thumb over the top
+    h.add(limb([.03, -.04, .05], [.07, -.16, .26], .033, .03, glove), limb([.06, -.12, .2], [.16, -.36, .62], .045, .04, sleeve));
+  } else {
+    M(RB(.07, .026, .085), glove, -.004, .012, 0);                                          // palm under the handguard
+    for (let f = 0; f < 4; f++) M(RB(.016, .05, .02), glove, -.022, .038, -.033 + f * .022, 0, 0, -.12); // fingers up the left side
+    M(RB(.014, .04, .045), glove, .042, .032, .01, 0, 0, .12);                                 // thumb on the right side
+    h.add(limb([-.01, .0, .04], [-.06, -.1, .18], .032, .03, glove), limb([-.05, -.08, .15], [-.2, -.35, .5], .045, .04, sleeve));
+  }
+  h.position.set(x, y, z); if (wid === 'pistol') h.scale.setScalar(.9); return h;
+}
+export const flashTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,250,220,1)'); g.addColorStop(.25, 'rgba(255,190,90,.9)'); g.addColorStop(1, 'rgba(255,120,30,0)');
+  x.fillStyle = g; x.translate(32, 32); for (let i = 0; i < 6; i++) { x.rotate(Math.PI / 3); x.fillRect(-3, 0, 6, 32); } x.beginPath(); x.arc(0, 0, 14, 0, 7); x.fill();
+  return new THREE.CanvasTexture(c); })();
+export const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: flashTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); flash.visible = false;
+export function buildViewmodel(g) { // the equipped gun + gloved hands + muzzle flash
+  const w = makeWeapon(g.id, g.att);
+  w.userData.glove.forEach((p, i) => { if (!(i && g.id === 'pistol')) w.add(makeHand(i === 1, p, g.id)); }); // pistol: one-handed grip
+  flash.position.copy(w.userData.muzzle); flash.position.z -= .03; w.add(flash);
+  return w;
+}

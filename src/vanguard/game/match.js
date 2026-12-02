@@ -1,0 +1,80 @@
+// Match flow: start, damage, kills, kill feed, end.
+import * as THREE from 'three';
+import { SND } from '../audio/sound.js';
+import { KSR, STREAKS } from '../config/loadouts.js';
+import { FFA, MODE_ID, foe } from '../config/modes.js';
+import { RULES } from '../config/tuning.js';
+import { WEAPONS, stats } from '../config/weapons.js';
+import { S } from '../core/settings.js';
+import { match, view } from '../core/state.js';
+import { $, angDiff, pick, rnd } from '../core/util.js';
+import { chars } from './characters.js';
+import { KS, banner, botAirstrike, callUAV, endChopper, resetStreaks } from './killstreaks.js';
+import { G, MYSTREAKS, W, has, streakCost } from './loadout.js';
+import { checkEnd, dropTag, playerWon, resetMode } from './modes.js';
+import { spawn } from './spawns.js';
+import { showDmgDir } from '../render/fx.js';
+import { scene, std } from '../render/scene.js';
+import { botRifle } from '../render/soldiers.js';
+import { showDeath } from '../ui/screens.js';
+
+export function startMatch() {
+  match.time = 0; match.timeLeft = RULES.timeLimit; match.score = [0, 0]; match.overtime = false; match.firstKill = null; match.deathsLog = []; match.paused = false;
+  for (const c of chars) { Object.assign(c, { kills: 0, deaths: 0, assists: 0, headshots: 0, best: 0, caps: 0, tags: 0, denies: 0, alive: false, slot: Math.floor(rnd(0, 3)) }); c.pos.set(999, 0, 999); }
+  resetMode();
+  for (const c of chars) if (!c.isPlayer) { // bots roll a random loadout each match
+    c.wid = pick(['ar', 'ar', 'br', 'smg', 'smg', 'smg2', 'lmg', 'dmr', 'sr', 'sg']); c.G = stats(c.wid); c.mag = c.G.mag;
+    if (c.mesh) { const u = c.mesh.userData; scene.remove(u.gun); u.gun = botRifle(c.wid); scene.add(u.gun); }
+  }
+  resetStreaks();
+  for (const c of chars) spawn(c, true);
+  $('feed').innerHTML = ''; $('center').innerHTML = ''; $('board').classList.add('hidden');
+  match.state = 'countdown'; match.countdown = 3.999; match.lastCount = 4;
+}
+
+// damage, kills, assists, killfeed
+export function damage(t, amount, by, head, src) { // src: undefined = gun, or a killstreak id
+  if (!t.alive || t.protectT > 0 || !foe(t, by)) return false;
+  if (t.isPlayer && src === 'air' && has('mask')) amount *= KSR.maskFactor;
+  t.hp -= amount; t.hurtT = match.time; t.hurtBy = by; t.dmg.set(by, match.time);
+  if (t.isPlayer) { SND.hurt(); showDmgDir(by); const fl = has('tough') ? .25 : 1; if (S.shake) view.shake = Math.max(view.shake, .5 * fl);
+    if (!KS.chopper) { t.pitch += rnd(.015, .04) * fl; t.yaw += rnd(-.025, .025) * fl; } } // flinch
+  if (t.mesh) { t.flashT = .1; t.mesh.userData.hitT = .18; }
+  if (t.hp > 0) return false;
+  kill(t, by, head, src); return true;
+}
+export function kill(v, k, head, src) {
+  v.alive = false; v.deaths++; v.respawnT = RULES.respawn; v.streak = 0; match.deathsLog.push({ p: v.pos.clone(), t: match.time });
+  if (v.mesh) { // pick the fall from where the killing shot came from (relative to the victim's facing)
+    const u = v.mesh.userData, rel = angDiff(Math.atan2(-(k.pos.x - v.pos.x), -(k.pos.z - v.pos.z)), v.yaw);
+    u.death = Math.abs(rel) < Math.PI / 4 ? 'back' : Math.abs(rel) > Math.PI * .75 ? 'fwd' : rel > 0 ? 'right' : 'left';
+    u.snap = u.bones.map(b => b.quaternion.clone()); u.deadT = .001; u.muzzle.visible = false;
+  }
+  k.kills++; if (head) k.headshots++;
+  if (!src) { // killstreak kills don't build streaks
+    k.streak++; k.best = Math.max(k.best, k.streak);
+    if (k.isPlayer) { for (const id of MYSTREAKS) if (k.streak === streakCost(id)) { KS.inv[id] = (KS.inv[id] || 0) + 1; banner(`${STREAKS[id].name.toUpperCase()} READY · PRESS ${4 + MYSTREAKS.indexOf(id)}`); SND.ready(); } }
+    else if (!FFA) { if (k.streak === 3) callUAV(k.team, k); else if (k.streak === 7) botAirstrike(k); } // no shared radar in FFA
+  }
+  if (k.isPlayer && has('scav') && !src) { const d = new THREE.Mesh(new THREE.BoxGeometry(.4, .25, .3), std(0x3d4a2e, { emissive: 0x2a3a10, emissiveIntensity: .8 })); d.position.copy(v.pos).setY(v.pos.y + .15); d.castShadow = true; scene.add(d); KS.drops.push(d); }
+  if (!match.firstKill) match.firstKill = k;
+  for (const [a, t] of v.dmg) if (a !== k && foe(a, v) && match.time - t < RULES.assistWindow) a.assists++;
+  if (MODE_ID === 'tdm') match.score[k.team]++; else if (MODE_ID === 'kc') dropTag(v);
+  feed(k, v, head, src);
+  if (v.isPlayer) { showDeath(k, head, src); if (KS.chopper) endChopper(); }
+  checkEnd();
+}
+function feed(k, v, head, src) {
+  const el = document.createElement('div'); el.className = 'kf';
+  const nm = c => `<span class="${c.team ? 'tb' : 'ta'} ${c.isPlayer ? 'me' : ''}">${c.name}</span>`;
+  el.innerHTML = `${nm(k)}<span class="w">${src ? STREAKS[src].name : (k.isPlayer ? G : k.G || WEAPONS.ar).name}${head ? ' ◎' : ''}</span>${nm(v)}`;
+  $('feed').prepend(el); while ($('feed').children.length > 4) $('feed').lastChild.remove();
+  setTimeout(() => el.style.opacity = '0', 4600); setTimeout(() => el.remove(), 5000);
+}
+export function endMatch() {
+  if (match.state !== 'live') return;
+  match.state = 'ending'; match.endT = 5; W.firing = false;
+  const win = playerWon();
+  $('center').innerHTML = `<div class="display" style="color:var(${win ? '--accent' : '--danger'})">${win ? 'VICTORY' : 'DEFEAT'}</div>`;
+  win ? SND.victory() : SND.defeat();
+}

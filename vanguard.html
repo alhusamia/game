@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head><link rel="icon" href="data:,">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vanguard</title>
+<link rel="stylesheet" href="/src/vanguard/style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- ============ DEPLOY ============ -->
+<div id="deploy" class="screen">
+  <header>
+    <div class="logo"><div class="h1">VANGUARD</div><div class="label">Tactical FPS · Offline</div></div>
+    <div style="display:flex;gap:12px;align-items:center">
+      <a class="btn ghost" href="index.html" style="display:inline-flex;align-items:center;text-decoration:none">← All games</a>
+      <div class="chip"><div class="lv" id="pLv">1</div><div><div class="label" style="color:var(--text-primary)">Operator</div><div class="xpbar"><i id="pXp"></i></div></div></div>
+    </div>
+  </header>
+  <div class="deck">
+    <div class="classes" id="classes" role="group" aria-label="Choose a class"></div>
+    <div class="card mode">
+      <div><div class="h3" id="modeName">Team Deathmatch</div><div class="sm" id="modeSub">6v6 vs bots · first to 75 · 10 min</div><div class="seg" id="modeSel" role="group" aria-label="Game mode" style="margin-top:10px"></div><br><div class="seg" id="mapSel" role="group" aria-label="Map" style="margin-top:8px"></div></div>
+      <div class="seg" id="diff" role="group" aria-label="Bot difficulty"></div>
+    </div>
+    <button class="btn lg primary" id="deployBtn">DEPLOY</button>
+    <div class="stats" id="stats"></div>
+    <div class="row"><button class="btn secondary" id="editBtn">Edit loadouts</button><button class="btn ghost" id="setBtn">Settings</button></div>
+    <div class="keys"><b>WASD</b> move · <b>Shift</b> sprint · <b>C</b> crouch / slide · <b>Space</b> jump · <b>Mouse</b> aim &amp; fire · <b>Right-click</b> aim down sights · <b>R</b> reload · <b>Tab</b> scoreboard · <b>Esc</b> pause</div>
+  </div>
+</div>
+
+<!-- ============ LOADING ============ -->
+<div id="loading" class="screen hidden"><div class="splash">
+  <div class="label" id="loadMode">Team Deathmatch</div><div class="display" id="mapTitle">FOUNDRY</div>
+  <div class="bar"><i id="loadBar"></i></div><div class="sm" id="tip"></div>
+</div></div>
+
+<!-- ============ HUD ============ -->
+<div id="hud" class="hidden">
+  <div id="vignette"></div>
+  <canvas id="minimap" width="160" height="120"></canvas>
+  <div id="topc"><span id="scoreA" class="sc ta mono">0</span><div style="text-align:center"><div id="timer" class="mono" style="font-weight:600">10:00</div><div class="label" style="font-size:10px" id="limitLbl">First to 75</div></div><span id="scoreB" class="sc tb mono">0</span></div>
+  <div id="objs"></div>
+  <div id="feed" aria-live="polite"></div>
+  <div id="health"><svg viewBox="0 0 100 100" aria-hidden="true">
+    <path d="M 15.36 70 A 40 40 0 1 1 84.64 70" fill="none" stroke="#1E232B" stroke-width="6" stroke-linecap="round" pathLength="100"/>
+    <path id="hpArc" d="M 15.36 70 A 40 40 0 1 1 84.64 70" fill="none" stroke="#F2F3F5" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="100 100" style="transition:stroke-dasharray 60ms"/>
+  </svg><div id="hpNum" class="mono">100</div></div>
+  <div id="ammo"><div id="ammoNum" class="mono"><span id="mag">30</span><span class="sep"> / </span><span id="reserve">120</span></div><div class="label" id="wname">AR-15 Standard Issue</div><div class="label muted" style="font-size:10px">Q swap weapon</div></div>
+  <div id="scope"><i></i><i></i></div>
+  <div id="spawnCard"></div>
+  <div id="streak"></div>
+  <div id="banner"></div>
+  <div id="chopperHud"><div class="tint"></div><div class="ring"></div><div class="info"><div class="label">Chopper gunner · left click to fire</div><div class="h2 mono" id="chopInfo"></div></div></div>
+  <div id="cross"><i></i><i></i><i></i><i></i></div>
+  <div id="hitm"><i></i><i></i><i></i><i></i></div>
+  <div id="dmgDir"><i></i></div>
+  <div id="nums"></div>
+  <div id="prompt" class="label"></div>
+  <div id="center"></div>
+  <div id="board" class="hidden"></div>
+  <div id="death" class="hidden">
+    <div class="label">Killed by</div><div class="h2" id="killer"></div><div class="sm" id="killerWep"></div>
+    <svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="24" fill="none" stroke="#1E232B" stroke-width="4"/>
+      <circle id="ring" cx="28" cy="28" r="24" fill="none" stroke="#4F9DFF" stroke-width="4" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 28 28)"/>
+      <text id="ringNum" x="28" y="34" text-anchor="middle" fill="#F2F3F5" font-size="16" font-weight="700" font-family="system-ui">3</text></svg>
+    <div class="label">Respawning</div>
+  </div>
+</div>
+
+<!-- ============ PAUSE / SETTINGS / RESULTS ============ -->
+<div id="pause" class="screen hidden" style="display:grid;place-items:center;background-color:rgba(8,9,11,.7)">
+  <div class="panel" style="text-align:center"><div class="h1" style="letter-spacing:.12em">PAUSED</div>
+    <p class="sm">Click Resume to recapture the mouse.</p>
+    <div class="row" style="flex-direction:column;align-items:stretch">
+      <button class="btn primary lg" id="resume">RESUME</button>
+      <div class="label" style="margin-top:8px">Class for next spawn</div><div class="seg" id="pClass" style="justify-content:center"></div>
+      <button class="btn secondary" id="pSet">Settings</button>
+      <button class="btn ghost" id="quit">Leave match</button></div></div>
+</div>
+<div id="loadout" class="hidden" role="dialog" aria-modal="true" aria-label="Loadout editor"><div class="panel">
+  <div class="row" style="justify-content:space-between"><div class="h2">Loadouts</div><button class="btn primary" id="loDone">Done</button></div>
+  <div class="seg" id="loTabs" style="margin:16px 0" role="tablist"></div>
+  <label class="label" for="loName" style="display:block">Class name</label>
+  <input id="loName" maxlength="18" style="display:block;width:100%;height:40px;margin:6px 0 16px;background:var(--bg-base);border:1px solid var(--border-default);border-radius:var(--r-md);color:var(--text-primary);font:inherit;padding:0 12px">
+  <div class="label">Primary weapon</div><div class="wgrid" id="loWeapons"></div>
+  <div class="label">Attachments</div><div id="loAtt" style="margin:8px 0 16px"></div>
+  <div class="label">Stats <span class="muted" style="text-transform:none;letter-spacing:0">· compared with no attachments</span></div><div id="loStats" style="margin:8px 0 16px"></div>
+  <div class="label">Secondary</div><div class="sm" style="margin:6px 0 16px">Pistol-45 “Sparrow” · switch with Q, 1 / 2 or the mouse wheel</div>
+  <div class="label">Perks · one per slot</div><div id="loPerks" style="margin:8px 0 16px"></div>
+  <div class="label">Killstreaks · pick 3 <span class="muted" style="text-transform:none;letter-spacing:0">· kills in one life, activate with 4 / 5 / 6</span></div><div class="ksrow" id="loStreaks"></div>
+</div></div>
+<div id="airmap" class="hidden" role="dialog" aria-modal="true" aria-label="Choose airstrike target"><div class="panel" style="width:auto">
+  <div class="h3">Precision Airstrike · choose the target</div>
+  <canvas id="airCanvas" width="480" height="360"></canvas>
+  <div class="sm">Click a spot. 3 bombs land in a line along the direction you are facing. Esc cancels.</div>
+</div></div>
+<div id="settings" class="modal hidden" role="dialog" aria-modal="true" aria-label="Settings">
+  <div class="panel"><div class="h2">Settings</div><div id="setRows"></div>
+    <div class="row" style="justify-content:space-between;margin-top:16px"><button class="btn ghost" id="setReset">Reset to defaults</button><button class="btn primary" id="setClose">Done</button></div></div>
+</div>
+<div id="results" class="screen hidden"><div class="rcard">
+  <div class="display" id="rWord">VICTORY</div>
+  <div class="h2 mono" id="rScore" style="margin:4px 0 20px"></div>
+  <div class="rbody"><div id="rTable"></div>
+  <div>
+    <div class="row" style="justify-content:space-between"><span class="label">XP earned</span><span class="h1 mono" id="rXp" style="color:var(--amber)">0</span></div>
+    <div id="rRows"></div>
+    <div class="lvrow"><span class="label" id="rLv">Level 1</span><div class="xpbar"><i id="rBar"></i></div><span id="rUp"></span></div>
+  </div></div>
+  <div class="row" style="margin-top:24px"><button class="btn primary lg" id="again">PLAY AGAIN</button><button class="btn secondary" id="toMenu">RETURN TO MENU</button></div>
+</div></div>
+
+<script type="module" src="/src/vanguard/main.js"></script>
+</body>
+</html>

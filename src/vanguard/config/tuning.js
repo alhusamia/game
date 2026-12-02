@@ -1,0 +1,13 @@
+// Gameplay tuning: movement, match rules, XP, bot difficulty, recoil pattern.
+
+// learnable horizontal pattern: 30 yaw kicks (deg), scaled per weapon
+export const PATTERN = Array.from({ length: 30 }, (_, i) => +(.13 * Math.sin(i * .45 + .6) + (i > 14 ? -.05 : .04)).toFixed(3));
+export const MOVE = { walk: 5, sprint: 7.5, crouch: 2.5, ads: 3, accel: 7.5 / .12, decel: 5 / .15, jump: 5.2, gravity: 16, slide: 10, slideTime: .7, stand: 1.8, crouchH: 1.15, r: .35, step: .45 };
+export const RULES = { teamSize: 6, scoreLimit: 75, timeLimit: 600, respawn: 3, protect: 1.2, protectFallback: 2, assistWindow: 8, regenDelay: 5, regenRate: 40 };
+export const XP = { kill: 100, headshot: 25, assist: 50, win: 500, loss: 150, completion: 100, firstKill: 50, streak5: 100, cap: 150, tag: 50, deny: 25 };
+export const DIFF = [
+  { name: 'Recruit', react: .85, err: 11, pause: [.8, 1.3], head: .05 },
+  { name: 'Regular', react: .55, err: 8, pause: [.6, 1], head: .1 },
+  { name: 'Veteran', react: .32, err: 4.5, pause: [.35, .6], head: .22 },
+];
+export const xpToNext = lv => 1000 + (lv - 1) * 500;

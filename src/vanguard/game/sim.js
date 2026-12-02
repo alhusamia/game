@@ -1,0 +1,38 @@
+// Fixed 60 Hz simulation step.
+import { SND } from '../audio/sound.js';
+import { match } from '../core/state.js';
+import { $ } from '../core/util.js';
+import { botStep } from './bots.js';
+import { chars } from './characters.js';
+import { streakStep } from './killstreaks.js';
+import { endMatch } from './match.js';
+import { modeStep, tied } from './modes.js';
+import { playerStep } from './player.js';
+import { spawn } from './spawns.js';
+import { tapped } from '../input/input.js';
+import { showResults } from '../ui/screens.js';
+
+// =====================================================================
+// FIXED-STEP SIMULATION (60 Hz)
+// =====================================================================
+export const H = 1 / 60;
+
+export function step(h) {
+  match.time += h;
+  if (match.state === 'countdown') {
+    match.countdown -= h; const n = Math.ceil(match.countdown);
+    if (n !== match.lastCount) { match.lastCount = n; if (n > 0) { SND.countdown(n); $('center').innerHTML = `<div class="display mono">${n}</div>`; } else { SND.go(); $('center').innerHTML = `<div class="display" style="color:var(--accent)">GO</div>`; setTimeout(() => { if (match.state === 'live') $('center').innerHTML = ''; }, 700); } }
+    if (match.countdown <= 0) match.state = 'live';
+  } else if (match.state === 'live') {
+    match.timeLeft -= h;
+    if (match.timeLeft <= 0) { match.timeLeft = 0; if (tied()) match.overtime = true; else endMatch(); }
+  } else if (match.state === 'ending') { if ((match.endT -= h) <= 0) showResults(); }
+  if (match.state === 'live' || match.state === 'ending') streakStep(h);
+  if (match.state === 'live') modeStep(h);
+  for (const c of chars) {
+    if (!c.alive) { if (match.state === 'live' && (c.respawnT -= h) <= 0) spawn(c); continue; }
+    c.protectT -= h;
+    c.isPlayer ? playerStep(h) : botStep(c, h);
+  }
+  tapped.clear();
+}

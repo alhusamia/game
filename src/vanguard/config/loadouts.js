@@ -1,0 +1,22 @@
+// Perks, killstreaks and the default classes.
+
+// ---------- classes (saved loadouts) ----------
+// ---------- perks + killstreaks (loadout-spec §2.3–2.4) ----------
+export const PERKS = {
+  blue: [{ id: 'light', name: 'Lightweight', desc: '+8% movement speed' }, { id: 'scav', name: 'Scavenger', desc: 'Enemies you kill drop ammo' }, { id: 'double', name: 'Double Time', desc: 'Longer slides, fire sooner after sprinting' }],
+  red: [{ id: 'fast', name: 'Fast Hands', desc: '30% faster reloads and weapon swaps' }, { id: 'tough', name: 'Toughness', desc: 'Much less flinch when you are shot' }, { id: 'hard', name: 'Hardline', desc: 'Killstreaks cost 1 fewer kill' }],
+  green: [{ id: 'ghost', name: 'Ghost', desc: 'Hidden from enemy UAVs' }, { id: 'mask', name: 'Tactical Mask', desc: '40% less damage from explosives' }, { id: 'tracker', name: 'Tracker', desc: 'Nearby enemy footsteps show on your minimap' }],
+};
+export const PERK_SLOTS = { blue: 'Blue · movement', red: 'Red · combat', green: 'Green · utility' };
+export const STREAKS = {
+  uav: { name: 'UAV', kills: 3, desc: 'Enemies on your minimap for 30 s' },
+  care: { name: 'Care Package', kills: 5, desc: 'Drops a crate with a random streak' },
+  air: { name: 'Precision Airstrike', kills: 7, desc: '3 bombs along a line you choose' },
+  chopper: { name: 'Chopper Gunner', kills: 10, desc: '12 s on a helicopter minigun' },
+};
+export const KSR = { uavTime: 30, careDelay: 3, airDelay: 2, airRadius: 5.5, airDamage: 160, chopperTime: 12, chopperRpm: 600, chopperAmmo: 120, chopperDmg: 45, maskFactor: .6, trackerRange: 15, switchTime: .7 };
+export const DEF_CLASSES = [
+  { name: 'Assault', primary: 'ar', att: { optic: 'iron', barrel: 'std', under: 'none', mag: 'std' }, perks: { blue: 'light', red: 'fast', green: 'ghost' }, streaks: ['uav', 'care', 'air'] },
+  { name: 'Close quarters', primary: 'smg', att: { optic: 'reddot', barrel: 'short', under: 'agrip', mag: 'ext' }, perks: { blue: 'scav', red: 'tough', green: 'tracker' }, streaks: ['uav', 'air', 'chopper'] },
+  { name: 'Marksman', primary: 'dmr', att: { barrel: 'long', under: 'vgrip', mag: 'std' }, perks: { blue: 'double', red: 'hard', green: 'mask' }, streaks: ['uav', 'care', 'chopper'] },
+];

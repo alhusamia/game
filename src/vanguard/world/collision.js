@@ -1,0 +1,89 @@
+// Character movement vs boxes, ray casts, hit resolution.
+import { MOVE } from '../config/tuning.js';
+import { V3, clamp } from '../core/util.js';
+import { chars } from '../game/characters.js';
+import { boxes } from './builder.js';
+
+// =====================================================================
+// COLLISION + RAYS
+// =====================================================================
+function overlaps(p, h, b, r = MOVE.r) { return p.x + r > b.min.x && p.x - r < b.max.x && p.z + r > b.min.z && p.z - r < b.max.z && p.y + h > b.min.y && p.y < b.max.y; }
+export function blocked(p, h) { return boxes.some(b => overlaps(p, h, b)); }
+export function moveChar(c, dx, dy, dz) {
+  for (const [ax, d] of [['x', dx], ['z', dz]]) {
+    if (!d) continue;
+    c.pos[ax] += d;
+    for (const b of boxes) {
+      if (!overlaps(c.pos, c.h, b)) continue;
+      const lift = b.max.y - c.pos.y;
+      if (lift > 0 && lift <= MOVE.step && c.vy <= .5) { // step up stairs / low ledges
+        const y0 = c.pos.y; c.pos.y = b.max.y + .001;
+        if (!blocked(c.pos, c.h)) { continue; } c.pos.y = y0;
+      }
+      c.pos[ax] = d > 0 ? b.min[ax] - MOVE.r - .001 : b.max[ax] + MOVE.r + .001;
+    }
+  }
+  c.pos.y += dy; c.onGround = false;
+  if (c.pos.y <= 0) { c.pos.y = 0; c.vy = 0; c.onGround = true; }
+  for (const b of boxes) {
+    if (!overlaps(c.pos, c.h, b, MOVE.r * .9)) continue;
+    if (dy <= 0) { c.pos.y = b.max.y; c.vy = 0; c.onGround = true; } else { c.pos.y = b.min.y - c.h - .001; c.vy = 0; }
+  }
+  if (!c.onGround && c.vy <= 0) { // ground probe so walking down stairs stays "grounded"
+    c.pos.y -= .06; if (c.pos.y <= 0 || blocked(c.pos, c.h)) c.onGround = true; c.pos.y += .06;
+  }
+  c.pos.x = clamp(c.pos.x, -39.6, 39.6); c.pos.z = clamp(c.pos.z, -29.6, 29.6);
+}
+export function rayBox(o, d, b, tMax) {
+  let t0 = 0, t1 = tMax, axis = null, sign = 0;
+  for (const a of ['x', 'y', 'z']) {
+    const inv = 1 / d[a]; let tn = (b.min[a] - o[a]) * inv, tf = (b.max[a] - o[a]) * inv, s = -1;
+    if (tn > tf) { [tn, tf] = [tf, tn]; s = 1; }
+    if (tn > t0) { t0 = tn; axis = a; sign = s; }
+    if (tf < t1) t1 = tf;
+    if (t0 > t1) return null;
+  }
+  return axis ? { t: t0, axis, sign } : null;
+}
+function raySphere(o, d, c, r, tMax) {
+  const ox = o.x - c.x, oy = o.y - c.y, oz = o.z - c.z, b = ox * d.x + oy * d.y + oz * d.z, disc = b * b - (ox * ox + oy * oy + oz * oz - r * r);
+  if (disc < 0) return null; const t = -b - Math.sqrt(disc); return t >= 0 && t <= tMax ? t : null;
+}
+function rayCyl(o, d, cx, cz, r, y0, y1, tMax) {
+  const ox = o.x - cx, oz = o.z - cz, a = d.x * d.x + d.z * d.z; if (a < 1e-8) return null;
+  const b = ox * d.x + oz * d.z, disc = b * b - a * (ox * ox + oz * oz - r * r); if (disc < 0) return null;
+  const t = (-b - Math.sqrt(disc)) / a; if (t < 0 || t > tMax) return null;
+  const y = o.y + d.y * t; return y >= y0 && y <= y1 ? t : null;
+}
+function worldHit(o, d, tMax) {
+  let best = null;
+  if (d.y < 0) { const t = -o.y / d.y; if (t < tMax) { tMax = t; best = { t, normal: new V3(0, 1, 0), surf: 'concrete' }; } }
+  for (const b of boxes) { const r = rayBox(o, d, b, tMax); if (r) { tMax = r.t; best = { t: r.t, normal: new V3().setComponent('xyz'.indexOf(r.axis), r.sign), surf: b.surf }; } }
+  return best;
+}
+export const los = (a, b) => { const d = new V3().subVectors(b, a), len = d.length(); d.divideScalar(len); return !worldHit(a, d, len - .2); };
+
+// the future server boundary: (origin, direction, shooter) → authoritative hit result
+export function resolveShot(o, d, shooter, range = 220) {
+  const hit = worldHit(o, d, range) || { t: range };
+  for (const c of chars) {
+    if (c === shooter || !c.alive) continue;
+    const s = c.h / MOVE.stand, px = c.pos.x, pz = c.pos.z, py = c.pos.y;
+    const toC = (px - o.x) * d.x + (pz - o.z) * d.z; if (toC < 0 || toC > hit.t + 1) continue;
+    let t, part = null;
+    if ((t = raySphere(o, d, new V3(px, py + 1.62 * s, pz), .16, hit.t)) !== null) { hit.t = t; part = 'head'; }
+    if ((t = rayCyl(o, d, px, pz, .27, py + .92 * s, py + 1.48 * s, hit.t)) !== null) { hit.t = t; part = 'body'; }
+    if ((t = rayCyl(o, d, px, pz, .21, py, py + .92 * s, hit.t)) !== null) { hit.t = t; part = 'limb'; }
+    if (part) { hit.target = c; hit.part = part; hit.normal = null; }
+  }
+  hit.point = o.clone().addScaledVector(d, hit.t);
+  return hit;
+}
+export function coneDir(dir, half) {
+  if (half <= 0) return dir.clone();
+  const r = half * Math.sqrt(Math.random()), th = Math.random() * Math.PI * 2;
+  const right = new V3().crossVectors(dir, Math.abs(dir.y) > .99 ? new V3(1, 0, 0) : new V3(0, 1, 0)).normalize();
+  const up = new V3().crossVectors(right, dir);
+  return dir.clone().addScaledVector(right, Math.tan(r) * Math.cos(th)).addScaledVector(up, Math.tan(r) * Math.sin(th)).normalize();
+}
+export const fromAngles = (yaw, pitch) => new V3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));

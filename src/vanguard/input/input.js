@@ -1,0 +1,45 @@
+// Keyboard / mouse input and pointer lock.
+import { S } from '../core/settings.js';
+import { match, view } from '../core/state.js';
+import { $, clamp, lerp } from '../core/util.js';
+import { player } from '../game/characters.js';
+import { KS, resetStreaks } from '../game/killstreaks.js';
+import { W } from '../game/loadout.js';
+import { toDeploy } from '../ui/screens.js';
+import { openSettings } from '../ui/settings.js';
+
+export const keys = new Set(), tapped = new Set();
+export const k = (...c) => c.some(x => keys.has(x)), tap = c => tapped.has(c);
+
+
+// =====================================================================
+// INPUT
+// =====================================================================
+const canvas = $('game');
+const locked = () => document.pointerLockElement === canvas || window.__testNoLock === true; // tests run without pointer lock
+export const lock = () => canvas.requestPointerLock?.();
+addEventListener('keydown', e => {
+  if (inMatch() && ['Space', 'Tab', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault(); // menus keep normal Tab navigation
+  if (!e.repeat) tapped.add(e.code); keys.add(e.code);
+  if (e.code === 'Tab' && inMatch()) $('board').classList.remove('hidden');
+});
+addEventListener('keyup', e => { keys.delete(e.code); if (e.code === 'Tab') $('board').classList.add('hidden'); });
+addEventListener('blur', () => { keys.clear(); W.firing = W.adsHeld = false; });
+addEventListener('mousemove', e => {
+  if (!locked() || !player.alive || match.paused) return;
+  if (KS.chopper) { const k = .0018 * S.sens; KS.chopper.yaw -= e.movementX * k; KS.chopper.pitch = clamp(KS.chopper.pitch - e.movementY * k * (S.invert ? -1 : 1), -1.45, -.12); return; }
+  const s = .0022 * S.sens * lerp(1, S.ads, W.ads);
+  player.yaw -= e.movementX * s; player.pitch = clamp(player.pitch - e.movementY * s * (S.invert ? -1 : 1), -1.5, 1.5);
+  view.swayX = clamp(view.swayX - e.movementX * .0004, -.035, .035); view.swayY = clamp(view.swayY + e.movementY * .0004, -.035, .035);
+});
+canvas.addEventListener('mousedown', e => { if (!inMatch()) return; if (!locked()) return lock(); if (e.button === 0) { W.firing = true; W.pull = true; } /* pull is remembered so a quick tap always fires */ if (e.button === 2) W.adsHeld = true; });
+addEventListener('mouseup', e => { if (e.button === 0) W.firing = false; if (e.button === 2) W.adsHeld = false; });
+addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('wheel', e => { if (inMatch() && locked() && Math.abs(e.deltaY) > 2) tapped.add('Wheel'); }, { passive: true });
+const inMatch = () => ['countdown', 'live', 'ending'].includes(match.state);
+document.addEventListener('pointerlockchange', () => {
+  if (!locked() && inMatch() && match.state !== 'ending' && !KS.selecting) { match.paused = true; W.firing = W.adsHeld = false; $('pause').classList.remove('hidden'); }
+});
+$('resume').onclick = () => { match.paused = false; $('pause').classList.add('hidden'); lock(); };
+$('quit').onclick = () => { $('pause').classList.add('hidden'); match.paused = false; resetStreaks(); if (view.playerBody) view.playerBody.visible = false; player.mesh = null; toDeploy(); };
+$('pSet').onclick = () => openSettings();

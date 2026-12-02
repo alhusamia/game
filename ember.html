@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head><link rel="icon" href="data:,">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ember Keep</title>
+<link rel="stylesheet" href="/src/ember/style.css">
+</head>
+<body>
+<a class="home" href="index.html">← All games</a>
+<div id="hud"></div>
+<div id="boss">SHADOW KING<div class="bar"><i id="bossHp"></i></div></div>
+<div id="toast"></div><div id="tip"></div>
+<div id="shop"></div>
+<div id="help">Click / hold: throw fireballs · Click a stone pedestal: build or upgrade a turret</div>
+
+<div class="screen" id="start" style="display:grid"><div>
+  <h1>EMBER KEEP</h1>
+  <p>Guard the last lantern through 10 nights of shadows.</p>
+  <table>
+    <tr><td>🟣 Walker</td><td>Slow and steady</td></tr>
+    <tr><td>🔵 Runner</td><td>Fast but fragile</td></tr>
+    <tr><td>🟢 Flyer</td><td>Floats over the rocks</td></tr>
+    <tr><td>🔴 Brute</td><td>Tough, hits the lantern hard</td></tr>
+    <tr><td>👑 Shadow King</td><td>Night 10. Summons runners</td></tr>
+  </table>
+  <p id="best"></p>
+  <button id="play">Light the lantern</button>
+</div></div>
+<div class="screen" id="end"><div>
+  <h1 id="endTitle"></h1><p id="endInfo"></p><button id="again">Play again</button>
+</div></div>
+
+<script type="module" src="/src/ember/main.js"></script>
+</body>
+</html>

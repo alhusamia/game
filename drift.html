@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head><link rel="icon" href="data:,">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skyforge Drift</title>
+<link rel="stylesheet" href="/src/drift/style.css">
+</head>
+<body>
+<a class="home" href="index.html">← All games</a>
+<div id="hud"></div><div id="help">WASD / Arrows: steer · Shift: boost · fly through the glowing ring</div>
+<div id="big"></div><div id="toast"></div>
+
+<div class="screen" id="menu"><div class="panel">
+  <h1>SKYFORGE DRIFT</h1>
+  <p>Race through the rings. Beat your ghost. Upgrade your glider.</p>
+  <div class="coins" id="coinTotal"></div>
+  <h2>Choose a world</h2><div class="row" id="worlds"></div>
+  <h2>Hangar upgrades</h2><div class="row" id="ups"></div>
+  <p><button class="main" id="go">Race!</button></p>
+</div></div>
+
+<div class="screen" id="result"><div class="panel">
+  <h1 id="resTitle"></h1>
+  <h2 id="resTime"></h2>
+  <p id="resInfo"></p>
+  <div class="row"><button class="main" id="retry">Race again</button><button class="main" id="toMenu">Hangar</button></div>
+</div></div>
+
+<script type="module" src="/src/drift/main.js"></script>
+</body>
+</html>

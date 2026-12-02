@@ -1,0 +1,90 @@
+// Deploy, loading, death and results screens.
+import { SND, tone } from '../audio/sound.js';
+import { STREAKS } from '../config/loadouts.js';
+import { FFA, MODE, MODES, MODE_ID } from '../config/modes.js';
+import { DIFF, XP, xpToNext } from '../config/tuning.js';
+import { PRIMARIES, WEAPONS } from '../config/weapons.js';
+import { S, prof, saveP, saveS } from '../core/settings.js';
+import { match, view } from '../core/state.js';
+import { $, pick } from '../core/util.js';
+import { chars, player } from '../game/characters.js';
+import { CLASSES, W, classWeapon } from '../game/loadout.js';
+import { startMatch } from '../game/match.js';
+import { ffaPlace, playerWon } from '../game/modes.js';
+import { lock } from '../input/input.js';
+import { setHero } from '../render/hero.js';
+import { renderClasses } from './loadout-editor.js';
+import { MAP, MAPS, MAP_ID } from '../world/maps.js';
+
+// =====================================================================
+// SCREENS
+// =====================================================================
+function setScreen(id) { for (const s of ['deploy', 'loading', 'results']) $(s).classList.toggle('hidden', s !== id); $('hud').classList.toggle('hidden', id !== 'hud'); }
+export function toDeploy() {
+  match.state = 'deploy'; document.exitPointerLock?.(); setScreen('deploy');
+  for (const c of chars) if (c.mesh) c.mesh.visible = false;
+  $('pLv').textContent = prof.level; $('pXp').style.width = (prof.xp / xpToNext(prof.level) * 100) + '%';
+  const kd = prof.deaths ? (prof.kills / prof.deaths).toFixed(2) : prof.kills.toFixed(2);
+  $('stats').innerHTML = `<div><b class="mono">${prof.level}</b><span class="label">Level</span></div><div><b class="mono">${prof.matches}</b><span class="label">Matches</span></div><div><b class="mono">${prof.wins}</b><span class="label">Wins</span></div><div><b class="mono">${kd}</b><span class="label">K/D</span></div>`;
+  renderClasses(); setHero(classWeapon(CLASSES[S.cls] || CLASSES[0]), (CLASSES[S.cls] || CLASSES[0]).att);
+  $('diff').innerHTML = DIFF.map((d, i) => `<button aria-pressed="${i === S.diff}" data-i="${i}">${d.name}</button>`).join('');
+  for (const b of $('diff').children) b.onclick = () => { S.diff = +b.dataset.i; saveS(); SND.click(); toDeploy(); };
+  $('mapSel').innerHTML = Object.entries(MAPS).map(([id, m]) => `<button aria-pressed="${id === MAP_ID}" data-id="${id}" title="${m.desc}">${m.name}</button>`).join('');
+  for (const b of $('mapSel').children) b.onclick = () => { if (b.dataset.id === MAP_ID) return; S.map = b.dataset.id; saveS(); SND.click(); location.reload(); }; // maps are built at load, so switching reloads
+  $('modeSel').innerHTML = Object.entries(MODES).map(([id, m]) => `<button aria-pressed="${id === MODE_ID}" data-id="${id}" title="${m.desc}">${m.short}</button>`).join('');
+  for (const b of $('modeSel').children) b.onclick = () => { if (b.dataset.id === MODE_ID) return; S.mode = b.dataset.id; saveS(); SND.click(); location.reload(); };
+  $('modeName').textContent = MODE.name; $('modeSub').textContent = `${MODE.desc} · ${MAP.desc} · 10 min`;
+  wireSounds();
+}
+const TIPS = ['Hold Tab for the scoreboard', 'Shift to sprint — you cannot fire while sprinting', 'Crouch while sprinting to slide', 'Recoil follows a pattern: learn it and pull against it', 'Right-click to aim down sights for tighter spread', 'Health regenerates after 5 seconds out of combat'];
+$('deployBtn').onclick = () => {
+  SND.click(); lock(); setScreen('loading'); match.state = 'loading';
+  $('tip').textContent = pick(TIPS); const bar = $('loadBar'); bar.style.transition = 'none'; bar.style.width = '0';
+  requestAnimationFrame(() => { bar.style.transition = 'width 1.2s cubic-bezier(.16,1,.3,1)'; bar.style.width = '100%'; });
+  setTimeout(() => { setScreen('hud'); startMatch(); }, 1300);
+};
+export function showDeath(k, head, src) {
+  $('death').classList.remove('hidden'); $('killer').innerHTML = `<span class="tb">${k.name}</span><span class="bot">BOT</span>`;
+  $('killerWep').textContent = (src ? STREAKS[src].name : (k.G || WEAPONS.ar).full) + (head ? ' · headshot' : ''); W.firing = W.adsHeld = false;
+  tone(200, .8, { to: 40, type: 'sawtooth', vol: .15 });
+  view.deathCam = { from: player.pos.clone().setY(player.pos.y + 1.6), killer: k };
+}
+
+export function boardHTML() {
+  const obj = c => MODE_ID === 'dom' ? `<td class="mono">${c.caps}</td>` : MODE_ID === 'kc' ? `<td class="mono">${c.tags}/${c.denies}</td>` : '', objH = MODE_ID === 'dom' ? '<th>Caps</th>' : MODE_ID === 'kc' ? '<th>Conf/Den</th>' : '', gap = objH ? '<th></th>' : '';
+  const row = c => `<tr class="${c.isPlayer ? 'me' : ''}"><td><span class="${c.team ? 'tb' : 'ta'}">${c.name}</span>${c.isPlayer ? '' : '<span class="bot">BOT</span>'}</td><td class="mono">${c.kills}</td><td class="mono">${c.deaths}</td><td class="mono">${c.assists}</td>${obj(c)}<td class="mono">${c.kills * 100 + c.assists * 50}</td></tr>`;
+  if (FFA) return `<table><tr><th>Free-for-all · first to ${MODE.limit}</th><th>K</th><th>D</th><th>A</th><th>Score</th></tr>${[...chars].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths).map(row).join('')}</table>`;
+  const team = t => chars.filter(c => c.team === t).sort((a, b) => (b.kills * 100 + b.assists * 50) - (a.kills * 100 + a.assists * 50)).map(row).join('');
+  return `<table><tr><th>Team A · <span class="ta mono">${match.score[0]}</span></th><th>K</th><th>D</th><th>A</th>${objH}<th>Score</th></tr>${team(0)}
+    <tr><th style="padding-top:16px">Team B · <span class="tb mono">${match.score[1]}</span></th><th></th><th></th><th></th>${gap}<th></th></tr>${team(1)}</table>`;
+}
+export function showResults() {
+  match.state = 'results'; document.exitPointerLock?.(); setScreen('results');
+  const win = playerWon(), P = player;
+  $('rWord').textContent = win ? 'VICTORY' : 'DEFEAT'; $('rWord').style.color = win ? 'var(--accent)' : 'var(--danger)';
+  $('rScore').innerHTML = FFA ? `${ffaPlace()}${['st', 'nd', 'rd'][ffaPlace() - 1] || 'th'} of ${chars.length} · <span class="ta">${P.kills}</span> kills` : `<span class="ta">${match.score[0]}</span> — <span class="tb">${match.score[1]}</span>`;
+  $('rTable').innerHTML = boardHTML();
+  const rows = [['Kills', P.kills * XP.kill], ['Headshots', P.headshots * XP.headshot], ['Assists', P.assists * XP.assist], [win ? 'Match win' : 'Match loss', win ? XP.win : XP.loss],
+    ['Match completion', XP.completion], ['First blood', match.firstKill === P ? XP.firstKill : 0], ['5-kill streak', P.best >= 5 ? XP.streak5 : 0], ['Flag captures', P.caps * XP.cap], ['Kills confirmed', P.tags * XP.tag], ['Kills denied', P.denies * XP.deny]].filter(r => r[1] > 0);
+  const total = rows.reduce((s, r) => s + r[1], 0);
+  $('rRows').innerHTML = rows.map((r, i) => `<div class="xprow" style="animation-delay:${i * 60}ms"><span>${r[0]}</span><span class="mono">+${r[1]}</span></div>`).join('');
+  // count-up over 800 ms, then fill the level bar (and roll levels)
+  const startLv = prof.level, startPct = prof.xp / xpToNext(prof.level); let xp = prof.xp + total, lv = prof.level;
+  while (xp >= xpToNext(lv)) { xp -= xpToNext(lv); lv++; }
+  Object.assign(prof, { level: lv, xp, matches: prof.matches + 1, wins: prof.wins + (win ? 1 : 0), kills: prof.kills + P.kills, deaths: prof.deaths + P.deaths }); saveP();
+  const t0 = performance.now(), bar = $('rBar'); $('rUp').textContent = ''; $('rLv').textContent = `Level ${startLv}`;
+  bar.style.transition = 'none'; bar.style.width = startPct * 100 + '%';
+  (function tick() {
+    const p = Math.min(1, (performance.now() - t0) / 800); $('rXp').textContent = Math.round(total * (1 - Math.pow(1 - p, 3)));
+    if (p < 1) return requestAnimationFrame(tick);
+    bar.style.transition = 'width 600ms cubic-bezier(.16,1,.3,1)';
+    if (lv > startLv) { bar.style.width = '100%'; setTimeout(() => { bar.style.transition = 'none'; bar.style.width = '0'; $('rLv').textContent = `Level ${lv}`; const newGuns = PRIMARIES.filter(w => WEAPONS[w].unlock > startLv && WEAPONS[w].unlock <= lv).map(w => WEAPONS[w].name);
+      $('rUp').innerHTML = '<span class="levelup">LEVEL UP' + (newGuns.length ? ' · UNLOCKED ' + newGuns.join(', ').toUpperCase() : '') + '</span>'; SND.levelUp();
+      requestAnimationFrame(() => { bar.style.transition = 'width 600ms cubic-bezier(.16,1,.3,1)'; bar.style.width = (xp / xpToNext(lv) * 100) + '%'; }); }, 650); }
+    else bar.style.width = (xp / xpToNext(lv) * 100) + '%';
+  })();
+  wireSounds();
+}
+$('again').onclick = () => { SND.click(); $('deployBtn').onclick(); };
+$('toMenu').onclick = () => { SND.click(); toDeploy(); };
+export function wireSounds() { for (const b of document.querySelectorAll('.btn,.seg button')) if (!b.dataset.snd) { b.dataset.snd = 1; b.addEventListener('mouseenter', SND.hover); } }

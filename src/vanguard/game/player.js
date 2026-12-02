@@ -1,0 +1,74 @@
+// Player movement and actions per simulation step.
+import { SND, noise, tone } from '../audio/sound.js';
+import { MOVE, RULES } from '../config/tuning.js';
+import { match } from '../core/state.js';
+import { V3, clamp } from '../core/util.js';
+import { player } from './characters.js';
+import { KS, activateStreak, openCrate } from './killstreaks.js';
+import { G, MYSTREAKS, SLOT, W, cur, equip, has, startSwitch } from './loadout.js';
+import { playerFire, startReload } from './weapon.js';
+import { k, tap } from '../input/input.js';
+import { scene } from '../render/scene.js';
+import { blocked, moveChar } from '../world/collision.js';
+
+export function playerStep(h) {
+  const P = player;
+  if (!P.alive) return;
+  const live = match.state === 'live';
+  if (KS.chopper) { P.vel.set(0, 0, 0); P.vy = 0; return; } // your body stands still while you fly the chopper
+  if (live) MYSTREAKS.forEach((id, i) => { if (tap('Digit' + (4 + i)) && KS.inv[id]) activateStreak(id); });
+  for (let i = KS.crates.length - 1; i >= 0; i--) { const cr = KS.crates[i]; if (cr.landed && cr.mesh.position.distanceTo(P.pos) < 1.8) openCrate(i); }
+  for (let i = KS.drops.length - 1; i >= 0; i--) { const d = KS.drops[i]; if (d.position.distanceTo(P.pos) < 1.4) { // Scavenger ammo
+    for (const sl of SLOT) sl.reserve = Math.min(sl.G.reserve * 1.5, sl.reserve + sl.G.mag); W.reserve = Math.min(G.reserve * 1.5, W.reserve + G.mag);
+    scene.remove(d); KS.drops.splice(i, 1); tone(1200, .06, { type: 'triangle', vol: .1 }); tone(1600, .06, { type: 'triangle', vol: .1, delay: .06 }); } }
+  const ix = live ? (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0) : 0, iz = live ? (k('KeyW') ? 1 : 0) - (k('KeyS') ? 1 : 0) : 0;
+  const fwd = new V3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)), right = new V3(Math.cos(P.yaw), 0, -Math.sin(P.yaw));
+  const wish = fwd.multiplyScalar(iz).addScaledVector(right, ix); if (wish.lengthSq() > 0) wish.normalize();
+  const crouchKey = live && k('KeyC');
+  const sprinting = live && k('ShiftLeft', 'ShiftRight') && iz > 0 && !W.adsHeld && !W.firing && !crouchKey && W.slideT <= 0; // firing or ADS cancels sprint
+  if (live && tap('KeyC') && P.onGround && Math.hypot(P.vel.x, P.vel.z) > 6.5) { W.slideT = MOVE.slideTime * (has('double') ? 1.3 : 1); W.slideDir.set(P.vel.x, 0, P.vel.z).normalize(); noise(.6, { freq: 2400, to: 500, type: 'bandpass', vol: .1 }); }
+  // height: crouch / slide / stand (can't stand up under a ceiling)
+  const wantH = (crouchKey || W.slideT > 0) ? MOVE.crouchH : MOVE.stand;
+  if (wantH > P.h) { const old = P.h; P.h = wantH; if (blocked(P.pos, P.h)) P.h = old; } else P.h = wantH;
+  let target;
+  if (W.slideT > 0) { W.slideT -= h; target = W.slideDir.clone().multiplyScalar(MOVE.crouch + (MOVE.slide - MOVE.crouch) * (W.slideT / MOVE.slideTime)); }
+  else { const speed = (P.h < MOVE.stand ? MOVE.crouch : sprinting ? MOVE.sprint : W.ads > .5 ? MOVE.ads : MOVE.walk) * G.move * (has('light') ? 1.08 : 1); target = wish.multiplyScalar(speed); }
+  const dvx = target.x - P.vel.x, dvz = target.z - P.vel.z, dl = Math.hypot(dvx, dvz), rate = (target.lengthSq() > .01 ? MOVE.accel : MOVE.decel) * h;
+  if (W.slideT > 0 || dl <= rate) { P.vel.x = target.x; P.vel.z = target.z; } else { P.vel.x += dvx / dl * rate; P.vel.z += dvz / dl * rate; }
+  if (live && tap('Space') && P.onGround) { P.vy = MOVE.jump; W.slideT = 0; }
+  P.vy -= MOVE.gravity * h;
+  const before = P.pos.clone();
+  moveChar(P, P.vel.x * h, P.vy * h, P.vel.z * h);
+  const moved = Math.hypot(P.pos.x - before.x, P.pos.z - before.z);
+  W.steps += moved; if (W.steps > (sprinting ? 2.6 : 2) && P.onGround) { W.steps = 0; SND.step(sprinting); }
+  if (P.protectT > 0 && (P.pos.distanceTo(P.spawnPos) > 2)) P.protectT = 0;
+  W.sprintT = sprinting ? 0 : W.sprintT + h;
+  P.sprinting = sprinting;
+
+  // weapon
+  // weapon switching: Q toggles, 1 / 2 pick a slot, mouse wheel toggles; the gun lowers, swaps at the midpoint, raises (0.7 s)
+  if (live && (tap('KeyQ') || tap('Wheel'))) startSwitch(1 - cur);
+  if (live && tap('Digit1')) startSwitch(0); if (live && tap('Digit2')) startSwitch(1);
+  if (live && W.firing && W.mag === 0 && W.reserve === 0 && cur === 0 && SLOT[1].mag + SLOT[1].reserve > 0) startSwitch(1); // primary completely empty → pistol
+  if (W.switchT > 0) { W.switchT -= h; if (!W.swapped && W.switchT <= W.switchDur / 2) { W.swapped = true; equip(W.switchTo); } if (W.switchT < 0) W.switchT = 0; }
+  const busy = W.switchT > 0;
+  W.ads = clamp(W.ads + (W.adsHeld && W.reloadT <= 0 && !busy && !sprinting && live ? 1 : -1) * h / G.adsTime, 0, 1);
+  W.fireCd = Math.max(W.fireCd - h, -h);
+  if (live && (W.firing || (G.semi && W.pull)) && !busy && W.reloadT <= 0 && W.sprintT >= G.sprintToFire && W.fireCd <= 0 && !KS.selecting) { playerFire(); W.fireCd += 60 / G.rpm; W.pull = false; if (G.semi) W.firing = false; } // semi-auto: one shot per click
+  const sp = W.ads > .5 ? G.ads : G.hip; W.bloom = Math.max(0, W.bloom - sp.recover * h);
+  if (W.shots && match.time - W.lastShot > Math.max(.1, 60 / G.rpm + .05)) { // burst over → return 60% of vertical recoil over 400 ms
+    W.returnLeft = W.burstPitch * G.recoilReturn; W.returnRate = W.returnLeft / G.recoilReturnTime; W.burstPitch = 0; W.shots = 0;
+  }
+  if (W.returnLeft > 0) { const d = Math.min(W.returnLeft, W.returnRate * h); P.pitch -= d; W.returnLeft -= d; }
+  if (live && tap('KeyR')) startReload();
+  if (W.reloadT > 0) {
+    W.reloadT -= h; const pr = 1 - W.reloadT / W.reloadDur;
+    if (!W.magOutDone && pr > .15) { W.magOutDone = true; SND.magOut(); }
+    if (!W.magInDone && pr > G.magInAt) { W.magInDone = true; SND.magIn(); const n = Math.min(G.mag - W.mag, W.reserve); W.mag += n; W.reserve -= n; }
+    if (W.reloadEmpty && !W.chDone && pr > .88) { W.chDone = true; SND.charge(); }
+    if (W.reloadT <= 0) W.reloadT = 0;
+  }
+  if (live && W.mag === 0 && W.reserve > 0 && (W.firing || G.semi) && W.reloadT <= 0 && !busy) startReload();
+  // health regen after a short delay
+  if (match.time - P.hurtT > RULES.regenDelay && P.hp < 100) P.hp = Math.min(100, P.hp + RULES.regenRate * h);
+}
