@@ -7,7 +7,7 @@ import { SHORE, WATER_Y, X0, X1, Z0, Z1 } from '../config.js';
 import { ps } from '../core/state.js';
 import { $, clamp, pick, rnd } from '../core/util.js';
 import { crash, gunshot } from '../game/update.js';
-import { player } from '../player/player.js';
+import { makeGun, player } from '../player/player.js';
 import { tmp } from '../player/shooting.js';
 import { burst, tracer } from '../render/effects.js';
 import { box, scene, std } from '../render/scene.js';
@@ -17,12 +17,13 @@ import { collide } from '../world/collision.js';
 let heat = 0, lostT = 0, policeSpawnT = 0, hurtCd = 0, seen = false, starsHtml = '';
 export const stars = () => Math.floor(heat);
 export function crime(amount) { heat = Math.min(5.99, heat + amount); lostT = 0; }
-const targetPos = () => (ps.mode === 'car' ? ps.car.mesh : player).position;
+const targetPos = () => ps.inside ? ps.inside.door.pos : (ps.mode === 'car' ? ps.car.mesh : player).position; // inside a building, cops wait at its door
 const hiddenUnderwater = () => ps.mode === 'swim' && player.position.y < WATER_Y - 1.6;
 function makeCop(x, z) {
   const m = makeHuman(0x1f3a8a, 0x111827);
-  const hat = box(.5, .14, .5, std(0x111827)); hat.position.y = 2.12; m.add(hat);
-  const g = box(.09, .14, .45, std(0x222222)); g.position.set(0, -.68, .18); m.userData.parts.armR.add(g);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(.13, .13, .09, 14), std(0x111827)); cap.position.set(0, 1.86, 0); m.add(cap);
+  const brim = box(.2, .02, .12, std(0x111827)); brim.position.set(0, 1.82, .12); m.add(brim);
+  const g = makeGun(m.userData.parts.handR);
   m.position.set(x, .2, z);
   const n = { type: 'npc', cop: true, mesh: m, dir: 0, timer: 0, phase: 0, knock: 0, vel: new THREE.Vector3(), fear: 0, dead: false, shootCd: rnd(.5, 1.5), gun: g };
   m.userData.ent = n; npcs.push(n);
@@ -32,19 +33,20 @@ function spawnPoliceCar() {
   for (let i = 0; i < 40; i++) {
     const x = X0 + 40 * Math.floor(rnd(0, 9)), z = Z0 + 40 * Math.floor(rnd(0, 11)), d = Math.hypot(x - T.x, z - T.z);
     if (d < 60 || d > 140) continue;
-    const c = addCar(x, z, false, pick(DIRS));
+    const c = addCar(x, z, false, pick(DIRS), 'sedan');
     c.police = true; c.hp = 8; c.deployed = false; c.direct = false; c.bodyMat.color.set(0xf4f4f4);
-    const stripe = box(2.14, .25, 3, std(0x1f3a8a)); stripe.position.y = .7; c.mesh.add(stripe);
+    const stripe = box(1.98, .22, 3, std(0x1f3a8a)); stripe.position.set(0, .62, -.1); c.mesh.add(stripe);
+    const bar = box(1.1, .08, .3, std(0x111111)); bar.position.set(0, c.mesh.userData.roofY + .1, -.25); c.mesh.add(bar);
     c.lights = [0xff2030, 0x2050ff].map((col, j) => {
-      const l = new THREE.Mesh(new THREE.BoxGeometry(.6, .18, .3), new THREE.MeshBasicMaterial({ color: col }));
-      l.position.set(j ? .35 : -.35, 1.78, -.25); c.mesh.add(l); return l;
+      const l = new THREE.Mesh(new THREE.BoxGeometry(.5, .14, .26), new THREE.MeshBasicMaterial({ color: col }));
+      l.position.set(j ? .27 : -.27, c.mesh.userData.roofY + .2, -.25); c.mesh.add(l); return l;
     });
     return;
   }
 }
 export function policeCar(c, dt, t) {
   const on = Math.floor(t * 6) % 2;
-  c.lights[0].material.color.set(on ? 0xff2030 : 0x330000); c.lights[1].material.color.set(on ? 0x000033 : 0x2050ff);
+  c.lights[0].material.color.set(on ? 0xff2030 : 0x330000).multiplyScalar(on ? 4 : 1); c.lights[1].material.color.set(on ? 0x000033 : 0x2050ff).multiplyScalar(on ? 1 : 4);
   const T = targetPos(), pos = c.mesh.position, dist = Math.hypot(T.x - pos.x, T.z - pos.z);
   const chasing = stars() > 0 && T.x < SHORE + 2; // they can't follow you into the sea
   if (!c.direct && chasing && dist < 30) c.direct = true;
@@ -99,9 +101,9 @@ export function copAI(n, dt) {
   m.position.x += Math.sin(n.dir) * sp * dt; m.position.z += Math.cos(n.dir) * sp * dt;
   collide(m.position, .4); m.position.x = Math.min(m.position.x, SHORE - 1);
   n.phase += dt * sp * 1.8; animHuman(m, n.phase, sp ? 1 : 0);
-  m.userData.parts.armR.rotation.x = -Math.PI / 2;
+  m.userData.parts.armR.rotation.x = -Math.PI / 2; m.userData.parts.elbowR.rotation.x = 0;
   n.shootCd -= dt;
-  if (!arresting && stars() >= 2 && dist < 32 && !hiddenUnderwater() && n.shootCd <= 0) {
+  if (!arresting && !ps.inside && stars() >= 2 && dist < 32 && !hiddenUnderwater() && n.shootCd <= 0) {
     n.shootCd = rnd(1.2, 2);
     n.gun.getWorldPosition(tmp);
     const hit = Math.random() < .12 + stars() * .05;
