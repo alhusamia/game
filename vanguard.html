@@ -27,7 +27,7 @@
     <button class="btn lg primary" id="deployBtn">DEPLOY</button>
     <div class="stats" id="stats"></div>
     <div class="row"><button class="btn secondary" id="editBtn">Edit loadouts</button><button class="btn ghost" id="setBtn">Settings</button></div>
-    <div class="keys"><b>WASD</b> move · <b>Shift</b> sprint · <b>C</b> crouch / slide · <b>Space</b> jump · <b>Mouse</b> aim &amp; fire · <b>Right-click</b> aim down sights · <b>R</b> reload · <b>Tab</b> scoreboard · <b>Esc</b> pause</div>
+    <div class="keys"><b>WASD</b> move · <b>Shift</b> sprint · <b>C</b> crouch / slide · <b>Space</b> jump · <b>Mouse</b> aim &amp; fire · <b>Right-click</b> aim down sights · <b>R</b> reload · <b>V</b> camera view · <b>Tab</b> scoreboard · <b>Esc</b> pause</div>
   </div>
 </div>
 
@@ -39,7 +39,7 @@
 
 <!-- ============ HUD ============ -->
 <div id="hud" class="hidden">
-  <div id="vignette"></div>
+  <div id="vignette"></div><div id="dmgFlash"></div><div id="blood"></div>
   <canvas id="minimap" width="160" height="120"></canvas>
   <div id="topc"><span id="scoreA" class="sc ta mono">0</span><div style="text-align:center"><div id="timer" class="mono" style="font-weight:600">10:00</div><div class="label" style="font-size:10px" id="limitLbl">First to 75</div></div><span id="scoreB" class="sc tb mono">0</span></div>
   <div id="objs"></div>

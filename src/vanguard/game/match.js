@@ -38,6 +38,7 @@ export function damage(t, amount, by, head, src) { // src: undefined = gun, or a
   if (t.isPlayer && src === 'air' && has('mask')) amount *= KSR.maskFactor;
   t.hp -= amount; t.hurtT = match.time; t.hurtBy = by; t.dmg.set(by, match.time);
   if (t.isPlayer) { SND.hurt(); showDmgDir(by); const fl = has('tough') ? .25 : 1; if (S.shake) view.shake = Math.max(view.shake, .5 * fl);
+    view.hurtT = Math.min(1, .45 + amount / 60); if (S.shake) view.punch += (Math.random() < .5 ? -1 : 1) * .045 * fl; // red flash + head roll
     if (!KS.chopper) { t.pitch += rnd(.015, .04) * fl; t.yaw += rnd(-.025, .025) * fl; } } // flinch
   if (t.mesh) { t.flashT = .1; t.mesh.userData.hitT = .18; }
   if (t.hp > 0) return false;

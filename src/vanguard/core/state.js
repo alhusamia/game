@@ -3,4 +3,5 @@ import { RULES } from '../config/tuning.js';
 
 // ---------- shared mutable state: written by several systems, so it lives in one place ----------
 export const match = { state: 'deploy', time: 0, timeLeft: RULES.timeLimit, score: [0, 0], overtime: false, firstKill: null, countdown: 0, endT: 0, paused: false, lastCount: 4, deathsLog: [] };
-export const view = { shake: 0, hitT: 0, dirT: 0, flashT: 0, deathCam: null, swayX: 0, swayY: 0, playerBody: null };
+export const view = { shake: 0, hitT: 0, dirT: 0, flashT: 0, deathCam: null, swayX: 0, swayY: 0, playerBody: null,
+  tp: false, land: 0, fallV: 0, wasGround: true, bobA: 0, slideK: 0, lean: 0, punch: 0, hurtT: 0, slideDustT: 0 }; // camera feel: third person, landing dip, bob, slide lean, damage punch

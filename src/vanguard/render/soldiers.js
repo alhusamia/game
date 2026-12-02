@@ -63,11 +63,16 @@ export function poseSoldier(c, dt) {
     return;
   }
   // ---- alive: legs keep the walk/run animation; arms hold the rifle (low ready → aimed), torso follows aim pitch ----
-  const aiming = c.target && c.target.alive && match.state === 'live';
+  const aiming = (c.target && c.target.alive && match.state === 'live') || c.aimHold; // aimHold: the player in third person
   u.aimP += ((aiming ? c.pitch : -.55) - u.aimP) * Math.min(1, dt * 10);
   u.kick = Math.max(0, u.kick - dt * 12); u.hitT = Math.max(0, u.hitT - dt);
   const p = u.aimP + u.kick * .1, flinch = u.hitT / .18 * .3;
   m.updateMatrixWorld(true);
+  const sk = c.slideK || 0, air = c.onGround === false ? 1 : 0;
+  if (sk > .01) { // slide: lead leg out straight, trail leg tucked, torso leaning back
+    rotateBoneWorld(B.LeftUpLeg, right, 1.25 * sk); rotateBoneWorld(B.RightUpLeg, right, .7 * sk); rotateBoneWorld(B.RightLeg, right, -1.3 * sk);
+    rotateBoneWorld(B.Spine, right, .45 * sk); rotateBoneWorld(B.Head, right, -.35 * sk);
+  } else if (air) { for (const sd of ['Left', 'Right']) { rotateBoneWorld(B[sd + 'UpLeg'], right, .45); rotateBoneWorld(B[sd + 'Leg'], right, -.7); } } // tuck in the air
   rotateBoneWorld(B.Spine1, right, p * .35 + flinch); rotateBoneWorld(B.Spine2, right, p * .35);
   const aim = new V3(-Math.sin(c.yaw) * Math.cos(u.aimP), Math.sin(u.aimP), -Math.cos(c.yaw) * Math.cos(u.aimP));
   const mix = (a, b, cc) => new V3().addScaledVector(aim, a).addScaledVector(up, b).addScaledVector(right, cc).normalize();

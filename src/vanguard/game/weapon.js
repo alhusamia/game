@@ -6,10 +6,10 @@ import { falloff, partDmg } from '../config/weapons.js';
 import { S } from '../core/settings.js';
 import { match, view } from '../core/state.js';
 import { DEG, clamp, lerp, rnd } from '../core/util.js';
-import { player } from './characters.js';
+import { eye, player } from './characters.js';
 import { G, W, rifle } from './loadout.js';
 import { damage } from './match.js';
-import { burst, decal, dmgNumber, hitmarker, shell, tracer } from '../render/fx.js';
+import { burst, decal, dmgNumber, hitmarker, puff, shell, tracer } from '../render/fx.js';
 import { camera, flashLight } from '../render/scene.js';
 import { flash, vmCam } from '../render/viewmodel.js';
 import { coneDir, fromAngles, resolveShot } from '../world/collision.js';
@@ -25,7 +25,8 @@ export function currentSpread() {
 function muzzleWorld() { const p = rifle.userData.muzzle.clone(); rifle.localToWorld(p); vmCam.worldToLocal(p); p.applyMatrix4(camera.matrixWorld); return p; }
 export function playerFire() {
   if (W.mag <= 0) { SND.dry(); W.firing = false; return; }
-  W.mag--; const P = player, aimDir = fromAngles(P.yaw, P.pitch), o = camera.position.clone(), hitsOn = new Map();
+  W.mag--; const P = player, hitsOn = new Map(); let aimDir = fromAngles(P.yaw, P.pitch), o = camera.position.clone();
+  if (view.tp) { const e = eye(P), at = resolveShot(o, aimDir, P).point; o = e; aimDir = at.sub(e).normalize(); } // third person: shoot from your eyes at what the crosshair covers
   let first = null;
   for (let i = 0; i < G.pellets; i++) { // shotguns fire 10 pellets; everything else fires 1
     const dir = coneDir(aimDir, (currentSpread() + G.pelletSpread) * DEG / 2), hit = resolveShot(o, dir, P);
@@ -37,7 +38,10 @@ export function playerFire() {
     } else if (hit.normal) { decal(hit.point, hit.normal); burst(hit.point, hit.normal, hit.surf); if (i === 0) SND.impact(hit.surf, hit.point); }
   }
   for (const [t, e] of hitsOn) { const dmg = Math.round(e.dmg), k = damage(t, dmg, P, e.head); hitmarker(k ? 'kill' : e.head ? 'head' : 'body'); dmgNumber(e.point, dmg, e.head, k); }
-  if (W.shots % 3 === 0 || G.semi) tracer(muzzleWorld(), first.point);
+  const bu = view.tp && P.mesh?.userData, mz = bu ? bu.gun.position.clone().addScaledVector(aimDir, bu.gun.userData.len - .08) : muzzleWorld();
+  if (bu) { bu.kick = 1; bu.flashT = G.quiet ? .02 : .05; }
+  if (W.shots % 3 === 0 || G.semi) tracer(mz, first.point);
+  puff(mz.clone().addScaledVector(aimDir, .1), 0xc9c4bb, { size: .05, grow: 5, life: 1, rise: .3, alpha: G.quiet ? .1 : .16, v: aimDir.clone().multiplyScalar(.8) }); // muzzle smoke
   // recoil: vertical kick (lighter first 3), learnable horizontal pattern, viewmodel kick on top
   const v = (W.shots < 3 ? G.recoilVFirst : G.recoilV) * DEG;
   P.pitch = clamp(P.pitch + v, -1.5, 1.5); W.burstPitch += v; P.yaw += PATTERN[W.shots % 30] * G.recoilH * DEG;

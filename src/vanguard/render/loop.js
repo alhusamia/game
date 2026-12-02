@@ -9,10 +9,11 @@ import { chars, eye, player } from '../game/characters.js';
 import { KS, booms } from '../game/killstreaks.js';
 import { G, POSE, W, rifle } from '../game/loadout.js';
 import { H, step } from '../game/sim.js';
-import { decals, parts, shells, tracers } from './fx.js';
+import { decals, parts, puff, shells, updateFx } from './fx.js';
 import { heroCam, heroRifle, heroScene } from './hero.js';
 import { camera, composer, flashLight, hipVfov, renderer, scene } from './scene.js';
-import { poseSoldier } from './soldiers.js';
+import { botRifle, poseSoldier } from './soldiers.js';
+import { fromAngles, worldHit } from '../world/collision.js';
 import { flash, vm, vmCam, vmScene } from './viewmodel.js';
 import { updateHUD } from '../ui/hud.js';
 import { dust } from '../world/dressing.js';
@@ -52,14 +53,32 @@ renderer.setAnimationLoop(() => {
     $('chopInfo').textContent = `${Math.ceil(c.t)} s · ${c.ammo}`;
   } else if (P.alive) {
     view.deathCam = null; camY = lerp(camY, P.h - .12, Math.min(1, dt * 14));
-    camera.position.set(P.pos.x, P.pos.y + camY, P.pos.z);
-    camera.rotation.set(P.pitch + (view.shake ? rnd(-1, 1) * view.shake * .003 : 0), P.yaw + (view.shake ? rnd(-1, 1) * view.shake * .003 : 0), 0);
+    // feel: landing dip, head bob + roll while moving, lean into strafes and slides, roll punch when hit
+    if (P.onGround && !view.wasGround) view.land = clamp(-view.fallV / 9, 0, 1); view.wasGround = P.onGround; if (!P.onGround) view.fallV = P.vy;
+    view.land = Math.max(0, view.land - dt * 3); view.punch *= Math.pow(.004, dt);
+    const spd = Math.hypot(P.vel.x, P.vel.z), adsK = 1 - Math.pow(1 - W.ads, 2), sprintK = vm.userData.sprint || 0;
+    view.bobA = lerp(view.bobA, P.onGround && spd > .5 && W.slideT <= 0 ? (1 - adsK * .8) * Math.min(spd / MOVE.walk, 1.6) : 0, Math.min(1, dt * 8));
+    view.slideK = lerp(view.slideK, W.slideT > 0 ? 1 : 0, Math.min(1, dt * 10));
+    const latV = (P.vel.x * Math.cos(P.yaw) - P.vel.z * Math.sin(P.yaw)) / MOVE.sprint;
+    view.lean = lerp(view.lean, -latV * .03 - view.slideK * .1, Math.min(1, dt * 7));
+    const bobY = -Math.abs(Math.sin(bobT)) * .03 * view.bobA, roll = Math.sin(bobT) * (.004 + sprintK * .007) * view.bobA + view.lean + view.punch;
+    const eyeP = new V3(P.pos.x, P.pos.y + camY + bobY - view.land * .13, P.pos.z), shx = view.shake ? rnd(-1, 1) * view.shake * .003 : 0, shy = view.shake ? rnd(-1, 1) * view.shake * .003 : 0;
+    view.tp = S.cam !== 'fp' && !(G.scope && W.ads > .5); // scoped weapons always aim through the scope
+    if (view.tp) { // over-the-shoulder (right side, pulls in when aiming) or chase camera, pulled in front of walls
+      const chase = S.cam === 'chase', f = fromAngles(P.yaw, P.pitch), r = new V3(Math.cos(P.yaw), 0, -Math.sin(P.yaw));
+      const want = eyeP.clone().addScaledVector(r, chase ? .1 : lerp(.78, .55, adsK)).add(new V3(0, chase ? .55 : .12, 0)).addScaledVector(f, -(chase ? 4.2 : lerp(2.4, 1.3, adsK)));
+      const d = want.clone().sub(eyeP), len = d.length(); d.divideScalar(len); const hit = worldHit(eyeP, d, len + .25);
+      camera.position.copy(eyeP).addScaledVector(d, hit ? Math.max(.2, hit.t - .25) : len);
+      camera.rotation.set(P.pitch + shx, P.yaw + shy, view.lean * .4 + view.punch);
+    } else { camera.position.copy(eyeP); camera.rotation.set(P.pitch + shx, P.yaw + shy, roll); }
+    if (W.slideT > 0 && P.onGround && (view.slideDustT -= dt) <= 0) { view.slideDustT = .045; puff(new V3(P.pos.x, P.pos.y + .08, P.pos.z), 0xa59e92, { size: .25, grow: 2.2, life: .8, rise: .18, alpha: .4, v: new V3(-P.vel.x * .12, 0, -P.vel.z * .12) }); }
+    if (view.land > .55 && view.land < .62) for (let i = 0; i < 3; i++) puff(new V3(P.pos.x + rnd(-.3, .3), P.pos.y + .05, P.pos.z + rnd(-.3, .3)), 0xa59e92, { size: .3, grow: 2, life: .7, rise: .1, alpha: .35 });
   } else if (view.deathCam) {
     const kp = eye(view.deathCam.killer); camera.position.lerp(view.deathCam.from.clone().add(new V3(0, 1.2, 0)), dt * 2); camera.lookAt(kp);
   }
   view.shake = Math.max(0, view.shake - dt * 4);
   const ads = 1 - Math.pow(1 - W.ads, 2);
-  camera.fov = lerp(hipVfov(), hipVfov() * G.adsFovRatio, ads); camera.updateProjectionMatrix();
+  camera.fov = lerp(hipVfov(), hipVfov() * G.adsFovRatio, ads) + ((vm.userData.sprint || 0) * 4 + view.slideK * 7) * (1 - ads); camera.updateProjectionMatrix(); // speed widens the view
   const scoped = G.scope && W.ads > .85 && P.alive; $('scope').style.display = scoped ? 'block' : 'none';
 
   // viewmodel pose: hip/ads/sprint + sway + bob + kick + reload
@@ -70,31 +89,40 @@ renderer.setAnimationLoop(() => {
   const pose = [0, 1, 2].map(i => lerp(lerp(POSE.hip[i], POSE.ads[i], ads), POSE.sprint[i], s));
   W.kick = Math.max(0, W.kick - dt / .09);
   const sw = W.switchT > 0 ? Math.sin((1 - W.switchT / W.switchDur) * Math.PI) : 0; // lower then raise while swapping
-  rifle.position.set(pose[0] + view.swayX + Math.sin(bobT) * amp, pose[1] + view.swayY - Math.abs(Math.cos(bobT)) * amp - sw * .3, pose[2] + W.kick * .04 * (1 - ads * .5));
+  rifle.position.set(pose[0] + view.swayX + Math.sin(bobT) * amp - view.slideK * .02, pose[1] + view.swayY - Math.abs(Math.cos(bobT)) * amp - sw * .3 + clamp(-P.vy * .004, -.03, .03) * (1 - ads) - view.land * .05 - view.slideK * .03, pose[2] + W.kick * .04 * (1 - ads * .5));
   const hr = rifle.userData.hipRot || [0, 0, 0], hk = (1 - ads) * (1 - s), lat = (P.vel.x * Math.cos(P.yaw) - P.vel.z * Math.sin(P.yaw)) / MOVE.sprint, inert = 1 - ads * .8;
-  let rx = W.kick * 1.5 * DEG + hr[0] * hk + view.swayY * 1.2 * inert, rz = s * .44 + hr[2] * hk - lat * .06 * inert + view.swayX * .8 * inert, ry = s * .6 + hr[1] * hk + view.swayX * 1.5 * inert; // canted at the hip, lags behind turns, leans into strafes
+  let rx = W.kick * 1.5 * DEG + hr[0] * hk + view.swayY * 1.2 * inert, rz = s * .44 + hr[2] * hk - lat * .06 * inert + view.swayX * .8 * inert + view.slideK * .35 + Math.cos(bobT * 2) * .035 * s, ry = s * .6 + hr[1] * hk + view.swayX * 1.5 * inert + Math.sin(bobT) * .07 * s; // sprint: the gun swings with the stride // canted at the hip, lags behind turns, leans into strafes
   if (W.reloadT > 0) { const pr = 1 - W.reloadT / W.reloadDur, d = Math.sin(Math.min(pr, 1) * Math.PI); rx -= d * .35; rz += d * .5; rifle.position.y -= d * .06;
     rifle.userData.mag.position.y = rifle.userData.magY - (G.id !== 'sg' && pr > .15 && pr < G.magInAt ? Math.sin((pr - .15) / (G.magInAt - .15) * Math.PI) * .25 : 0);
     rifle.userData.ch.position.z = rifle.userData.chZ + (W.reloadEmpty && pr > .85 && pr < .95 ? .06 : 0); }
   else { rifle.userData.mag.position.y = rifle.userData.magY; rifle.userData.ch.position.z = rifle.userData.chZ + (G.id === 'pistol' ? W.kick * .02 : 0); }
   if (G.id === 'sr' && W.reloadT <= 0) { const k = Math.sin(clamp(W.fireCd / (60 / G.rpm), 0, 1) * Math.PI); rifle.userData.ch.position.z = rifle.userData.chZ + k * .055; rifle.userData.ch.rotation.z = k * 1.1; } // work the bolt
   if (G.id === 'sg') { const c = clamp(W.fireCd / (60 / G.rpm), 0, 1); rifle.userData.mag.position.z = rifle.userData.pumpZ + Math.sin(c * Math.PI) * .07; } // pump action
-  rifle.rotation.set(rx - sw * .6, ry, rz);
+  rifle.rotation.set(rx - sw * .6, ry, rz + sw * .5); // swapping: the gun drops and rolls out, the next one rolls in
   view.flashT -= dt; if (view.flashT <= 0) flash.visible = false;
   flashLight.intensity = Math.max(0, flashLight.intensity - dt * 150);
-  for (const sh of shells) if (sh.visible) { sh.userData.life -= dt; sh.userData.v.y -= 6 * dt; sh.position.addScaledVector(sh.userData.v, dt); sh.rotation.x += dt * 20; if (sh.userData.life <= 0) sh.visible = false; }
+  for (const sh of shells) if (sh.visible) { sh.userData.life -= dt; sh.userData.v.y -= 6 * dt; sh.position.addScaledVector(sh.userData.v, dt); sh.rotation.x += dt * 20; sh.rotation.z += dt * 13; if (sh.userData.life <= 0) sh.visible = false; }
 
   // world fx
-  for (const t of tracers) if (t.visible) { t.userData.life -= dt; t.material.opacity = t.userData.life / .06; if (t.userData.life <= 0) t.visible = false; }
+  updateFx(dt);
   for (const p of parts) if (p.visible) { const u = p.userData; u.life -= dt; u.v.y -= 9 * dt; p.position.addScaledVector(u.v, dt); p.scale.multiplyScalar(.97); if (u.life <= 0) p.visible = false; }
   for (const d of decals) if (d.visible && match.time - d.userData.born > 18) { d.material.opacity = Math.max(0, 1 - (match.time - d.userData.born - 18) / 2); if (d.material.opacity <= 0) d.visible = false; }
+  // your own soldier, seen in third person: same model as the bots, always shouldering the gun except while sprinting
+  const body = view.playerBody;
+  if (body && P.alive && !KS.chopper) {
+    const bu = body.userData;
+    if (view.tp && P.mesh !== body) { P.mesh = body; body.visible = bu.gun.visible = true; bu.deadT = 0; }
+    if (!view.tp && P.mesh === body) { P.mesh = null; body.visible = bu.gun.visible = bu.muzzle.visible = false; }
+    if (view.tp && bu.gunId !== G.id) { scene.remove(bu.gun); bu.gun = botRifle(G.id); bu.gunId = G.id; scene.add(bu.gun); }
+    P.aimHold = !P.sprinting && W.slideT <= 0; P.slideK = view.slideK;
+  }
   // soldiers
   for (const c of chars) {
     const m = c.mesh; if (!m || !m.visible) continue;
     const u = m.userData;
     if (c.alive) {
-      m.position.copy(c.pos); m.rotation.set(0, c.yaw, 0); m.scale.set(1, c.h / MOVE.stand, 1);
-      const v = Math.hypot(c.vel.x, c.vel.z), wRun = clamp((v - 3) / 2, 0, 1), wWalk = clamp(v / 1.5, 0, 1) * (1 - wRun);
+      const sk = c.slideK || 0; m.position.copy(c.pos); m.position.y -= .42 * sk; m.rotation.set(0, c.yaw, 0); m.scale.set(1, lerp(c.h / MOVE.stand, 1, sk), 1); // sliding: posed low, not squashed
+      const v = sk > .5 ? 0 : Math.hypot(c.vel.x, c.vel.z), wRun = clamp((v - 3) / 2, 0, 1), wWalk = clamp(v / 1.5, 0, 1) * (1 - wRun);
       u.act.Idle.setEffectiveWeight(1 - wWalk - wRun); u.act.Walk.setEffectiveWeight(wWalk); u.act.Run.setEffectiveWeight(wRun);
       u.mixer.update(dt);
     }
@@ -106,6 +134,6 @@ renderer.setAnimationLoop(() => {
 
   renderer.autoClear = true; if (S.gfx) composer.render(dt); else renderer.render(scene, camera);
   for (const sp of booms) if (sp.visible) { sp.userData.life -= dt; sp.material.opacity = sp.userData.life / .45; sp.scale.multiplyScalar(1 + dt * 1.5); if (sp.userData.life <= 0) sp.visible = false; }
-  if (P.alive && match.state !== 'results' && !scoped && !KS.chopper) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, vmCam); }
+  if (P.alive && match.state !== 'results' && !scoped && !KS.chopper && !view.tp) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, vmCam); }
   updateHUD(dt);
 });

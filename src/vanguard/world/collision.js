@@ -55,7 +55,7 @@ function rayCyl(o, d, cx, cz, r, y0, y1, tMax) {
   const t = (-b - Math.sqrt(disc)) / a; if (t < 0 || t > tMax) return null;
   const y = o.y + d.y * t; return y >= y0 && y <= y1 ? t : null;
 }
-function worldHit(o, d, tMax) {
+export function worldHit(o, d, tMax) {
   let best = null;
   if (d.y < 0) { const t = -o.y / d.y; if (t < tMax) { tMax = t; best = { t, normal: new V3(0, 1, 0), surf: 'concrete' }; } }
   for (const b of boxes) { const r = rayBox(o, d, b, tMax); if (r) { tMax = r.t; best = { t: r.t, normal: new V3().setComponent('xyz'.indexOf(r.axis), r.sign), surf: b.surf }; } }
