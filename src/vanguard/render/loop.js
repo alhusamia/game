@@ -5,7 +5,8 @@ import { MOVE } from '../config/tuning.js';
 import { S } from '../core/settings.js';
 import { match, view } from '../core/state.js';
 import { $, DEG, V3, clamp, lerp, rnd } from '../core/util.js';
-import { chars, eye, player } from '../game/characters.js';
+import { chars, chest, eye, player } from '../game/characters.js';
+import { foe } from '../config/modes.js';
 import { KS } from '../game/killstreaks.js';
 import { G, POSE, W, rifle } from '../game/loadout.js';
 import { H, step } from '../game/sim.js';
@@ -13,7 +14,7 @@ import { decals, parts, puff, shells, updateFx } from './fx.js';
 import { heroCam, heroRifle, heroScene } from './hero.js';
 import { camera, composer, flashLight, hipVfov, renderer, scene } from './scene.js';
 import { botRifle, poseSoldier } from './soldiers.js';
-import { fromAngles, worldHit } from '../world/collision.js';
+import { fromAngles, los, worldHit } from '../world/collision.js';
 import { flash, vm, vmCam, vmScene } from './viewmodel.js';
 import { updateHUD } from '../ui/hud.js';
 import { dust } from '../world/dressing.js';
@@ -34,7 +35,7 @@ function adaptRes(dt) {
   DYN.ema += (dt * 1000 - DYN.ema) * .05; if ((DYN.t += dt) < 1) return; DYN.t = 0;
   const s = clamp(DYN.ema > 22 ? DYN.scale - .1 : DYN.ema < 17.5 ? DYN.scale + .05 : DYN.scale, .55, 1);
   if (Math.abs(s - DYN.scale) < .01) return;
-  DYN.scale = s; renderer.setPixelRatio(DYN.max * s); composer.setPixelRatio(DYN.max * s);
+  DYN.scale = s; composer.setPixelRatio(DYN.max * s); // only the post-processing chain changes resolution; changing the canvas pixel ratio mid-game left the picture stuck in a corner
 }
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), .05), menu = match.state === 'deploy' || match.state === 'loading';
@@ -134,6 +135,17 @@ renderer.setAnimationLoop(() => {
       u.mixer.update(dt);
     }
     poseSoldier(c, dt);
+    // third person: draw an enemy only if your soldier's own eyes could see it (the camera behind your shoulder must not
+    // reveal people around corners). Rechecked 10× a second, kept 0.3 s after last sight. Other layers = not drawn, no shadow.
+    if (!c.isPlayer) {
+      let show = true;
+      if (view.tp && P.alive && c.alive && foe(c, P)) {
+        if ((u.losT = (u.losT || 0) - dt) <= 0) { u.losT = .1; const e = eye(P); if (los(e, eye(c)) || los(e, chest(c))) u.seenUntil = match.time + .3; }
+        show = match.time < (u.seenUntil ?? -1);
+      }
+      if (u.shown !== show) { u.shown = show; m.traverse(o => o.layers.set(show ? 0 : 1)); }
+      u.gun.layers.set(show ? 0 : 1); u.muzzle.layers.set(show ? 0 : 1); // the gun is swapped each match: set every frame
+    }
     if (!c.alive) continue;
     c.flashT -= dt; const e = c.flashT > 0 ? 0x661111 : c.protectT > 0 ? 0x1a3a66 : 0; for (const mt of u.mats) mt.emissive.setHex(e);
   }
