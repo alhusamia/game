@@ -12,7 +12,7 @@ import { chars } from './characters.js';
 import { KS, banner, botAirstrike, callUAV, closePicker, endChopper, endMissile, remote, resetStreaks } from './killstreaks.js';
 import { G, MYSTREAKS, W, has, streakCost } from './loadout.js';
 import { checkEnd, dropTag, playerWon, resetMode } from './modes.js';
-import { spawn } from './spawns.js';
+import { resetSpawns, spawn } from './spawns.js';
 import { clearFx, showDmgDir } from '../render/fx.js';
 import { scene, std } from '../render/scene.js';
 import { botRifle } from '../render/soldiers.js';
@@ -26,7 +26,7 @@ export function startMatch() {
     c.wid = pick(['ar', 'ar', 'br', 'smg', 'smg', 'smg2', 'lmg', 'dmr', 'sr', 'sg']); c.G = stats(c.wid); c.mag = c.G.mag;
     if (c.mesh) { const u = c.mesh.userData; scene.remove(u.gun); u.gun = botRifle(c.wid); scene.add(u.gun); }
   }
-  resetStreaks(); clearFx();
+  resetStreaks(); clearFx(); resetSpawns();
   for (const c of chars) spawn(c, true);
   $('feed').innerHTML = ''; $('center').innerHTML = ''; $('board').classList.add('hidden');
   match.state = 'countdown'; match.countdown = 3.999; match.lastCount = 4;
