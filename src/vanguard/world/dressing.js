@@ -130,13 +130,14 @@ scene.add(dust);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO; t.repeat.set(82 / 16, 62 / 16); return t; })();
   const f = new THREE.Mesh(new THREE.PlaneGeometry(82, 62), groundGrime(new THREE.MeshStandardMaterial({ map: slab, normalMap: fm.normalMap, roughnessMap: fm.roughnessMap, roughness: .78 }), floorGrime(boxes))); // sealed floor + baked grime, stains, cracks, puddles
   f.rotation.x = -Math.PI / 2; f.receiveShadow = true; scene.add(f);
-  const paint = (x, z, w, d, color) => { const l = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color, roughness: .5, polygonOffset: true, polygonOffsetFactor: -2 })); l.rotation.x = -Math.PI / 2; l.position.set(x, .006, z); l.receiveShadow = true; scene.add(l); };
+  const lineGeos = [], paint = (x, z, w, d, color) => lineGeos.push(tint(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, .006, z), color)); // merged into one mesh below
   if (MAP_ID === 'foundry') for (const z of [-20, 20]) paint(0, z, 56, .15, 0xd4ad2a);
   for (const s of [1, -1]) for (const [x, z, w, d, c] of MAP.paint || []) paint(x * s, z * s, w, d, c);
   for (const s of [1, -1]) { // spawn bays + walkway edges
     for (let z = -27; z <= 27; z += 4.5) paint(-35 * s, z, 5, .1, 0xe8e4dc);
     paint(-32.6 * s, 0, .12, 56, 0xe8e4dc); if (MAP_ID === 'foundry') paint(0, -6.5 * s, 18, .12, 0xe8e4dc);
   }
+  { const l = new THREE.Mesh(mergeGeometries(lineGeos), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, polygonOffset: true, polygonOffsetFactor: -2 })); l.receiveShadow = true; scene.add(l); } // all lane lines: one draw
   if (MAP_ID === 'foundry') { const c = document.createElement('canvas'); c.width = 256; c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#d9a820'; g.fillRect(0, 0, 256, 32); g.fillStyle = '#1d1d1d';
     for (let i = -32; i < 256; i += 32) { g.beginPath(); g.moveTo(i, 32); g.lineTo(i + 16, 32); g.lineTo(i + 32, 0); g.lineTo(i + 16, 0); g.fill(); }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.x = 6;

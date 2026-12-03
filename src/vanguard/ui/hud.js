@@ -32,29 +32,36 @@ let hudTick = 0, lastFilter = '';
     for (let d = 0; d < 26; d++) { const a = Math.random() * 6.3, r = R * (.9 + Math.random() * .8), s = Math.random() * 3.5 + .8; g.fillStyle = `rgba(${70 + Math.random() * 30 | 0},0,0,${.5 + Math.random() * .4})`; g.beginPath(); g.arc(x0 + Math.cos(a) * r, y0 + Math.sin(a) * r, s, 0, 7); g.fill(); }
   }
   $('blood').style.backgroundImage = `url(${c.toDataURL()})`; }
+// write to the DOM only when the shown value changes (most HUD values are the same frame to frame)
+const shown = new Map(), els = new Map(), el = id => els.get(id) || els.set(id, $(id)).get(id);
+function put(id, key, v) {
+  const k = id + key; if (shown.get(k) === v) return; shown.set(k, v); const e = el(id);
+  if (key === 'text') e.textContent = v; else if (key === 'class') e.className = v; else if (key[0] === '@') e.setAttribute(key.slice(1), v); else if (key[0] === '-') e.style.setProperty(key, v); else e.style[key] = v;
+}
+const op = v => (+v).toFixed(2); // opacities rounded so tiny changes don't count
 export function updateHUD(dt) {
   const P = player;
-  if (FFA) { $('scoreA').textContent = P.kills; $('scoreB').textContent = Math.max(0, ...chars.filter(c => c !== P).map(c => c.kills)); }
-  else { $('scoreA').textContent = match.score[0]; $('scoreB').textContent = match.score[1]; }
+  if (FFA) { put('scoreA', 'text', P.kills); put('scoreB', 'text', Math.max(0, ...chars.filter(c => c !== P).map(c => c.kills))); }
+  else { put('scoreA', 'text', match.score[0]); put('scoreB', 'text', match.score[1]); }
   const oh = FLAGS.map(f => `<b style="--c:${f.owner < 0 ? '#8A919C' : TEAMCOL[f.owner]};--p:${f.capTeam < 0 ? 'transparent' : TEAMCOL[f.capTeam] + '66'};--v:${f.owner === f.capTeam && f.owner >= 0 ? 1 : f.prog.toFixed(2)}">${f.n}</b>`).join('');
   if ($('objs').dataset.h !== oh) { $('objs').dataset.h = oh; $('objs').innerHTML = oh; }
   const tl = Math.ceil(match.timeLeft), tStr = match.overtime ? 'OVERTIME' : `${Math.floor(tl / 60)}:${String(tl % 60).padStart(2, '0')}`;
-  if ($('timer').textContent !== tStr) $('timer').textContent = tStr;
+  put('timer', 'text', tStr);
   const hp = Math.max(0, Math.round(P.hp));
-  $('hpArc').setAttribute('stroke-dasharray', `${hp} 100`); $('hpArc').setAttribute('stroke', hp <= 35 ? '#EF4444' : '#F2F3F5'); $('hpNum').textContent = hp;
-  $('mag').textContent = W.mag; $('reserve').textContent = W.reserve; $('mag').className = W.mag <= 3 ? 'crit' : W.mag <= 7 ? 'low' : '';
-  $('vignette').style.opacity = P.alive ? clamp((60 - hp) / 60, 0, 1) * .9 : 0;
-  view.hurtT = Math.max(0, view.hurtT - dt * 2.5); $('dmgFlash').style.opacity = P.alive ? view.hurtT : 0;
-  const low = P.alive ? clamp((55 - hp) / 55, 0, 1) : 0; $('blood').style.opacity = low * .85;
+  put('hpArc', '@stroke-dasharray', `${hp} 100`); put('hpArc', '@stroke', hp <= 35 ? '#EF4444' : '#F2F3F5'); put('hpNum', 'text', hp);
+  put('mag', 'text', W.mag); put('reserve', 'text', W.reserve); put('mag', 'class', W.mag <= 3 ? 'crit' : W.mag <= 7 ? 'low' : '');
+  put('vignette', 'opacity', op(P.alive ? clamp((60 - hp) / 60, 0, 1) * .9 : 0));
+  view.hurtT = Math.max(0, view.hurtT - dt * 2.5); put('dmgFlash', 'opacity', op(P.alive ? view.hurtT : 0));
+  const low = P.alive ? clamp((55 - hp) / 55, 0, 1) : 0; put('blood', 'opacity', op(low * .85));
   const filt = low > .02 ? `saturate(${(1 - low * .7).toFixed(2)}) contrast(${(1 + low * .12).toFixed(2)})` : ''; // colour drains as you get hurt
   if (filt !== lastFilter) { lastFilter = filt; $('game').style.filter = filt; }
   // crosshair gap follows the real spread cone
   const spread = currentSpread() * DEG / 2, gap = Math.max(5, Math.tan(spread) / Math.tan(camera.fov * DEG / 2) * innerHeight / 2);
-  $('cross').style.setProperty('--gap', gap.toFixed(1) + 'px'); $('cross').style.opacity = P.alive && !P.sprinting && W.switchT <= 0 && !(KS.chopper || KS.missile) ? (view.tp ? 1 : 1 - W.ads) : 0; for (const id of ['ammo', 'streak', 'health']) $(id).style.opacity = (KS.chopper || KS.missile) ? 0 : 1;
-  view.hitT -= dt; $('hitm').style.opacity = view.hitT > 0 ? 1 : 0; $('hitm').style.transform = `scale(${view.hitT > .06 ? 1.15 : 1})`;
-  view.dirT -= dt; $('dmgDir').style.opacity = clamp(view.dirT, 0, 1);
+  put('cross', '--gap', gap.toFixed(1) + 'px'); put('cross', 'opacity', op(P.alive && !P.sprinting && W.switchT <= 0 && !(KS.chopper || KS.missile) ? (view.tp ? 1 : 1 - W.ads) : 0)); for (const id of ['ammo', 'streak', 'health']) put(id, 'opacity', (KS.chopper || KS.missile) ? '0' : '1');
+  view.hitT -= dt; put('hitm', 'opacity', view.hitT > 0 ? '1' : '0'); put('hitm', 'transform', `scale(${view.hitT > .06 ? 1.15 : 1})`);
+  view.dirT -= dt; put('dmgDir', 'opacity', op(clamp(view.dirT, 0, 1)));
   const prompt = !P.alive || KS.chopper || KS.missile ? '' : W.reloadT > 0 ? 'Reloading' : W.mag === 0 ? (W.reserve ? 'Press R to reload' : 'Out of ammo') : P.protectT > 0 ? 'Spawn protected' : '';
-  if ($('prompt').textContent !== prompt) $('prompt').textContent = prompt;
+  put('prompt', 'text', prompt);
   const ksHtml = MYSTREAKS.map((id, i) => { const cost = streakCost(id), n = KS.inv[id] || 0;
     return `<div class="ks ${n ? 'ready' : ''}"><kbd>${4 + i}</kbd><b>${STREAKS[id].name}${n > 1 ? ' ×' + n : ''}</b>${n ? 'READY' : `${Math.min(P.streak, cost)} / ${cost} kills`}<div class="p"><i style="width:${n ? 100 : Math.min(P.streak / cost, 1) * 100}%"></i></div></div>`; }).join('');
   if ($('streak').dataset.h !== ksHtml) { $('streak').dataset.h = ksHtml; $('streak').innerHTML = ksHtml; }

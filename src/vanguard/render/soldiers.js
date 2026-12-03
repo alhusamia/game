@@ -6,16 +6,19 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { match } from '../core/state.js';
 import { V3, clamp, rnd } from '../core/util.js';
 import { ANISO, STIPPLE } from './materials.js';
-import { scene, soldierGLTF } from './scene.js';
+import { scene, soldierGLTF, std } from './scene.js';
 import { CAMO, flash } from './viewmodel.js';
 import { makeWeapon } from './weapon-models.js';
 
-// third-person rifle: the viewmodel rifle merged into one mesh (one draw per material) so 11 soldiers stay cheap to draw
+// third-person rifle: the viewmodel rifle merged into one mesh with just 3 plain materials (tan furniture, dark parts, bare metal):
+// at bot distance the finishes are invisible, and 3 draws per gun instead of ~12 matters with 12 soldiers × several render passes
+const BOTMAT = { tan: std(0x8a7556, { roughness: .75 }), dark: std(0x1f2022, { metalness: .4, roughness: .55 }), metal: std(0x5a5b5d, { metalness: .8, roughness: .35 }) }, _hsl = {};
+const simpleMat = mt => { if (mt.transparent) return null; mt.color.getHSL(_hsl); return _hsl.s > .2 && _hsl.h > .04 && _hsl.h < .16 ? BOTMAT.tan : _hsl.l > .2 ? BOTMAT.metal : BOTMAT.dark; };
 const botGunCache = {};
 export function botRifle(wid = 'ar') {
   if (!botGunCache[wid]) {
     const r = makeWeapon(wid), byMat = new Map(); r.updateMatrixWorld(true);
-    r.traverse(o => { if (!o.isMesh || o.userData.fine) return; /* roll-mark decals: invisible at bot range */ const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld); geo.deleteAttribute('uv'); /* rounded boxes are non-indexed */ if (!byMat.has(o.material)) byMat.set(o.material, []); byMat.get(o.material).push(geo); });
+    r.traverse(o => { if (!o.isMesh || o.userData.fine) return; /* roll-mark decals: invisible at bot range */ const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld); geo.deleteAttribute('uv'); /* rounded boxes are non-indexed */ const sm = simpleMat(o.material); if (!sm) return; if (!byMat.has(sm)) byMat.set(sm, []); byMat.get(sm).push(geo); });
     botGunCache[wid] = { geo: mergeGeometries([...byMat.values()].map(l => mergeGeometries(l)), true), mats: [...byMat.keys()], len: r.userData.len };
   }
   const c = botGunCache[wid], m = new THREE.Mesh(c.geo, c.mats); m.castShadow = true; m.userData.len = c.len; return m;
@@ -111,7 +114,7 @@ function soldierPaint(m, team) { // bake once per team: pale armour plates -> so
 const kitMats = {}, FACE = new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: .75 }); // matte balaclava instead of the glossy sci-fi visor
 function kitMat(team) {
   if (!kitMats[team]) { const cover = CAMO[team].clone(); cover.repeat.set(4, 1.1); cover.needsUpdate = true;
-    kitMats[team] = { cover: new THREE.MeshStandardMaterial({ map: cover, roughness: .92, bumpMap: STIPPLE, bumpScale: .5 }),
+    kitMats[team] = { kit: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82, bumpMap: STIPPLE, bumpScale: .6 }), cover: new THREE.MeshStandardMaterial({ map: cover, roughness: .92, bumpMap: STIPPLE, bumpScale: .5 }),
       nylon: new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(...ARMOR[team].map(v => v / 255 * .8), THREE.SRGBColorSpace), roughness: .88, bumpMap: STIPPLE, bumpScale: .7 }),
       hard: new THREE.MeshStandardMaterial({ color: 0x232426, roughness: .55, metalness: .3 }),
       iff: new THREE.MeshStandardMaterial({ color: team ? 0xe8742a : 0x3b82f6, emissive: team ? 0x5a2200 : 0x0c2a66, roughness: .6 }) }; }
@@ -120,7 +123,9 @@ function kitMat(team) {
 const RB = (w, h, d, r = .3) => new RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * r);
 function attachKit(g, team, B) {
   const M = kitMat(team), parts = new Map(); g.updateMatrixWorld(true);
-  const add = (bone, mat, geo, x, y, z, rx = 0, ry = 0, rz = 0) => { geo.rotateX(rx).rotateY(ry).rotateZ(rz).translate(x, y, z); const k = bone.uuid + mat.uuid;
+  const add = (bone, mat, geo, x, y, z, rx = 0, ry = 0, rz = 0) => { geo.rotateX(rx).rotateY(ry).rotateZ(rz).translate(x, y, z);
+    if (mat !== M.cover) { const c = mat === M.iff ? mat.color.clone().multiplyScalar(1.6) : mat.color; geo = geo.index ? geo.toNonIndexed() : geo; const n = geo.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); mat = M.kit; } // colour baked per part: one draw per bone
+    const k = bone.uuid + mat.uuid;
     if (!parts.has(k)) parts.set(k, [bone, mat, []]); parts.get(k)[2].push(geo.index ? geo.toNonIndexed() : geo); };
   const hp = B.Head.getWorldPosition(new V3()), hx = hp.x, hy = hp.y + .13, hz = hp.z + .035; // helmet centre (model faces -z, right is +x)
   { const sg = new THREE.SphereGeometry(.158, 36, 14, 0, Math.PI * 2, 0, Math.PI * .55); sg.scale(1, .86, 1.1); add(B.Head, M.cover, sg, hx, hy, hz, .38); } // tilted back: rim above the eyes, low over the neck
@@ -138,11 +143,11 @@ function attachKit(g, team, B) {
   add(B.Spine2, M.hard, RB(.06, .13, .04), cp.x - .2, cy - .02, cp.z + .1); add(B.Spine2, M.hard, new THREE.CylinderGeometry(.005, .005, .18, 6), cp.x - .21, cy + .13, cp.z + .1); // radio + antenna
   add(B.Spine2, M.nylon, RB(.2, .26, .045), cp.x, cy, bz + .045, -.06);  // slim hydration / assault panel                                // assault pack
   add(B.Spine2, M.iff, new THREE.BoxGeometry(.07, .045, .004), cp.x, cy + .08, bz + .07);           // IFF patch on the back
-  for (const [bone, mat, geos] of parts.values()) { const m = new THREE.Mesh(mergeGeometries(geos), mat); m.castShadow = true; m.frustumCulled = false; g.add(m); bone.attach(m); }
+  for (const [bone, mat, geos] of parts.values()) { const m = new THREE.Mesh(mergeGeometries(geos), mat); m.castShadow = true; g.add(m); bone.attach(m); }
 }
 export function makeSoldier(team) {
   const g = SkeletonUtils.clone(soldierGLTF.scene), mats = [];
-  g.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+  g.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; if (o.isSkinnedMesh) { g.updateMatrixWorld(true); const ws = o.getWorldScale(new V3()).x; o.boundingSphere = new THREE.Sphere(o.worldToLocal(new V3(0, .95, 0)), 1.25 / ws); } // explicit bounds (whole body, any pose) in the mesh's own scale: off-screen soldiers are skipped
     if (o.material.name === 'Vanguard_VisorMat') { o.material = FACE; return; } o.material = o.material.clone(); soldierPaint(o.material, team); mats.push(o.material); });
   const bone = n => g.getObjectByName('mixamorig' + n) || g.getObjectByName('mixamorig:' + n);
   const B = Object.fromEntries(['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'RightArm', 'RightForeArm', 'RightHand', 'LeftArm', 'LeftForeArm', 'LeftHand',

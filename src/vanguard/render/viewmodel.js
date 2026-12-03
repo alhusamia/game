@@ -1,6 +1,7 @@
 // First-person layer: separate scene/camera, gloved hands, muzzle flash.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { V3, rnd } from '../core/util.js';
 import { STIPPLE } from './materials.js';
 import { assetsReady, envTex } from './scene.js';
@@ -55,5 +56,13 @@ export function buildViewmodel(g) { // the equipped gun + gloved hands + muzzle 
   const w = makeWeapon(g.id, g.att);
   w.userData.glove.forEach((p, i) => { if (!(i && g.id === 'pistol')) w.add(makeHand(i === 1, p, g.id)); }); // pistol: one-handed grip
   flash.position.copy(w.userData.muzzle); flash.position.z -= .03; w.add(flash);
+  // one draw per material for every part that doesn't move on its own (~70 draws → ~15); the magazine / pump, bolt / slide stay separate
+  const keep = new Set([w.userData.mag, w.userData.ch, flash].filter(Boolean)), byMat = new Map(), parts = [];
+  w.updateMatrixWorld(true); const inv = w.matrixWorld.clone().invert();
+  w.traverse(o => { if (!o.isMesh) return; for (let p = o; p && p !== w; p = p.parent) if (keep.has(p)) return;
+    const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(inv.clone().multiply(o.matrixWorld));
+    if (!byMat.has(o.material)) byMat.set(o.material, []); byMat.get(o.material).push(geo); parts.push(o); });
+  const merged = [...byMat].map(([mat, geos]) => [mat, mergeGeometries(geos)]);
+  if (merged.every(([, g]) => g)) { for (const o of parts) o.removeFromParent(); for (const [mat, g] of merged) w.add(new THREE.Mesh(g, mat)); } // (if any merge fails, keep the parts as they are)
   return w;
 }
