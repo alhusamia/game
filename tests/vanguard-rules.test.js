@@ -41,6 +41,10 @@ test('time-to-kill identities', () => {
   assert.equal(WEAPONS.sr.falloffMin, 1, 'sniper: no falloff');
   assert.equal(shotsToKill(WEAPONS.dmr, 'head'), 1, 'DMR: one-shot headshot');
   assert.equal(shotsToKill(WEAPONS.br), 3, 'battle rifle: 3-shot kill');
+  const ttk = (id, d) => { const g = stats(id), n = Math.ceil(100 / (g.body * g.pellets * falloff(d, g))); return (n - 1) * 60 / g.rpm; };
+  assert.ok(ttk('ar', 10) < ttk('br', 10), 'AR-15 out-guns the BR-762 up close');
+  assert.ok(ttk('br', 50) < ttk('ar', 50), 'BR-762 out-guns the AR-15 at long range');
+  assert.ok(ttk('smg', 8) < ttk('br', 8), 'SMGs out-gun the BR-762 up close');
   assert.ok(WEAPONS.sg.pellets * WEAPONS.sg.body >= 100, 'shotgun: one shot up close');
 });
 
