@@ -8,6 +8,7 @@ import { CONC, MET, WALL, WOOD, addBox, barrels, bldg, both, deco, lampGeos, pro
 
 export const MAPS = {
   foundry: { name: 'Foundry', desc: 'Foundry · catwalk flanks', planters: [[-14, -29.2], [24, -29.2]],
+    climbs: [-22, 22].flatMap(z => [-1, 1].map(sx => ({ foot: new V3(sx * 12.4, 0, z), top: new V3(sx * 4.6, 2.8, z) }))), // bot routes up each catwalk stairway
     floor: { hue: 34, sat: 9, l: 50, n: 4 }, light: { exp: .95, fog: 0xd9d4cc, sun: 0xffe4c4, si: 2.4 },
     build() {
       for (const z of [-10, 10]) for (const [a, b] of [[-30, -22], [-17, -3], [3, 17], [22, 30]]) addBox((a + b) / 2, z, b - a, .8, 3.2, 'concrete', WALL);

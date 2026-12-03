@@ -1,23 +1,24 @@
 // Bot movement, decisions and firing.
 import { SND } from '../audio/sound.js';
 import { FFA, foe } from '../config/modes.js';
-import { DIFF, MOVE } from '../config/tuning.js';
+import { DIFF, MOVE, RULES } from '../config/tuning.js';
 import { WEAPONS, falloff, partDmg } from '../config/weapons.js';
 import { S } from '../core/settings.js';
 import { match } from '../core/state.js';
 import { DEG, V3, angDiff, clamp, pick, rnd } from '../core/util.js';
 import { chars, chest, eye, player } from './characters.js';
 import { KS } from './killstreaks.js';
-import { has } from './loadout.js';
+import { G, has } from './loadout.js';
 import { damage } from './match.js';
 import { FLAGS, objectiveGoal } from './modes.js';
 import { burst, puff, tracer } from '../render/fx.js';
 import { coneDir, fromAngles, los, moveChar, resolveShot } from '../world/collision.js';
-import { findPath } from '../world/nav.js';
+import { climbTops, findPath, freeAt, walkable } from '../world/nav.js';
 
 export function botStep(b, h) {
   const D = DIFF[S.diff], live = match.state === 'live';
   b.errY *= Math.pow(.01, h); b.errP *= Math.pow(.01, h); // a hit flinch wears off in about half a second
+  if (match.time - b.hurtT > RULES.regenDelay && b.hp < 100) b.hp = Math.min(100, b.hp + RULES.regenRate * h); // same regen rule as the player
   if ((b.think -= h) <= 0 && live) { b.think = .12; botThink(b, D); }
   let wish = new V3(), speed = 0;
   const t = b.target;
@@ -29,7 +30,9 @@ export function botStep(b, h) {
     if ((b.strafeT -= h) <= 0) { b.strafe = pick([-1, 0, 1]); b.strafeT = rnd(.5, 1.3); }
     wish.set(Math.cos(b.yaw), 0, -Math.sin(b.yaw)).multiplyScalar(b.strafe); speed = 3;
     const dist = Math.hypot(dx, dz), G2 = b.G || WEAPONS.ar;
-    if (dist > (G2.id === 'sg' ? 8 : G2.falloffEnd <= 30 ? 18 : G2.scope ? 1e9 : 30)) { wish.add(new V3(-Math.sin(b.yaw), 0, -Math.cos(b.yaw))); speed = G2.id === 'sg' ? 5 : 4; } // shotguns and SMGs close in, marksmen hold distance
+    if (b.cover && b.path.length) { const wp = b.path[0], px = wp.x - b.pos.x, pz = wp.z - b.pos.z, pd = Math.hypot(px, pz); if (pd < .8) b.path.shift(); else { wish.set(px / pd, 0, pz / pd); speed = 5.5; } } // fall back to cover, still shooting
+    else if (b.cover) { wish.set(0, 0, 0); speed = 0; } // in cover: hold still
+    else if (dist > (G2.id === 'sg' ? 8 : G2.falloffEnd <= 30 ? 18 : G2.scope ? 1e9 : 30)) { wish.add(new V3(-Math.sin(b.yaw), 0, -Math.cos(b.yaw))); speed = G2.id === 'sg' ? 5 : 4; } // shotguns and SMGs close in, marksmen hold distance
     if (b.react <= 0 && b.reloadT <= 0 && Math.abs(angDiff(wantYaw, b.yaw)) < .2) {
       if (b.burst > 0) { b.fireCd -= h; if (b.fireCd <= 0) { botFire(b); b.burst--; b.fireCd += 60 / G2.rpm; if (!b.burst) b.pauseT = rnd(...D.pause) * (G2.semi ? .6 : 1); } }
       else if ((b.pauseT -= h) <= 0) { b.aimHead = Math.random() < D.head; /* head or chest: chosen per burst, not per frame */ b.burst = G2.semi ? 1 : G2.id === 'lmg' ? 6 + Math.floor(Math.random() * 5) : 3 + Math.floor(Math.random() * 3); const err = D.err * (1 - .6 * Math.min(b.track / 1.5, 1)) * DEG; b.errY = rnd(-1, 1) * err; b.errP = rnd(-.6, .6) * err; }
@@ -37,6 +40,7 @@ export function botStep(b, h) {
   } else if (live && b.path.length) {
     const wp = b.path[0], dx = wp.x - b.pos.x, dz = wp.z - b.pos.z, d = Math.hypot(dx, dz);
     if (d < .8) b.path.shift();
+    else if (b.unstickT > 0) { b.unstickT -= h; wish.copy(b.unstick); speed = 4; } // sidestep off whatever we're wedged against
     else { wish.set(dx / d, 0, dz / d); speed = 5.5; const turn = 6 * h; b.yaw += clamp(angDiff(Math.atan2(-dx, -dz), b.yaw), -turn, turn); b.pitch *= .9; }
   }
   if (b.reloadT > 0 && (b.reloadT -= h) <= 0) b.mag = (b.G || WEAPONS.ar).mag;
@@ -47,7 +51,7 @@ export function botStep(b, h) {
   if (b.steps > 2.2 && b.onGround) { b.steps = 0; if (foe(b, player) && b.pos.distanceTo(player.pos) < 22) SND.stepAt(b.pos, Math.hypot(b.vel.x, b.vel.z) > 4); } // you can hear enemies moving near you
   if (b.protectT > 0 && b.pos.distanceTo(b.spawnPos) > 2) b.protectT = 0;
   // stuck → new route
-  if ((b.stuckT += h) > 1) { if (speed > 4 && b.pos.distanceTo(b.lastPos) < .5) { b.path = []; b.pathT = 0; } b.stuckT = 0; b.lastPos.copy(b.pos); }
+  if ((b.stuckT += h) > 1) { if (speed > 3.5 && b.pos.distanceTo(b.lastPos) < .5) { b.path = []; b.pathT = 0; const a = rnd(0, 6.3); b.unstick = new V3(Math.cos(a), 0, Math.sin(a)); b.unstickT = .5; } b.stuckT = 0; b.lastPos.copy(b.pos); }
 }
 function botThink(b, D) {
   const e = eye(b); let best = null, bd = 1e9;
@@ -59,7 +63,14 @@ function botThink(b, D) {
     if (aware && dist < bd && los(e, c)) { best = o; bd = dist; }
   }
   if (best !== b.target) { b.target = best; if (best) { b.react = D.react * rnd(.8, 1.25); b.track = 0; b.burst = 0; b.pauseT = 0; } }
-  if (best) { b.lastSeen = best.pos.clone(); b.lastSeenT = match.time; return; }
+  if (best) { b.lastSeen = best.pos.clone(); b.lastSeenT = match.time;
+    const G2 = b.G || WEAPONS.ar; // hurt or reloading in the open → break line of sight
+    if (!b.cover && match.time > (b.coverCd || 0) && (b.hp < 55 || (b.reloadT > 0 && b.mag === 0)) && b.pos.y < 1.5) {
+      const p = findCover(b, best); b.coverCd = match.time + 6; if (p) { b.cover = p; b.coverUntil = match.time + rnd(3, 5) + G2.reloadTac * .5; b.path = findPath(b.pos, p); } }
+    return; }
+  if (b.cover) { // stay hidden until healed and reloaded (or the timer runs out), then push back out
+    if (match.time < b.coverUntil && (b.hp < 90 || b.reloadT > 0)) return;
+    b.cover = null; b.path = []; b.pathT = 0; }
   if (match.time > b.pathT || !b.path.length) {
     let goal;
     const radar = !FFA && KS.uav[b.team] > match.time ? chars.filter(o => o.alive && foe(o, b) && !(o.isPlayer && has('ghost'))) : [], obj = objectiveGoal(b);
@@ -67,7 +78,8 @@ function botThink(b, D) {
     else if (b.hurtBy && b.hurtBy.alive && match.time - b.hurtT < 4) goal = b.hurtBy.pos;
     else if (obj) goal = obj;
     else if (b.lastSeen && match.time - b.lastSeenT < 6) goal = b.lastSeen;
-    else { const foes = chars.filter(o => o.alive && foe(o, b)); goal = foes.length ? pick(foes).pos.clone().add(new V3(rnd(-6, 6), 0, rnd(-6, 6))) : new V3(rnd(-20, 20), 0, rnd(-20, 20)); }
+    else goal = intel(b); // no radar: only what this bot or its team could actually know
+
     b.path = findPath(b.pos, goal); b.pathT = match.time + rnd(1.2, 2.4);
   }
 }
@@ -87,4 +99,25 @@ function botFire(b) {
   if (Math.random() < .25) tracer(m, hit.point); // one tracer round in four, like real belts and mags — not a line per bullet
   puff(m, 0xc9c4bb, { size: .05, grow: 4, life: .8, rise: .3, alpha: .12, v: aim.clone().multiplyScalar(.6) });
   SND.farShot(o); b.firedT = match.time; b.protectT = 0;
+}
+// what a bot can know without seeing you: gunfire it heard, a teammate's recent sighting, else patrol (sometimes up a catwalk)
+function intel(b) {
+  let heard = null, hd = 45;
+  for (const o of chars) if (o.alive && foe(o, b) && match.time - o.firedT < 2.5) { const d = o.pos.distanceTo(b.pos) * (o.isPlayer && G.quiet ? 3 : 1) /* suppressed: heard only up close */; if (d < hd) { hd = d; heard = o; } }
+  if (heard) return heard.pos.clone().add(new V3(rnd(-4, 4), 0, rnd(-4, 4))).setY(heard.pos.y);
+  const mate = chars.find(o => o !== b && o.alive && !foe(o, b) && o.lastSeen && match.time - o.lastSeenT < 4);
+  if (mate) return mate.lastSeen.clone();
+  const tops = climbTops(); if (tops.length && Math.random() < (chars.indexOf(b) % 6 === 1 ? .8 : .2)) { /* one bot per team plays overwatch */ const t = pick(tops); return new V3(rnd(-4, 4), t.y, t.z); } // hold a catwalk for a while
+  for (let k = 0; k < 20; k++) { const p = new V3(rnd(-34, 34), 0, rnd(-26, 26)); if (freeAt(p)) return p; }
+  return new V3(rnd(-20, 20), 0, rnd(-20, 20));
+}
+// nearest reachable spot within ~8 m that the threat can't see (chest height), preferring spots away from it
+function findCover(b, threat) {
+  const te = eye(threat), away = b.pos.clone().sub(threat.pos).setY(0).normalize(); let best = null, bs = 1e9;
+  for (const r of [2.5, 4, 5.5, 7.5]) for (let k = 0; k < 12; k++) {
+    const a = k / 12 * Math.PI * 2, d = new V3(Math.cos(a), 0, Math.sin(a)), p = b.pos.clone().setY(0).addScaledVector(d, r);
+    if (!freeAt(p) || !walkable(b.pos.clone().setY(0), p) || los(te, p.clone().setY(1.25))) continue;
+    const s = r - d.dot(away) * 2; if (s < bs) { bs = s; best = p; }
+  }
+  return best;
 }

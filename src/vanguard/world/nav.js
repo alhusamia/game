@@ -2,6 +2,7 @@
 import './dressing.js'; // load order: the whole world (incl. dressing) must exist first
 import { V3, clamp } from '../core/util.js';
 import { boxes } from './builder.js';
+import { MAP } from './maps.js';
 
 // =====================================================================
 // NAV GRID for bots (2 m cells, BFS + string pulling)
@@ -23,7 +24,7 @@ function walkable(a, b) {
   for (let k = 1; k <= n; k++) { const p = a.clone().lerp(b, k / n); const [i, j] = cellOf(p); if (!isFree(i, j)) return false; }
   return true;
 }
-export function findPath(from, to) {
+function groundPath(from, to) {
   const [si, sj] = nearestFree(cellOf(from)), [gi, gj] = nearestFree(cellOf(to));
   const prev = new Int32Array(NG.nx * NG.nz).fill(-1), start = si + sj * NG.nx, goal = gi + gj * NG.nx, q = [start]; prev[start] = start;
   for (let h = 0; h < q.length && prev[goal] < 0; h++) {
@@ -41,3 +42,17 @@ export function findPath(from, to) {
   while (k < cells.length) { let far = k; for (let m = cells.length - 1; m > k; m--) if (walkable(cur, cells[m])) { far = m; break; } path.push(cells[far]); cur = cells[far]; k = far + 1; }
   return path;
 }
+export const freeAt = p => { const [i, j] = cellOf(p); return isFree(i, j); };
+export { walkable };
+// raised walkways (Foundry catwalks): the ground grid can't see them, so routes go via each stairway's foot and top
+const UP = 1.5, climbs = MAP.climbs || [], flat = v => new V3(v.x, 0, v.z);
+const nearestClimb = (score) => climbs.reduce((a, c) => score(c) < score(a) ? c : a, climbs[0]);
+export function findPath(from, to) {
+  const fromUp = from.y > UP, toUp = to.y > UP;
+  if (!climbs.length || (!fromUp && !toUp)) return groundPath(from, to);
+  if (fromUp && toUp) { const a = nearestClimb(c => c.top.distanceTo(from)), b = nearestClimb(c => c.top.distanceTo(to));
+    return Math.abs(a.top.z - b.top.z) < 1 ? [to.clone()] : [a.top, a.foot, ...groundPath(a.foot, flat(b.foot)), b.foot, b.top, to.clone()]; } // same deck: walk; other deck: down and up
+  if (toUp) { const c = nearestClimb(c => from.distanceTo(c.foot) + c.top.distanceTo(to)); return [...groundPath(from, c.foot), c.foot, c.top, to.clone()]; }
+  const c = nearestClimb(c => from.distanceTo(c.top) + c.foot.distanceTo(flat(to))); return [c.top, c.foot, ...groundPath(c.foot, to)];
+}
+export const climbTops = () => climbs.map(c => c.top); // vantage points bots sometimes hold
