@@ -32,23 +32,45 @@ export const RECORDED = {
   smg2: { near: 'smg-9mm.wav', rate: .84, lp: 3200, vol: .58 },                                    // .45 SMG: lower, duller thump
   lmg: { near: 'ar15-close.wav', far: 'ar15-50yd.wav', rate: .92, vol: .58, farVol: .42 },         // 5.56 LMG: AR body + heavy bolt (ACTION)
 };
+// reload recordings (Freesound, CC0): serøutōnin--deprivəd 725397 M16, 674742 AK-47, 677160 Uzi, 674569 Browning Hi-Power,
+// 882671 SPAS-12, 881369 M60; Zott820 370345 Mosin Nagant bolt. Each step = [start, end] seconds inside its file.
+const RELOAD_SRC = {
+  m16: { file: 'reload-m16.wav', out: [.15, .95], in: [2.1, 2.7], charge: [4.1, 4.9] },
+  ak: { file: 'reload-ak47.wav', out: [.05, .55], in: [.8, 1.4] },
+  uzi: { file: 'reload-uzi.wav', out: [0, .6], in: [1.5, 2.3], charge: [3, 3.8] },
+  hipower: { file: 'reload-hipower.wav', out: [0, .5], in: [.95, 1.75], charge: [3.45, 4] },
+  spas: { file: 'reload-spas12.wav', shell: [.72, 1.25], charge: [2.2, 2.95] },
+  m60: { file: 'reload-m60.wav', out: [.2, 1.05], in: [2.5, 3.25], charge: [6, 6.7] },
+  mosin: { file: 'bolt-mosin.wav', out: [.05, .6], in: [.7, 1.4], bolt: [.05, 1.4] },
+};
+// gun → [source, pitch, source of the charging handle when its own recording has none]
+const RELOAD = { ar: ['m16'], dmr: ['m16', .9], br: ['ak', 1, 'm16'], lmg: ['m60'], smg: ['uzi'], smg2: ['uzi', .9], pistol: ['hipower'], sg: ['spas'], sr: ['mosin'] };
+const reloadBufs = {};
 const recordings = {}, files = {}; // id → { near, far } decoded AudioBuffers; files: one fetch per file even when guns share it
+const load = f => files[f] ||= fetch(A[`sounds/guns/${f}`]).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a));
 for (const [id, f] of Object.entries(RECORDED)) for (const k of ['near', 'far']) if (f[k])
-  (files[f[k]] ||= fetch(A[`sounds/guns/${f[k]}`]).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a))).then(b => { (recordings[id] ||= {})[k] = b; });
+  load(f[k]).then(b => { (recordings[id] ||= {})[k] = b; });
+for (const [k, r] of Object.entries(RELOAD_SRC)) load(r.file).then(b => { reloadBufs[k] = b; });
 const jit = (v, a = .06) => v * (1 + rnd(-a, a)); // no two shots identical (full-auto must not sound like one copy repeated)
-function sample(buf, { vol = .9, delay = 0, pan = 0, lp = 0, hp = 0, cut = 0, rate = 1 } = {}) {
+function sample(buf, { vol = .9, delay = 0, pan = 0, lp = 0, hp = 0, cut = 0, rate = 1, from = 0, dur = 0 } = {}) {
   if (AC.state !== 'running') return;
   const t = AC.currentTime + delay, s = AC.createBufferSource(), g = AC.createGain(), p = AC.createStereoPanner(); let n = s;
   s.buffer = buf; s.playbackRate.value = jit(rate, .035);                                                     // slight pitch change per shot
   for (const [type, f] of [['lowpass', lp], ['highpass', hp]]) if (f) { const fl = AC.createBiquadFilter(); fl.type = type; fl.frequency.value = f; n.connect(fl); n = fl; }
   g.gain.setValueAtTime(vol * jit(1, .08), t); if (cut) g.gain.setTargetAtTime(0, t + cut, cut * .4);   // cut: shorten (suppressed = no long report)
-  p.pan.value = clamp(pan, -1, 1); n.connect(g).connect(p).connect(sfx); s.start(t); s.stop(t + buf.duration / rate + .1); return g;
+  p.pan.value = clamp(pan, -1, 1); n.connect(g).connect(p).connect(sfx); const len = dur || buf.duration - from; s.start(t, from, len); s.stop(t + len / rate + .05); return g;
 }
 const ringing = {}; // id → gain of the player's previous shot: the next round chokes its ring-out (full-auto stays tight, the last shot rings)
-function actionLayers(V) {
+function reload(id, step, delay = 0) { // 'out' | 'in' | 'charge' | 'shell' | 'bolt'
+  const [src, rate = 1, chSrc] = RELOAD[id] || RELOAD.ar, k = step === 'charge' && chSrc ? chSrc : src, b = reloadBufs[k], seg = RELOAD_SRC[k][step];
+  if (!b) return void ({ out: SND.magOut, in: SND.magIn, charge: SND.charge }[step]?.()); // still loading: the old synthesised step
+  if (seg) sample(b, { from: seg[0], dur: seg[1] - seg[0], rate: jit(rate, .03), vol: .38, delay });
+}
+function actionLayers(V, id) {
   for (let k = 0; k < V.mech[2]; k++) noise(.012, { freq: jit(V.mech[0], .1), type: 'bandpass', q: 3, vol: V.mech[1], delay: .018 + k * .013 }); // action cycling
   if (V.brass) { const d = rnd(.38, .5), f = jit(3100 * V.brass, .08); tone(f, .05, { type: 'triangle', vol: .035, delay: d }); tone(f * 1.3, .04, { type: 'triangle', vol: .022, delay: d + rnd(.06, .1) }); } // brass on the ground
-  if (V.bolt) { noise(.05, { freq: 1800, type: 'bandpass', q: 2, vol: .13, delay: V.bolt }); noise(.045, { freq: 2500, type: 'bandpass', q: 2, vol: .15, delay: V.bolt + .2 }); tone(620, .03, { vol: .08, delay: V.bolt + .21 }); } // bolt back, forward
+  if (V.bolt && reloadBufs.mosin) reload(id, 'bolt', V.bolt); // real bolt cycle
+  else if (V.bolt) { noise(.05, { freq: 1800, type: 'bandpass', q: 2, vol: .13, delay: V.bolt }); noise(.045, { freq: 2500, type: 'bandpass', q: 2, vol: .15, delay: V.bolt + .2 }); tone(620, .03, { vol: .08, delay: V.bolt + .21 }); } // bolt back, forward
   if (V.pump) { noise(.07, { freq: 1300, type: 'bandpass', q: 2, vol: .14, delay: V.pump }); noise(.05, { freq: 1900, type: 'bandpass', q: 2, vol: .15, delay: V.pump + .16 }); tone(380, .04, { vol: .1, delay: V.pump + .17 }); tone(220, .06, { vol: .05, delay: V.pump + .45 }); } // pump + shell thud
 }
 
@@ -59,7 +81,7 @@ function gun(id, quiet = false) {
     ringing[id]?.gain.setTargetAtTime(0, AC.currentTime, .025);
     if (quiet) { ringing[id] = sample(R.near, { lp: 1300, hp: 120, vol: .3 * g, cut: .1, rate }); noise(.07, { freq: 900, to: 220, vol: .12 }); } else ringing[id] = sample(R.near, { vol: .9 * g, rate, lp });
     if (RECORDED[id].dry && !quiet) noise(V.tail[1] * 1.6, { freq: 1500, to: 180, vol: V.tail[0] * 1.3, bus: verb, delay: .01 }); // outdoor tail
-    actionLayers(V); return;
+    actionLayers(V, id); return;
   }
   if (quiet) { noise(.03, { freq: 5000, type: 'highpass', vol: .1 }); noise(.08, { freq: 1200, to: 300, vol: .14 }); tone(110, .06, { to: 60, vol: .12 }); }
   else if (id === 'sg') { noise(.015, { freq: 5000, type: 'highpass', vol: .15 }); tone(90, .18, { to: 35, vol: .7 }); noise(.16, { freq: 2200, to: 200, vol: .65 }); noise(.5, { freq: 1100, to: 180, vol: .25, bus: verb });
@@ -76,4 +98,4 @@ function farShot(pos, id = 'ar') {
   noise(.12, { freq: f, to: f * .3, vol: v, pan }); tone(110, .1, { to: 40, vol: v * .6, pan });
   if (d > 35) noise(.45, { freq: 300, to: 80, vol: v * .5, pan, bus: verb });
 }
-Object.assign(SND, { gun, farShot, recordings }); // recordings: exposed so dev tools can audition a file
+Object.assign(SND, { gun, farShot, reload, recordings }); // recordings: exposed so dev tools can audition a file

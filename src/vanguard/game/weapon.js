@@ -57,5 +57,5 @@ export function playerFire() {
 export function startReload() {
   if (W.reloadT > 0 || W.switchT > 0 || W.mag >= G.mag || W.reserve <= 0) return;
   W.reloadEmpty = W.mag === 0; W.reloadDur = W.reloadEmpty ? G.reloadEmpty : G.reloadTac; W.reloadT = W.reloadDur;
-  W.magOutDone = W.magInDone = W.chDone = false; W.firing = false;
+  W.magOutDone = W.magInDone = W.chDone = false; W.firing = false; W.shells = Math.min(G.mag - W.mag, W.reserve); W.shellsDone = 0; // shotgun: shells to load
 }
