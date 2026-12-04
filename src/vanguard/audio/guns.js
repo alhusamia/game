@@ -46,11 +46,18 @@ const RELOAD_SRC = {
 // gun → [source, pitch, source of the charging handle when its own recording has none]
 const RELOAD = { ar: ['m16'], dmr: ['m16', .9], br: ['ak', 1, 'm16'], lmg: ['m60'], smg: ['uzi'], smg2: ['uzi', .9], pistol: ['hipower'], sg: ['spas'], sr: ['mosin'] };
 const reloadBufs = {};
+// real suppressed recordings (Freesound, CC0): areniporgen 828790 SIG P226 9 mm, Kodack 257364 silenced SMG,
+// areniporgen 737570 MacMillan Tac-50 .50 BMG. gun → [file, pitch, level, length cut s (0 = full)]
+const QUIET = { pistol: ['supp-p226.wav', 1, .17, 0], smg: ['supp-smg.wav', 1, .16, 0], smg2: ['supp-smg.wav', .88, .17, 0], // levels: about half the gun's normal shot
+  sr: ['supp-tac50.wav', 1, .29, 0], dmr: ['supp-tac50.wav', 1.12, .38, .7], br: ['supp-tac50.wav', 1.18, .36, .45],
+  ar: ['supp-tac50.wav', 1.3, .27, .35], lmg: ['supp-tac50.wav', 1.25, .36, .4], sg: ['supp-tac50.wav', 1.05, .4, .6] }; // rifles: the .50, pitched up and shortened
+const quietBufs = {};
 const recordings = {}, files = {}; // id → { near, far } decoded AudioBuffers; files: one fetch per file even when guns share it
 const load = f => files[f] ||= fetch(A[`sounds/guns/${f}`]).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a));
 for (const [id, f] of Object.entries(RECORDED)) for (const k of ['near', 'far']) if (f[k])
   load(f[k]).then(b => { (recordings[id] ||= {})[k] = b; });
 for (const [k, r] of Object.entries(RELOAD_SRC)) load(r.file).then(b => { reloadBufs[k] = b; });
+for (const [id, [f]] of Object.entries(QUIET)) load(f).then(b => { quietBufs[id] = b; });
 const jit = (v, a = .06) => v * (1 + rnd(-a, a)); // no two shots identical (full-auto must not sound like one copy repeated)
 function sample(buf, { vol = .9, delay = 0, pan = 0, lp = 0, hp = 0, cut = 0, rate = 1, from = 0, dur = 0 } = {}) {
   if (AC.state !== 'running') return;
@@ -79,7 +86,9 @@ function gun(id, quiet = false) {
   if (R?.near) { // real recording: suppressed = same shot with the crack and the long report taken out, plus the can's thump
     const V = ACTION[id] || ACTION.ar, { vol: g = 1, rate = 1, lp = 0 } = RECORDED[id];
     ringing[id]?.gain.setTargetAtTime(0, AC.currentTime, .025);
-    if (quiet) { ringing[id] = sample(R.near, { lp: 1300, hp: 120, vol: .3 * g, cut: .1, rate }); noise(.07, { freq: 900, to: 220, vol: .12 }); } else ringing[id] = sample(R.near, { vol: .9 * g, rate, lp });
+    if (quiet && quietBufs[id]) { const [, qr, qv, qc] = QUIET[id]; ringing[id] = sample(quietBufs[id], { rate: qr, vol: qv, cut: qc }); } // real suppressed recording
+    else if (quiet) { ringing[id] = sample(R.near, { lp: 1300, hp: 120, vol: .3 * g, cut: .1, rate }); noise(.07, { freq: 900, to: 220, vol: .12 }); } // (still loading: shaped from the normal shot)
+    else ringing[id] = sample(R.near, { vol: .9 * g, rate, lp });
     if (RECORDED[id].dry && !quiet) noise(V.tail[1] * 1.6, { freq: 1500, to: 180, vol: V.tail[0] * 1.3, bus: verb, delay: .01 }); // outdoor tail
     actionLayers(V, id); return;
   }
@@ -98,4 +107,4 @@ function farShot(pos, id = 'ar') {
   noise(.12, { freq: f, to: f * .3, vol: v, pan }); tone(110, .1, { to: 40, vol: v * .6, pan });
   if (d > 35) noise(.45, { freq: 300, to: 80, vol: v * .5, pan, bus: verb });
 }
-Object.assign(SND, { gun, farShot, reload, recordings }); // recordings: exposed so dev tools can audition a file
+Object.assign(SND, { gun, farShot, reload, recordings, quietRecordings: quietBufs }); // recordings: exposed so dev tools can audition a file
