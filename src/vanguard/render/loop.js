@@ -14,7 +14,7 @@ import { GFX, decals, parts, puff, shell, shells, updateFx } from './fx.js';
 import { heroCam, heroRifle, heroScene } from './hero.js';
 import { camera, composer, flashLight, hipVfov, renderer, scene } from './scene.js';
 import { botRifle, poseSoldier } from './soldiers.js';
-import { reloadAnim } from './reload-anim.js';
+import { reloadAnim, switchAnim } from './reload-anim.js';
 import { fromAngles, los, worldHit } from '../world/collision.js';
 import { flash, vm, vmCam, vmFlashLight, vmScene } from './viewmodel.js';
 import { updateHUD } from '../ui/hud.js';
@@ -91,19 +91,19 @@ renderer.setAnimationLoop(() => {
   const s = vm.userData.sprint, amp = (1 - ads * .85) * Math.min(sp / MOVE.walk, 1.5) * .012;
   const pose = [0, 1, 2].map(i => lerp(lerp(POSE.hip[i], POSE.ads[i], ads), POSE.sprint[i], s));
   W.kick = Math.max(0, W.kick - dt / .09);
-  const sw = W.switchT > 0 ? Math.sin((1 - W.switchT / W.switchDur) * Math.PI) : 0; // lower then raise while swapping
   const R = view.rec, n = Math.ceil(dt / .01); // recoil spring (slightly under-damped: a snap back with a hint of settle), sub-stepped to stay stable
   for (let i = 0; i < n; i++) for (const [x, v] of [['z', 'vz'], ['x', 'vx'], ['y', 'vy'], ['r', 'vr']]) { R[v] += (-420 * R[x] - 30 * R[v]) * dt / n; R[x] += R[v] * dt / n; }
   if (W.ejectAt && match.time >= W.ejectAt) { W.ejectAt = 0; shell(GFX[G.id]); } // bolt / pump worked: out comes the case
-  rifle.position.set(pose[0] + view.swayX + Math.sin(bobT) * amp - view.slideK * .02, pose[1] + view.swayY - Math.abs(Math.cos(bobT)) * amp - sw * .3 + clamp(-P.vy * .004, -.03, .03) * (1 - ads) - view.land * .05 - view.slideK * .03 + R.x * .06, pose[2] + R.z);
+  rifle.position.set(pose[0] + view.swayX + Math.sin(bobT) * amp - view.slideK * .02, pose[1] + view.swayY - Math.abs(Math.cos(bobT)) * amp + clamp(-P.vy * .004, -.03, .03) * (1 - ads) - view.land * .05 - view.slideK * .03 + R.x * .06, pose[2] + R.z);
   const hr = rifle.userData.hipRot || [0, 0, 0], hk = (1 - ads) * (1 - s), lat = (P.vel.x * Math.cos(P.yaw) - P.vel.z * Math.sin(P.yaw)) / MOVE.sprint, inert = 1 - ads * .8;
   rifle.position.x -= lat * .016 * inert; // the gun lags against a strafe (diagonal runs read as a body moving, not a camera sliding)
   let rx = R.x + hr[0] * hk + view.swayY * 1.2 * inert, rz = s * .44 + hr[2] * hk - lat * .06 * inert + view.swayX * .8 * inert + view.slideK * .35 + Math.cos(bobT * 2) * .035 * s, ry = s * .6 + hr[1] * hk + view.swayX * 1.5 * inert + Math.sin(bobT) * .07 * s; // sprint: the gun swings with the stride // canted at the hip, lags behind turns, leans into strafes
   const ra = reloadAnim(rifle, G, W); // magazine, action and support hand (render/reload-anim.js)
-  rifle.position.x += ra[0]; rifle.position.y += ra[1]; rifle.position.z += ra[2]; rx += ra[3]; ry += ra[4]; rz += ra[5];
+  const sa = switchAnim(rifle, G, W); // putting one gun away, bringing the next up
+  for (const a of [ra, sa]) { rifle.position.x += a[0]; rifle.position.y += a[1]; rifle.position.z += a[2]; rx += a[3]; ry += a[4]; rz += a[5]; }
   if (G.id === 'sr' && W.reloadT <= 0) { const k = Math.sin(clamp(W.fireCd / (60 / G.rpm), 0, 1) * Math.PI); rifle.userData.ch.position.z = rifle.userData.chZ + k * .055; rifle.userData.ch.rotation.z = k * 1.1; } // work the bolt
   if (G.id === 'sg' && W.reloadT <= 0) { const c = clamp(W.fireCd / (60 / G.rpm), 0, 1); rifle.userData.mag.position.z = rifle.userData.pumpZ + Math.sin(c * Math.PI) * .07; } // pump action
-  rifle.rotation.set(rx - sw * .6, ry + R.y, rz + sw * .5 + R.r); // swapping: the gun drops and rolls out, the next one rolls in
+  rifle.rotation.set(rx, ry + R.y, rz + R.r);
   view.flashT -= dt; if (view.flashT <= 0) flash.visible = false; else if (view.flashT < .018) flash.scale.setScalar(.55); // second frame: the flash already dying
   flashLight.intensity = Math.max(0, flashLight.intensity - dt * 150);
   if (vmFlashLight.intensity > 0) { flash.getWorldPosition(vmFlashLight.position); vmFlashLight.intensity = Math.max(0, vmFlashLight.intensity - dt * 45); }

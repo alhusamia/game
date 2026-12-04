@@ -1,4 +1,4 @@
-// Reload animations: per weapon family the gun tilts, the support hand fetches the magazine / shells and works the action,
+// Reload and weapon-switch animations. Reloads: per weapon family the gun tilts, the support hand fetches the magazine / shells and works the action,
 // timed to the reload sounds (mag out at 15 %, in at magInAt, charge at 88 % of the reload).
 import * as THREE from 'three';
 import { clamp } from '../core/util.js';
@@ -73,5 +73,20 @@ export function reloadAnim(r, G, W) { // poses magazine, action and support hand
     else if (pr >= DROP[1] && pr < carry[0]) m.visible = false;
     else m.position.copy(R.magRest);
   }
+  return out;
+}
+
+// weapon switch: the old gun is put away (a long gun swings down and aside on its sling, a pistol drops to the hip, the support hand lets go first),
+// the new one is brought up from low and settles with a slight overshoot (support hand arrives last). The swap itself happens at the halfway point.
+const HOLSTER = { long: [.06, -.2, .04, -.55, -.5, .6], pistol: [.07, -.21, .08, -.9, -.2, -.3] }, DRAW = { long: [-.08, -.19, .05, -.6, .5, -.7], pistol: [.05, -.2, .06, -1.1, -.3, .4] };
+const back = t => { const c = 1.4, x = t - 1; return 1 + (c + 1) * x * x * x + c * x * x; }; // ease-out with a small overshoot
+export function switchAnim(r, G, W) {
+  const out = [0, 0, 0, 0, 0, 0]; if (W.switchT <= 0) return out;
+  const u = 1 - W.switchT / W.switchDur, kind = G.id === 'pistol' ? 'pistol' : 'long', hand = r.userData.lhand, R = r.userData.R;
+  let k, pose, hk;
+  if (u < .5) { k = ss(u / .5); pose = HOLSTER[kind]; hk = seg(u, 0, .25); }
+  else { const t = clamp((u - .5) / (kind === 'pistol' ? .4 : .5), 0, 1); k = 1 - back(t); pose = DRAW[kind]; hk = 1 - seg(u, .68, .95); }
+  for (let i = 0; i < 6; i++) out[i] = pose[i] * k;
+  if (hand && R && kind === 'long') hand.position.copy(R.rest).add(V(-.02, -.14, .08).multiplyScalar(hk));
   return out;
 }
