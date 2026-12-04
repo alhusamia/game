@@ -126,4 +126,20 @@ SND.stepAt = (pos, run) => { // an enemy: quieter and duller with distance, pann
   const d = pos.distanceTo(camera.position), rel = angDiff(Math.atan2(-(pos.x - camera.position.x), -(pos.z - camera.position.z)), player.yaw);
   footstep(pos, run, clamp(1 - d / 22, 0, 1) * .2, { pan: -Math.sin(rel) * .8, lp: 7000 - d * 220 }) || synthStepAt(pos, run);
 };
+// bullet impacts (Freesound, CC0): craigsmith 675951 bullets hitting metal targets, Fenodyrie 565914 brick on a concrete block,
+// worthahep88 319227/319228 rock hitting wood (made to stand in for bullets), unfa 221528 glass break, cedarstudios 148840 .22 ricochets.
+// [file, slot length s, hits in the file, volume, pitch]: each file holds single hits, one per slot
+const IMPACT = { concrete: ['impact-concrete.wav', .35, 8, .24, 1.35], metal: ['impact-metal.wav', .6, 8, .2, 1], wood: ['impact-wood.wav', .4, 2, .3, 1.1],
+  glass: ['impact-glass.wav', 1.2, 1, .22, 1], rico: ['ricochet.wav', .42, 3, .1, 1] }, impBufs = SND.impacts = {}, synthImpact = SND.impact;
+for (const [k, [f]] of Object.entries(IMPACT)) fetch(A[`sounds/impacts/${f}`]).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { impBufs[k] = b; });
+function impactAt(k, d, pan, vol = 1) {
+  const [, slot, n, v, rate] = IMPACT[k]; sample(impBufs[k], { vol: v * vol * (1 - d / 40), from: (Math.random() * n | 0) * slot, dur: slot * .96, rate: rate * rnd(.92, 1.08),
+    pan, delay: d / 343, lp: Math.max(1500, 12000 - d * 260), hp: k === 'concrete' ? 400 : 0 }); // farther = later and duller; concrete: the thud filtered off, the chip left
+}
+SND.impact = (surf, pos) => {
+  const d = pos.distanceTo(camera.position), k = IMPACT[surf] ? surf : 'concrete'; if (d > 40) return;
+  if (!impBufs[k]) return synthImpact(surf, pos);
+  const rel = angDiff(Math.atan2(-(pos.x - camera.position.x), -(pos.z - camera.position.z)), player.yaw), pan = -Math.sin(rel) * .8;
+  impactAt(k, d, pan); if ((k === 'concrete' || k === 'metal') && impBufs.rico && Math.random() < .15) impactAt('rico', d, pan); // now and then a round whines off
+};
 Object.assign(SND, { gun, farShot, reload, recordings, quietRecordings: quietBufs, casings: casing }); // recordings: exposed so dev tools can audition a file
