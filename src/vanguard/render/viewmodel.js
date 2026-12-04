@@ -72,10 +72,12 @@ export const flash = makeFlash(.22);
 export const vmFlashLight = new THREE.PointLight(0xffb060, 0, 1.4, 2); vmScene.add(vmFlashLight); // the shot lights up the gun and gloves for a frame (always in the scene: adding a light recompiles shaders)
 export function buildViewmodel(g) { // the equipped gun + gloved hands + muzzle flash
   const w = makeWeapon(g.id, g.att);
-  w.userData.glove.forEach((p, i) => { if (!(i && g.id === 'pistol')) w.add(makeHand(i === 1, p, g.id)); }); // pistol: one-handed grip
+  w.userData.glove.forEach((p, i) => { const h = makeHand(i === 1, p, g.id); w.add(h); if (i) { w.userData.lhand = h; h.visible = g.id !== 'pistol'; } }); // support hand: its own object, it does the reloads (the pistol's only shows up to reload)
+  if (g.id === 'sg') { const s = new THREE.Mesh(new THREE.CylinderGeometry(.0105, .0105, .066, 14), new THREE.MeshStandardMaterial({ color: 0x9a2020, roughness: .6 })); // a shell in the fingers while loading
+    s.rotation.x = Math.PI / 2; s.position.set(.0, .032, -.01); s.visible = false; w.userData.lhand.add(s); w.userData.handShell = s; }
   flash.position.copy(w.userData.muzzle); flash.position.z -= .01; w.add(flash);
   // one draw per material for every part that doesn't move on its own (~70 draws → ~15); the magazine / pump, bolt / slide stay separate
-  const keep = new Set([w.userData.mag, w.userData.ch, flash].filter(Boolean)), byMat = new Map(), parts = [];
+  const keep = new Set([w.userData.mag, w.userData.ch, flash, w.userData.lhand].filter(Boolean)), byMat = new Map(), parts = [];
   w.updateMatrixWorld(true); const inv = w.matrixWorld.clone().invert();
   w.traverse(o => { if (!o.isMesh) return; for (let p = o; p && p !== w; p = p.parent) if (keep.has(p)) return;
     const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(inv.clone().multiply(o.matrixWorld));

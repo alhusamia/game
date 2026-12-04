@@ -14,6 +14,7 @@ import { GFX, decals, parts, puff, shell, shells, updateFx } from './fx.js';
 import { heroCam, heroRifle, heroScene } from './hero.js';
 import { camera, composer, flashLight, hipVfov, renderer, scene } from './scene.js';
 import { botRifle, poseSoldier } from './soldiers.js';
+import { reloadAnim } from './reload-anim.js';
 import { fromAngles, los, worldHit } from '../world/collision.js';
 import { flash, vm, vmCam, vmFlashLight, vmScene } from './viewmodel.js';
 import { updateHUD } from '../ui/hud.js';
@@ -98,12 +99,10 @@ renderer.setAnimationLoop(() => {
   const hr = rifle.userData.hipRot || [0, 0, 0], hk = (1 - ads) * (1 - s), lat = (P.vel.x * Math.cos(P.yaw) - P.vel.z * Math.sin(P.yaw)) / MOVE.sprint, inert = 1 - ads * .8;
   rifle.position.x -= lat * .016 * inert; // the gun lags against a strafe (diagonal runs read as a body moving, not a camera sliding)
   let rx = R.x + hr[0] * hk + view.swayY * 1.2 * inert, rz = s * .44 + hr[2] * hk - lat * .06 * inert + view.swayX * .8 * inert + view.slideK * .35 + Math.cos(bobT * 2) * .035 * s, ry = s * .6 + hr[1] * hk + view.swayX * 1.5 * inert + Math.sin(bobT) * .07 * s; // sprint: the gun swings with the stride // canted at the hip, lags behind turns, leans into strafes
-  if (W.reloadT > 0) { const pr = 1 - W.reloadT / W.reloadDur, d = Math.sin(Math.min(pr, 1) * Math.PI); rx -= d * .35; rz += d * .5; rifle.position.y -= d * .06;
-    rifle.userData.mag.position.y = rifle.userData.magY - (G.id !== 'sg' && pr > .15 && pr < G.magInAt ? Math.sin((pr - .15) / (G.magInAt - .15) * Math.PI) * .25 : 0);
-    rifle.userData.ch.position.z = rifle.userData.chZ + (W.reloadEmpty && pr > .85 && pr < .95 ? .06 : 0); }
-  else { rifle.userData.mag.position.y = rifle.userData.magY; rifle.userData.ch.position.z = rifle.userData.chZ + (G.id === 'pistol' ? W.kick * .02 : 0); }
+  const ra = reloadAnim(rifle, G, W); // magazine, action and support hand (render/reload-anim.js)
+  rifle.position.x += ra[0]; rifle.position.y += ra[1]; rifle.position.z += ra[2]; rx += ra[3]; ry += ra[4]; rz += ra[5];
   if (G.id === 'sr' && W.reloadT <= 0) { const k = Math.sin(clamp(W.fireCd / (60 / G.rpm), 0, 1) * Math.PI); rifle.userData.ch.position.z = rifle.userData.chZ + k * .055; rifle.userData.ch.rotation.z = k * 1.1; } // work the bolt
-  if (G.id === 'sg') { const c = clamp(W.fireCd / (60 / G.rpm), 0, 1); rifle.userData.mag.position.z = rifle.userData.pumpZ + Math.sin(c * Math.PI) * .07; } // pump action
+  if (G.id === 'sg' && W.reloadT <= 0) { const c = clamp(W.fireCd / (60 / G.rpm), 0, 1); rifle.userData.mag.position.z = rifle.userData.pumpZ + Math.sin(c * Math.PI) * .07; } // pump action
   rifle.rotation.set(rx - sw * .6, ry + R.y, rz + sw * .5 + R.r); // swapping: the gun drops and rolls out, the next one rolls in
   view.flashT -= dt; if (view.flashT <= 0) flash.visible = false; else if (view.flashT < .018) flash.scale.setScalar(.55); // second frame: the flash already dying
   flashLight.intensity = Math.max(0, flashLight.intensity - dt * 150);
