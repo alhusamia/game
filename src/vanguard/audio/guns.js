@@ -20,6 +20,8 @@ export const RECORDED = {
   sg: { near: 'shotgun-close.wav', far: 'shotgun-far.wav' },
   // BigSoundBank s0438 "Shot in .357 Magnum" (studio, CC0); dry: add an outdoor tail so it sits with the field recordings
   pistol: { near: 'pistol-357.wav', dry: true, vol: .35 }, // vol: recordings differ in level; this sits a bit under the shotgun
+  // Freesound 427596 "AR15 rifle shot" + 427597 "AR15 rifle shot from 50 yards away" by michorvath, both CC0 (mastered hot: low vol)
+  ar: { near: 'ar15-close.wav', far: 'ar15-50yd.wav', vol: .55, farVol: .4 },
 };
 const recordings = {}; // id → { near, far } decoded AudioBuffers
 for (const [id, f] of Object.entries(RECORDED)) for (const k of ['near', 'far']) if (f[k])
@@ -31,8 +33,9 @@ function sample(buf, { vol = .9, delay = 0, pan = 0, lp = 0, hp = 0, cut = 0 } =
   s.buffer = buf; s.playbackRate.value = jit(1, .035);                                                     // slight pitch change per shot
   for (const [type, f] of [['lowpass', lp], ['highpass', hp]]) if (f) { const fl = AC.createBiquadFilter(); fl.type = type; fl.frequency.value = f; n.connect(fl); n = fl; }
   g.gain.setValueAtTime(vol * jit(1, .08), t); if (cut) g.gain.setTargetAtTime(0, t + cut, cut * .4);   // cut: shorten (suppressed = no long report)
-  p.pan.value = clamp(pan, -1, 1); n.connect(g).connect(p).connect(sfx); s.start(t); s.stop(t + buf.duration + .1);
+  p.pan.value = clamp(pan, -1, 1); n.connect(g).connect(p).connect(sfx); s.start(t); s.stop(t + buf.duration + .1); return g;
 }
+const ringing = {}; // id → gain of the player's previous shot: the next round chokes its ring-out (full-auto stays tight, the last shot rings)
 function actionLayers(V) {
   for (let k = 0; k < V.mech[2]; k++) noise(.012, { freq: jit(V.mech[0], .1), type: 'bandpass', q: 3, vol: V.mech[1], delay: .018 + k * .013 }); // action cycling
   if (V.brass) { const d = rnd(.38, .5), f = jit(3100 * V.brass, .08); tone(f, .05, { type: 'triangle', vol: .035, delay: d }); tone(f * 1.3, .04, { type: 'triangle', vol: .022, delay: d + rnd(.06, .1) }); } // brass on the ground
@@ -44,7 +47,8 @@ function gun(id, quiet = false) {
   const R = recordings[id];
   if (R?.near) { // real recording: suppressed = same shot with the crack and the long report taken out, plus the can's thump
     const V = ACTION[id] || ACTION.ar, g = RECORDED[id].vol ?? 1;
-    if (quiet) { sample(R.near, { lp: 1300, hp: 120, vol: .3 * g, cut: .1 }); noise(.07, { freq: 900, to: 220, vol: .12 }); } else sample(R.near, { vol: .9 * g });
+    ringing[id]?.gain.setTargetAtTime(0, AC.currentTime, .025);
+    if (quiet) { ringing[id] = sample(R.near, { lp: 1300, hp: 120, vol: .3 * g, cut: .1 }); noise(.07, { freq: 900, to: 220, vol: .12 }); } else ringing[id] = sample(R.near, { vol: .9 * g });
     if (RECORDED[id].dry && !quiet) noise(V.tail[1] * 1.6, { freq: 1500, to: 180, vol: V.tail[0] * 1.3, bus: verb, delay: .01 }); // outdoor tail
     actionLayers(V); return;
   }
@@ -57,7 +61,7 @@ function farShot(pos, id = 'ar') {
   const d = pos.distanceTo(camera.position), rel = angDiff(Math.atan2(-(pos.x - camera.position.x), -(pos.z - camera.position.z)), player.yaw), pan = -Math.sin(rel) * .8, R = recordings[id];
   if (R) { // recorded: quieter, duller and later with distance, more echo far away
     const V = ACTION[id] || ACTION.ar, delay = d / 343, v = clamp(1 - d / 110, .05, 1) * .55, lp = Math.max(500, 6500 - d * 65);
-    sample(R.far || R.near, { vol: v * 1.1 * (R.far ? 1 : RECORDED[id].vol ?? 1), delay, pan, lp }); noise(V.tail[1] * .9, { freq: Math.min(lp, 900), to: 120, vol: V.tail[0] * v * d / 80, pan, bus: verb, delay }); return;
+    sample(R.far || R.near, { vol: v * 1.1 * (R.far ? RECORDED[id].farVol ?? 1 : RECORDED[id].vol ?? 1), delay, pan, lp }); noise(V.tail[1] * .9, { freq: Math.min(lp, 900), to: 120, vol: V.tail[0] * v * d / 80, pan, bus: verb, delay }); return;
   }
   const v = clamp(1 - d / 100, .04, 1) * .32, f = Math.max(450, 4200 - d * 55);
   noise(.12, { freq: f, to: f * .3, vol: v, pan }); tone(110, .1, { to: 40, vol: v * .6, pan });
