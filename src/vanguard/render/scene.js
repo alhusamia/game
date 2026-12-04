@@ -38,7 +38,7 @@ export const assetsReady = Promise.all([
     const u = (bi % Wd + .5) / Wd, v = 1 - (Math.floor(bi / Wd) + .5) / Ht, lat = (v - .5) * Math.PI, lon = (u - .5) * 2 * Math.PI;
     sun.position.set(Math.cos(lon) * Math.cos(lat), Math.max(Math.sin(lat), .45), Math.sin(lon) * Math.cos(lat)).normalize().multiplyScalar(90); // keep shadows short enough to read
   }),
-  new GLTFLoader().loadAsync(A['models/Soldier.glb']).then(g => { soldierGLTF = g; }),
+  new GLTFLoader().loadAsync(A['models/operator/Operator.glb']).then(g => { soldierGLTF = g; }), // "Modern Tactical Soldier" (ItsKrish7, CC BY), simplified and rigged to the game's skeleton + clips
 ]);
 export let soldierGLTF = null;
 Object.assign(sun.shadow.camera, { left: -52, right: 52, top: 52, bottom: -52, near: 1, far: 200 }); // (big maps widen this: world/maps.js)

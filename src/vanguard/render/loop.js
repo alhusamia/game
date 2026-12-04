@@ -15,7 +15,7 @@ import { heroCam, heroRifle, heroScene } from './hero.js';
 import { camera, composer, flashLight, hipVfov, renderer, scene } from './scene.js';
 import { botRifle, poseSoldier } from './soldiers.js';
 import { grenadeAnim, meleeAnim, reloadAnim, switchAnim } from './reload-anim.js';
-import { syncReal } from './gun-models.js';
+import { realOptic, syncReal } from './gun-models.js';
 import { hideArms, poseArms } from './arms.js';
 import { fromAngles, los, worldHit } from '../world/collision.js';
 import { flash, vm, vmCam, vmFlashLight, vmScene } from './viewmodel.js';
@@ -84,7 +84,7 @@ renderer.setAnimationLoop(() => {
   view.shake = Math.max(0, view.shake - dt * 4);
   const ads = 1 - Math.pow(1 - W.ads, 2);
   camera.fov = lerp(hipVfov(), hipVfov() * G.adsFovRatio, ads) + ((vm.userData.sprint || 0) * 4 + view.slideK * 7) * (1 - ads); camera.updateProjectionMatrix(); // speed widens the view
-  const scoped = G.scope && W.ads > .85 && P.alive; $('scope').style.display = scoped ? 'block' : 'none';
+  const scoped = (G.scope || realOptic(G.id)) && W.ads > .85 && P.alive; $('scope').style.display = scoped ? 'block' : 'none'; // (a real model with a built-in optic aims through it too)
 
   // viewmodel pose: hip/ads/sprint + sway + bob + kick + reload
   const sp = Math.hypot(P.vel.x, P.vel.z); bobT += dt * (sp > .5 && P.onGround ? 8 * (sp / MOVE.walk) * .8 : 0);

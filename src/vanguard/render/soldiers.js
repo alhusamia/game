@@ -167,14 +167,21 @@ function attachKit(g, team, B) {
   add(B.Spine2, M.iff, new THREE.BoxGeometry(.07, .045, .004), cp.x, cy + .08, bz + .07);           // IFF patch on the back
   for (const [bone, mat, geos] of parts.values()) { const m = new THREE.Mesh(mergeGeometries(geos), mat); m.castShadow = true; g.add(m); bone.attach(m); }
 }
+function iffPatches(g, team, B) { // team IFF on the operator model: a band round each upper arm and a marker on top of the helmet (glowing faintly, readable from any side)
+  const m = kitMat(team).iff, w = o => o.getWorldPosition(new V3()); g.updateMatrixWorld(true);
+  const hang = (bone, geo, at, dir) => { const p = new THREE.Mesh(geo, m); p.position.copy(at); if (dir) p.quaternion.setFromUnitVectors(new V3(0, 1, 0), dir); p.updateMatrixWorld(); bone.attach(p); };
+  for (const s of ['Left', 'Right']) { const a = w(B[s + 'Arm']), e = w(B[s + 'ForeArm']); hang(B[s + 'Arm'], new THREE.CylinderGeometry(.092, .092, .06, 16, 1, true), a.clone().lerp(e, .38), e.clone().sub(a).normalize()); }
+  const top = g.getObjectByName('mixamorigHeadTop_End'), h = w(B.Head); hang(B.Head, new THREE.BoxGeometry(.07, .02, .05), (top ? w(top) : h.clone().add(new V3(0, .2, 0))).add(new V3(0, .05, .02)));
+}
 export function makeSoldier(team) {
   const g = SkeletonUtils.clone(soldierGLTF.scene), mats = [];
   g.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; if (o.isSkinnedMesh) { g.updateMatrixWorld(true); const ws = o.getWorldScale(new V3()).x; o.boundingSphere = new THREE.Sphere(o.worldToLocal(new V3(0, .95, 0)), 1.25 / ws); } // explicit bounds (whole body, any pose) in the mesh's own scale: off-screen soldiers are skipped
+    if (o.material.name === 'Operator') { o.material = o.material.clone(); o.material.color.set(team ? 0xf2d3a6 : 0xb4c6b6); mats.push(o.material); return; } // team tint (warm sand / cool green) + IFF bands say which side
     if (o.material.name === 'Vanguard_VisorMat') { o.material = FACE; return; } o.material = o.material.clone(); soldierPaint(o.material, team); mats.push(o.material); });
   const bone = n => g.getObjectByName('mixamorig' + n) || g.getObjectByName('mixamorig:' + n);
   const B = Object.fromEntries(['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'RightArm', 'RightForeArm', 'RightHand', 'LeftArm', 'LeftForeArm', 'LeftHand',
     'RightUpLeg', 'RightLeg', 'LeftUpLeg', 'LeftLeg'].map(n => [n, bone(n)]));
-  attachKit(g, team, B);
+  if (g.getObjectByName('Operator')) iffPatches(g, team, B); else attachKit(g, team, B); // the operator model wears its own gear
   const bones = []; g.traverse(o => { if (o.isBone) bones.push(o); });
   const mixer = new THREE.AnimationMixer(g), act = {};
   for (const n of ['Idle', 'Walk', 'Run']) { act[n] = mixer.clipAction(soldierGLTF.animations.find(a => a.name === n)); act[n].play(); act[n].setEffectiveWeight(n === 'Idle' ? 1 : 0); }

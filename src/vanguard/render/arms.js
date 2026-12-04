@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { A } from './scene.js';
 import { CAMO } from './viewmodel.js';
 
-export const arms = { root: null, R: null, L: null }, SHOULDER = new THREE.Vector3(0, -.2, -.17); // (forward of the eye: a viewmodel cheat, they are off screen) // shoulder midpoint in camera space
+export const arms = { root: null, R: null, L: null }, SHOULDER = new THREE.Vector3(0, -.2, -.2); // (forward of the eye: a viewmodel cheat, they are off screen) // shoulder midpoint in camera space
 const V = (x, y, z) => new THREE.Vector3(x, y, z), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _a = V(), _b = V(), _c = V(), _m = new THREE.Matrix4();
 const bone = (g, n) => { let f = null; g.traverse(o => { if (!f && o.isBone && o.name.startsWith(n)) f = o; }); return f; };
 const wpos = (o, v = V()) => o.getWorldPosition(v);
@@ -26,7 +26,7 @@ export const armsReady = new GLTFLoader().loadAsync(A['models/guns/hands/scene.g
     for (let i = 0; i < si.count; i++) { let gl = 0; for (let k = 0; k < 4; k++) { const n = bones[si.getComponent(i, k)]?.name || ''; if (/hand|palm|f_|thumb/.test(n)) gl += sw.getComponent(i, k); }
       (gl > .5 ? glove : sleeve).toArray(col, i * 3); }
     o.geometry.setAttribute('color', new THREE.BufferAttribute(col, 3)); o.material = new THREE.MeshStandardMaterial({ vertexColors: true, map: CAMO[0], roughness: .85, metalness: 0 }); }); // camo print on the sleeves (the dark glove colour mutes it on the hands)
-  g.scale.setScalar(.019); g.updateMatrixWorld(true); // modelled in centimetres, and slight: scaled to an adult's reach (upper arm ~30 cm)
+  g.scale.setScalar(.024); g.updateMatrixWorld(true); // modelled in centimetres, and slight: scaled to an adult's reach (upper arm ~30 cm)
   arms.root = g; arms.R = side(g, 'R'); arms.L = side(g, 'L'); g.visible = false;
   const mid = wpos(arms.R.upper).add(wpos(arms.L.upper)).multiplyScalar(.5), hands = wpos(arms.R.hand).add(wpos(arms.L.hand)).multiplyScalar(.5).sub(mid); // rest pose: where the shoulders are, which way the arms reach
   arms.yaw = Math.atan2(hands.x, hands.z) + Math.PI; arms.mid = mid; // turn so the arms reach along -z (forward), shoulders at SHOULDER
@@ -48,7 +48,7 @@ function aim(o, child, target) { // turn bone o so its child lies toward target
 }
 // hand frame: fingers along `f`, index side along `x` (world); curl: finger bend (rad per joint), thumb: thumb bend
 function grip(b, f, x, curl, thumb) {
-  if (b === arms.R) x.negate(); // the rig's right hand has its index side the other way round
+  x.negate(); // this rig names index / pinky the other way round: flip the measured index side
   f.normalize(); x.addScaledVector(f, -x.dot(f)).normalize(); // (orthonormal)
   const want = new THREE.Matrix4().makeBasis(f, x, V().crossVectors(f, x).normalize()), rot = new THREE.Quaternion().setFromRotationMatrix(want.multiply(_m.copy(b.restFrame).transpose()));
   const q = rot.multiply(b.handRestQ); b.hand.parent.getWorldQuaternion(_q2); b.hand.quaternion.copy(_q2.invert().multiply(q));
@@ -62,13 +62,16 @@ export function poseArms(gun, { pistol = false, free = false, curlR = 1.05, curl
   g.rotation.set(0, -arms.yaw, 0); g.position.copy(SHOULDER).sub(arms.mid.clone().applyEuler(g.rotation)); g.updateMatrixWorld(true); // shoulders just below and behind the eye
   gun.updateMatrixWorld(true); const gq = gun.getWorldQuaternion(new THREE.Quaternion()), G = v => V(...v).applyQuaternion(gq);
   const tR = gun.localToWorld(V(...u.glove[0])), right = G([1, 0, 0]), down = G([0, -1, 0]), fwd = G([0, 0, -1]);
-  const fR = V().copy(right).negate().addScaledVector(fwd, .25).normalize(); tR.addScaledVector(fR, -.055).addScaledVector(right, .02); // the wrist sits behind the palm wrapped round the grip
-  reach(arms.R, tR, V().copy(right).add(down).normalize()); grip(arms.R, fR, G([0, 1, 0]), curlR, .6);
-  const lh = u.lhand, onGun = lh && lh.visible && !pistol && !free;
-  arms.L.upper.visible = true;
-  if (onGun) { const tL = lh.getWorldPosition(V()), sL = wpos(arms.L.upper), max = (arms.L.upLen + arms.L.foreLen) * .96; // out of reach: slide back along the handguard
-    for (let k = 0; k < 20 && tL.distanceTo(sL) > max; k++) tL.addScaledVector(fwd, -.02); const fL = G([0, 1, 0]).multiplyScalar(.8).addScaledVector(right, .6).normalize(); tL.addScaledVector(fL, -.05).addScaledVector(down, .02); // palm up under the handguard, fingers round its right side
-    reach(arms.L, tL, V().copy(right).negate().add(down).normalize()); grip(arms.L, fL, V().copy(fwd), curlL, .4); }
-  else reach(arms.L, gun.localToWorld(V(-.25, -.45, .1)), down); // pistol / free hand: dropped out of view
+  const fR = V().copy(fwd).multiplyScalar(.6).addScaledVector(right, -.45).addScaledVector(down, -.45).normalize(); tR.addScaledVector(fR, -.07).addScaledVector(right, .025); // hand along the grip's rake: wrist low and behind, knuckles up-front, palm on the right side of the grip
+  reach(arms.R, tR, V().copy(right).add(down).normalize()); grip(arms.R, fR, V().copy(fwd).negate().addScaledVector(down, -1), curlR, .6);
+  const lh = u.lhand, onGun = lh && lh.visible && !pistol && !free, up = G([0, 1, 0]), sL = wpos(arms.L.upper), max = (arms.L.upLen + arms.L.foreLen) * .96;
+  if (pistol && !free) { // pistol: two hands — the support hand wraps the firing hand from the left, thumb forward
+    const tL = gun.localToWorld(V(...u.glove[0])).addScaledVector(right, -.05).addScaledVector(down, .015);
+    reach(arms.L, tL, V().copy(right).negate().add(down).normalize()); grip(arms.L, V().copy(right).addScaledVector(fwd, .2), V().copy(fwd).addScaledVector(up, .4), curlL + .25, .3);
+  } else if (onGun) { // rifles: the support hand on the handguard
+    const tL = lh.getWorldPosition(V()); for (let k = 0; k < 20 && tL.distanceTo(sL) > max; k++) tL.addScaledVector(fwd, -.02); // out of reach: slide back along it
+    const fL = V().copy(right).multiplyScalar(.85).addScaledVector(up, .3).addScaledVector(fwd, .3).normalize(); tL.addScaledVector(right, -.04).addScaledVector(down, .1); // cupped from below: wrist under the left edge, fingers wrapping up the far side, thumb along the near side
+    reach(arms.L, tL, V().copy(right).negate().add(down).normalize()); grip(arms.L, fL, V().copy(fwd), curlL + .15, .4);
+  } else reach(arms.L, gun.localToWorld(V(-.25, -.45, .1)), down); // free hand (knife, grenade): dropped out of view
 }
 export function hideArms() { if (arms.root) arms.root.visible = false; }

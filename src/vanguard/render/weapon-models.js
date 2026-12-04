@@ -81,7 +81,7 @@ export function makeWeapon(wid = 'ar', att = {}) {
   const pin = (x, y, z, r, l, mat = GUNMETAL) => part(C(r, r, l, 14), mat, x, y, z).rotation.z = ROT; // cylinder across the gun (pins, screws, buttons)
   const mark = (x, y, z, w, h) => { const m = rollMark(wid, w, h); m.position.set(x, y, z); g.add(m); };
   const magGroup = (x, y, z) => { const m = new THREE.Group(); m.position.set(x, y, z); g.add(m); g.userData.mag = m; g.userData.magY = y; return m; };
-  const hipRot = [.03, .09, -.24]; // canted so the side of the gun faces you, muzzle toward the crosshair
+  const hipRot = [.03, .15, -.06]; // a touch of cant, muzzle toward the crosshair (modern FPS hip carry: near upright)
   function addOptic(y0, cz) {
     if (att.optic === 'holo') { // boxy holographic sight: base + controls, open hood, faint window, reticle dot
       part(B(.034, .014, .078), RECV, 0, y0 + .007, cz); part(B(.028, .01, .022), RECV, 0, y0 + .019, cz + .03);
@@ -115,8 +115,8 @@ export function makeWeapon(wid = 'ar', att = {}) {
     part(C(.0055, .0055, .012), GUNDARK, 0, .026, -.121, ROT); part(C(.0035, .0035, .004), CARRIER, 0, .014, -.11, ROT); part(B(.004, .016, .005), RECV, 0, -.018, -.004, -.3); // muzzle, guide rod, trigger
     const mag = magGroup(0, -.07, .05), mm = mesh(B(.022, .08, .032), RECV); mm.rotation.x = -.25; mag.add(mm);
     const bp = mesh(B(.026, .008, .036), POLY); bp.position.set(0, -.04, .01); bp.rotation.x = -.25; mag.add(bp);
-    Object.assign(g.userData, { muzzle: new V3(0, .026, -.128), sightY: .051, len: .3, chZ: 0, hipRot: [.02, .12, -.2],
-      pose: { hip: [.12, -.13, -.33], ads: [0, -.051, -.34], sprint: [.12, -.3, -.38] }, glove: [[0, -.075, .055], [-.012, -.075, .055]] });
+    Object.assign(g.userData, { muzzle: new V3(0, .026, -.128), sightY: .051, len: .3, chZ: 0, hipRot: [.02, .1, -.04],
+      pose: { hip: [.1, -.075, -.4], ads: [0, -.051, -.34], sprint: [.12, -.3, -.38] }, glove: [[0, -.075, .055], [-.012, -.075, .055]] });
     return g;
   }
   if (wid === 'sg') {
@@ -138,7 +138,7 @@ export function makeWeapon(wid = 'ar', att = {}) {
     part(new THREE.SphereGeometry(.004, 10, 8), BRASS, 0, .041, -.66);
     if (att.optic === 'reddot' || att.optic === 'holo') tagged('att', () => addOptic(.036, .02));
     Object.assign(g.userData, { muzzle: new V3(0, .02, -.69), sightY: g.userData.sightY || .042, len: .78, chZ: .09, hipRot,
-      pose: { hip: [.17, -.17, -.46], ads: [0, -(g.userData.sightY || .042), -.46], sprint: [.14, -.29, -.5] }, glove: [[.01, -.1, .15], [-.01, -.045, -.3]] });
+      pose: { hip: [.16, -.09, -.38], ads: [0, -(g.userData.sightY || .042), -.46], sprint: [.14, -.29, -.5] }, glove: [[.01, -.1, .15], [-.01, -.045, -.3]] });
     return g;
   }
   // ---------- rifle family: AR / battle rifle / SMGs / LMG / DMR / bolt sniper share one anatomy with different proportions ----------
@@ -237,7 +237,7 @@ export function makeWeapon(wid = 'ar', att = {}) {
   }
   const sy = g.userData.sightY;
   Object.assign(g.userData, { muzzle: new V3(0, .012, mz), len: -mz + .1, chZ: g.userData.ch.position.z, hipRot,
-    pose: { hip: [.17, -.165, -.44], ads: [0, -sy, WEAPONS[wid].scope ? -.4 : -.47], sprint: [.14, -.25, -.44] },
+    pose: { hip: [.16, -.09, -.38], ads: [0, -sy, WEAPONS[wid].scope ? -.4 : -.47], sprint: [.14, -.25, -.44] },
     glove: [[.01, -.1, P.stock === 'precision' ? B2 + .085 : gz + .035], [-.01, -.045, front + P.hg * .45]] });
   return g;
 }

@@ -81,8 +81,8 @@ first-person pose (`?w=ar,sr` picks guns, `&att=optic:holo,barrel:supp` adds att
 http://localhost:5173/soldier-lab.html does the same for the soldier model (both teams, several angles, game daylight).
 
 ## Credits
-Vanguard's guns and first-person arms are third-party 3D models from Sketchfab under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-(each folder in `public/assets/models/guns/` keeps its `LICENSE.txt`): AR-15 style rifle (Mateusz Woliński), FN Scar 17 (TristanGybels),
+Vanguard's soldiers, guns and first-person arms are third-party 3D models from Sketchfab under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+(each folder in `public/assets/models/` keeps its `LICENSE.txt`): Modern Tactical Soldier (ItsKrish7; simplified and rigged here), AR-15 style rifle (Mateusz Woliński), FN Scar 17 (TristanGybels),
 MP5 submachinegun (Michael Karel), M249 Machine Gun (Kendrick Russell), Low-Poly SR-25 and Low-Poly L115A3 (TastyTony), Remington 870 Shotgun
 (Milin Andrei), Colt M1911 (Ole Gunnar Isager), First Person hands rigged (DavidFischer). Textures were downsized, the models fitted to the game's rig.
 Sounds and textures elsewhere are CC0 (Freesound, Poly Haven); their sources are noted in the code next to where they are used.

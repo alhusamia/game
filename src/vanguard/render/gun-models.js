@@ -7,42 +7,57 @@ import { A } from './scene.js';
 
 // rot: Euler (x, y, z) that turns the model barrel-forward (-z) and top-up (+y); len: real overall length (m);
 // hide: parts that aren't the gun (display props, scopes we replace); mag / ch: the node or bone that is the magazine / bolt-charging handle;
-// top: how far the sight line sits below the model's highest point (m) — the model is placed so that line is the rig's sight line; off: fine placement (m)
+// grip / fore: where the firing hand holds the pistol grip and the support hand the handguard, [y, z] gun-local (m), measured off the model's side profile; pitch: tilt that levels the iron sights (rad); top: how far the sight line sits below the model's highest point (m) — the model is placed so that line is the rig's sight line; off: fine placement (m)
 export const GUNS = {
-  ar: { file: 'ar', rot: [0, 0, 0], len: .9, hide: ['acog', 'gps', 'belt', 'bullets'], mag: 'magazine', ch: 'bolt_carrier', off: [0, 0, 0], top: .006 },
-  br: { file: 'br', rot: [.08, Math.PI / 2, 0], len: .99, hide: ['BulletCapsule_Low', 'BulletTip_Low', 'BulletCapsule_Low001', 'BulletTip_Low001'], mag: 'Magazine_Low', ch: 'Charge_Low', off: [0, 0, 0], top: .012 },
-  smg: { file: 'smg', rot: [0, 0, 0], len: .7, hide: ['part_pile', 'Plane'], off: [0, 0, 0], top: .01 },
-  lmg: { file: 'lmg', rot: [0, Math.PI, 0], len: 1.04, hide: [], off: [0, 0, 0], top: .03 },
-  dmr: { file: 'dmr', rot: [0, Math.PI / 2, 0], len: 1.1, hide: ['Lamp', 'Camera'], mag: 'mag_05', ch: 'charginghandle_01', off: [0, 0, 0], top: .012, keepScope: true, rail: .052 }, // no scope on the model: the game's scope stays, the rifle sits under it
-  sr: { file: 'sr', rot: [0, Math.PI / 2, 0], len: 1.3, hide: ['Light', 'Camera'], mag: 'mag_01', ch: 'boltmove_05', off: [0, 0, 0], top: .03 },
-  sg: { file: 'sg', rot: [0, Math.PI / 2, 0], len: 1.0, hide: [], off: [0, 0, 0], top: .004 },
+  ar: { file: 'ar', rot: [0, 0, 0], len: .9, hide: ['acog', 'gps', 'belt', 'bullets'], mag: 'magazine', ch: 'bolt_carrier', off: [0, 0, 0], top: .006, pitch: .05, grip: [-.12, -.05], fore: [-.005, -.42] },
+  br: { file: 'br', rot: [0, Math.PI / 2, 0], barrel: 'Barrel_Low', len: .99, hide: ['BulletCapsule_Low', 'BulletTip_Low', 'BulletCapsule_Low001', 'BulletTip_Low001'], mag: 'Magazine_Low', ch: 'Charge_Low', off: [0, 0, 0], top: .012, grip: [-.14, .14], fore: [-.025, -.27] },
+  smg: { file: 'smg', rot: [0, Math.PI, 0], len: .7, hide: ['part_pile', 'Plane'], off: [0, 0, 0], top: .01, grip: [-.1, .25], fore: [-.07, -.01] },
+  lmg: { file: 'lmg', rot: [0, Math.PI, 0], len: 1.04, hide: [], off: [0, 0, 0], top: .03, optic: true, grip: [-.1, .12], fore: [-.085, -.4] }, // optic: a magnified sight on the model — aiming looks through it (scope view)
+  dmr: { file: 'dmr', rot: [0, Math.PI / 2, 0], len: 1.1, hide: ['Lamp', 'Camera'], mag: 'mag_05', ch: 'charginghandle_01', off: [0, 0, 0], top: .012, keepScope: true, rail: .052, grip: [-.12, 0], fore: [-.025, -.42] }, // no scope on the model: the game's scope stays, the rifle sits under it
+  sr: { file: 'sr', rot: [0, Math.PI / 2, 0], len: 1.3, hide: ['Light', 'Camera'], mag: 'mag_01', ch: 'boltmove_05', off: [0, 0, 0], top: .03, grip: [-.08, .17], fore: [-.005, -.25] },
+  sg: { file: 'sg', rot: [0, Math.PI / 2, 0], len: 1.0, hide: [], off: [0, 0, 0], top: .004, grip: [-.065, .14], fore: [-.035, -.2] },
   pistol: { file: 'pistol', rot: [0, -Math.PI / 2, 0], len: .216, hide: [], ch: 'joint_slide_02', off: [0, 0, 0], top: .003 },
 };
 const loaded = {};
 export const gunsReady = Promise.all(Object.entries(GUNS).map(([id, c]) => new GLTFLoader().loadAsync(A[`models/guns/${c.file}/scene.gltf`]).then(g => { loaded[id] = g.scene; }).catch(() => {})));
 export const hasReal = id => !!loaded[id];
+export const realOptic = id => !!(GUNS[id]?.optic && loaded[id]);
 const _b = new THREE.Box3(), _s = new THREE.Vector3();
+function barrelFix(b, root) { // the barrel mesh's long axis (principal component of its vertices) → turn that onto -z
+  root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), pts = [], v = new THREE.Vector3(), m = new THREE.Vector3();
+  b.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).applyMatrix4(inv); pts.push(v.clone()); m.add(v); } });
+  m.divideScalar(pts.length); let d = new THREE.Vector3(0, 0, -1);
+  for (let it = 0; it < 30; it++) { const n = new THREE.Vector3(); for (const p of pts) { const q = p.clone().sub(m); n.addScaledVector(q, q.dot(d)); } d = n.normalize(); } // power iteration
+  if (d.z > 0) d.negate(); return new THREE.Quaternion().setFromUnitVectors(d, new THREE.Vector3(0, 0, -1));
+}
 const shown = (o, top) => { for (let p = o; p && p !== top; p = p.parent) if (!p.visible) return false; return true; }; // hidden parents hide their meshes too
 // a fitted copy: barrel along -z, muzzle end at the rig's muzzle (gun-local z), sight line on the rig's sight line, real length; returns { root, mag, ch } (mag / ch: the moving parts, if any)
 export function realGun(id, muzzle, sightY) {
   const c = GUNS[id], src = loaded[id]; if (!src) return null;
-  const model = SkeletonUtils.clone(src), root = new THREE.Group(), turn = new THREE.Group(); turn.add(model); root.add(turn); turn.rotation.set(...c.rot);
+  const model = SkeletonUtils.clone(src), root = new THREE.Group(), roll = new THREE.Group(), turn = new THREE.Group(); turn.add(model); roll.add(turn); root.add(roll); turn.rotation.set(...c.rot);
   model.traverse(o => { if (c.hide.some(h => o.name === h || o.name.startsWith(h + '_'))) o.visible = false; if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
+  roll.rotation.set(c.pitch ?? 0, 0, c.roll ?? 0); // canted in its file: upright about the barrel; pitch: rear and front sights level (negative lifts the rear)
+  if (c.barrel) roll.quaternion.copy(barrelFix(model.getObjectByName(c.barrel), root)); // a gun aimed off-axis in its file: line its barrel up with -z
   root.updateMatrixWorld(true); _b.makeEmpty(); model.traverse(o => { if (o.isMesh && shown(o, model)) _b.expandByObject(o, true); }); _b.getSize(_s);
   const k = c.len / _s.z; turn.scale.setScalar(k); root.updateMatrixWorld(true); _b.makeEmpty(); model.traverse(o => { if (o.isMesh && shown(o, model)) _b.expandByObject(o, true); });
-  turn.position.set(-(_b.min.x + _b.max.x) / 2 + muzzle.x + c.off[0], sightY - (_b.max.y - c.top) + c.off[1], muzzle.z - _b.min.z + c.off[2]); // muzzle end on the rig's muzzle, centred on the bore
+  roll.position.set(-(_b.min.x + _b.max.x) / 2 + muzzle.x + c.off[0], sightY - (_b.max.y - c.top) + c.off[1], muzzle.z - _b.min.z + c.off[2]); // muzzle end on the rig's muzzle, centred on the bore
+  if (c.barrel) { root.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(model.getObjectByName(c.barrel)); roll.position.x += muzzle.x - (bb.min.x + bb.max.x) / 2; } // centred on its barrel, not its (lopsided) outline
   const find = n => n && model.getObjectByName(n);
   return { root, mag: find(c.mag), ch: find(c.ch), size: _s.clone().multiplyScalar(k) };
 }
 
 // a code-built gun wearing the real model: its own meshes go, except attachments (suppressor, optics, grips; the DMR's scope), hands and flash;
 // the magazine / bolt groups stay as invisible stand-ins the reload animations move, and syncReal() moves the real parts with them
+const GRIP_AT = [.17, -.21, -.43]; // camera space, hip carry (where the firing hand sits)
 const ghost = o => o.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.visible = false; } });
 export function wearReal(w, id) {
-  const u = w.userData, c = GUNS[id], r = realGun(id, new THREE.Vector3(0, u.muzzle.y, u.bareZ ?? u.muzzle.z), c.rail ?? u.sightY); if (!r) return false;
+  const u = w.userData, c = GUNS[id]; if (!c || !loaded[id]) return false; // no real model for this gun (yet): keep the code-built one
+  const r = realGun(id, new THREE.Vector3(0, u.muzzle.y, u.bareZ ?? u.muzzle.z), c.rail ?? u.sightY); if (!r) return false;
   for (const o of [...w.children]) { const a = o.userData.att;
     if (o === u.mag || o === u.ch) ghost(o); else if (!(a === 'att' || (a === 'scope' && c.keepScope) || o.userData.hand || o.userData.keep)) o.removeFromParent(); }
   r.root.userData.real = true; w.add(r.root); w.updateMatrixWorld(true); u.real = r;
+  for (const [k, at] of [[0, c.grip], [1, c.fore]]) if (at) { u.glove[k] = [u.glove[k][0], ...at]; const h = w.children.find(o => o.userData.hand && (k ? o === u.lhand : o !== u.lhand)); h?.position.set(...u.glove[k]); } // the hands go where this model's grip and handguard are
+  if (c.grip && id !== 'pistol') u.pose = { ...u.pose, hip: GRIP_AT.map((g, i) => g - u.glove[0][i]) }; // every long gun carried the same way: its pistol grip at one spot low on the right
   for (const k of ['mag', 'ch']) if (r[k] && u[k]) r[k + 'Rest'] = { proxy: u[k].position.clone(), part: r[k].position.clone() };
   return true;
 }
