@@ -94,6 +94,10 @@ function botFire(b) {
     else if (hh.normal) { burst(hh.point, hh.normal, hh.surf); if (i === 0) SND.impact(hh.surf, hh.point); }
   }
   for (const [t, e] of hitsOn) damage(t, Math.round(e.dmg), b, e.head);
+  if (player.alive && foe(b, player) && !hitsOn.has(player)) { // a near miss: the round cracks / whizzes past your head
+    const e = eye(player), s = clamp(e.clone().sub(o).dot(aim), 0, hit.t), c = o.clone().addScaledVector(aim, s), m = c.distanceTo(e);
+    if (m < 2.5 && s > 5) SND.whiz(c, m);
+  }
   const u = b.mesh?.userData; if (u) { u.kick = 1; u.flashT = .05; }
   const m = u && u.gun.visible ? u.gun.position.clone().addScaledVector(aim, u.gun.userData.len - .08) : o.clone().addScaledVector(aim, .9);
   if (Math.random() < .25) tracer(m, hit.point); // one tracer round in four, like real belts and mags — not a line per bullet

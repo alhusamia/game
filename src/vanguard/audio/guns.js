@@ -142,4 +142,14 @@ SND.impact = (surf, pos) => {
   const rel = angDiff(Math.atan2(-(pos.x - camera.position.x), -(pos.z - camera.position.z)), player.yaw), pan = -Math.sin(rel) * .8;
   impactAt(k, d, pan); if ((k === 'concrete' || k === 'metal') && impBufs.rico && Math.random() < .15) impactAt('rico', d, pan); // now and then a round whines off
 };
+// bullets passing you (Freesound, CC0): craigsmith 675946 bullets flying overhead (Hollywood mag effects), GO_s0unds123 730351 bullet fly-bys;
+// crack.wav: the sharp snaps from 730351, played on very close passes (a supersonic round cracks before it whizzes)
+const flyBufs = SND.flybys = {}; let lastWhiz = 0;
+for (const k of ['whiz', 'crack']) fetch(A[`sounds/impacts/${k}.wav`]).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { flyBufs[k] = b; });
+SND.whiz = (pos, miss) => { // pos: where the round passed closest, miss: how close (m)
+  if (!flyBufs.whiz || AC.currentTime - lastWhiz < .09) return; lastWhiz = AC.currentTime; // a burst: not every round, or it turns to mush
+  const rel = angDiff(Math.atan2(-(pos.x - camera.position.x), -(pos.z - camera.position.z)), player.yaw), pan = -Math.sin(rel) * .9, v = clamp(1 - miss / 2.5, .15, 1);
+  if (miss < 1.2 && flyBufs.crack) sample(flyBufs.crack, { vol: .16 * v, from: (Math.random() * 3 | 0) * .15, dur: .14, pan, hp: 900, rate: rnd(.9, 1.1) });
+  sample(flyBufs.whiz, { vol: .3 * v, from: (Math.random() * 6 | 0) * .7, dur: .67, pan, rate: rnd(.88, 1.15), lp: 4000 + v * 8000 });
+};
 Object.assign(SND, { gun, farShot, reload, recordings, quietRecordings: quietBufs, casings: casing }); // recordings: exposed so dev tools can audition a file
