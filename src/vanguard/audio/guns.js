@@ -161,4 +161,11 @@ SND.handle = (id, phase) => { // 'out': putting the gun away, 'in': bringing the
   const take = (phase === 'out' ? outs : ins)[Math.random() * (phase === 'out' ? outs : ins).length | 0];
   sample(b, { vol: k === 'pistol' ? .3 : .45, from: take * slot, dur: slot * .96, rate: jit(1, .05) });
 };
+// knife (Freesound, CC0): Shamewap 389690 small knife whoosh + spycrah 471097 knife swing (two swings), minituffy 385966 a knife driven into a swede (the stab)
+const knifeBufs = SND.knifeBufs = {};
+for (const k of ['swing', 'stab']) load(`knife-${k}.wav`).then(b => { knifeBufs[k] = b; });
+SND.knife = phase => { // 'swing' when the knife comes out, 'hit' when it lands in someone
+  if (phase === 'swing') { const b = knifeBufs.swing; if (b) sample(b, { vol: .5, from: (Math.random() * 2 | 0) * .45, dur: .43, rate: jit(1, .08), delay: .08 }); else noise(.18, { freq: 1800, to: 600, type: 'bandpass', vol: .06, delay: .08 }); }
+  else if (knifeBufs.stab) sample(knifeBufs.stab, { vol: .7, dur: .34, rate: jit(1, .05) });
+};
 Object.assign(SND, { gun, farShot, reload, recordings, quietRecordings: quietBufs, casings: casing }); // recordings: exposed so dev tools can audition a file
