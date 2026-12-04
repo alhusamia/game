@@ -2,17 +2,18 @@
 import * as THREE from 'three';
 import { MODE } from '../config/modes.js';
 import { S } from '../core/settings.js';
-import { $, V3 } from '../core/util.js';
+import { $, V3, rnd } from '../core/util.js';
 import { renderer, scene, sun } from '../render/scene.js';
-import { CONC, MET, WALL, WOOD, addBox, barrels, bldg, both, deco, lampGeos, propGeos, stall, tint } from './builder.js';
+import { BOUNDS, CONC, MET, WALL, WOOD, addBox, perimeter, solid, barrels, bldg, both, deco, lampGeos, propGeos, stall, tint } from './builder.js';
+import { addTarget, rangeSign } from '../game/targets.js';
 
 export const MAPS = {
   foundry: { name: 'Foundry', desc: 'Foundry · catwalk flanks', planters: [[-14, -29.2], [24, -29.2]],
     climbs: [-22, 22].flatMap(z => [-1, 1].map(sx => ({ foot: new V3(sx * 12.4, 0, z), top: new V3(sx * 4.6, 2.8, z) }))), // bot routes up each catwalk stairway
     floor: { hue: 34, sat: 9, l: 50, n: 4 }, light: { exp: .95, fog: 0xd9d4cc, sun: 0xffe4c4, si: 2.4 },
     build() {
-      for (const z of [-10, 10]) for (const [a, b] of [[-30, -22], [-17, -3], [3, 17], [22, 30]]) addBox((a + b) / 2, z, b - a, .8, 3.2, 'concrete', WALL);
-      both(-31, 0, .8, 8, 2.4, 'concrete', WALL); both(-31, 20, .8, 6, 2.4, 'concrete', WALL); both(-31, -20, .8, 6, 2.4, 'concrete', WALL);
+      for (const z of [-10, 10]) for (const [a, b] of [[-30, -22], [-17, -3], [3, 17], [22, 30]]) addBox((a + b) / 2, z, b - a, .8, 3.2, 'block', WALL);
+      both(-31, 0, .8, 8, 2.4, 'block', WALL); both(-31, 20, .8, 6, 2.4, 'block', WALL); both(-31, -20, .8, 6, 2.4, 'block', WALL);
       // mid lane
       addBox(0, 0, 4, 4, 2.4, 'metal', 0x3d4a55);
       both(-12, 3, 3.2, .8, 1.1, 'concrete', CONC); both(-20, -4, 1.8, 1.8, 1.5, 'wood', WOOD);
@@ -67,14 +68,85 @@ export const MAPS = {
       both(-30, 22, 2, 2, 1.4, 'wood', WOOD); both(-15, 24, 2.4, .6, 1, 'concrete', CONC);
       barrels([[-17, -20, 0x8c2a22], [-16.4, -20.4, 0x2b4f7a], [-29, 12.5, 0x4f6b3a]]);
     } },
+  // DEPOT: a 120 × 90 m logistics hall under one roof. Ground: racks in the hall, loading docks + trailers at each end (spawns), offices under the
+  // mezzanines. Level 1 (4.2 m): open-plan offices on both mezzanines, two bridges across the hall. Level 2 (8.4 m): crane platforms + a gantry
+  // walkway over the hall, ladders only. Skylights over the hall, lamps everywhere else.
+  depot: { name: 'Depot', desc: 'Depot · indoor, 3 levels, ladders', planters: [], size: [120, 90], wallH: 13, indoor: true, levels: [4.2, 8.4],
+    floor: { hue: 30, sat: 5, l: 44, n: 4 }, light: { exp: 1.15, fog: 0x6f6a62, sun: 0xfff0dc, si: 2.4, hemi: 1.5 },
+    spawns: [[-56, 0], [-56, -4], [-56, 4], [-57, -14], [-57, 16], [-56, -32], [-56, 30]],
+    ladders: [[-30, 21.6, 0, 4.2, 0, -1], [30, -21.6, 0, 4.2, 0, 1], [6, 21.6, 0, 4.2, 0, -1], [-6, -21.6, 0, 4.2, 0, 1], // hall → mezzanine
+      [-4, 29.1, 4.2, 8.4, 0, -1], [4, -29.1, 4.2, 8.4, 0, 1]],                                                            // mezzanine → crane platform
+    build() {
+      const Y1 = 4.2, Y2 = 8.4, ORANGE = 0xc8682a, BLUE = 0x2f5f9a, RAIL = 0x3b3f44;
+      const rail = (x, z, w, d, y) => { addBox(x, z, w, d, 1, 'paint', RAIL, y); }; // waist-high safety rail (solid: you can't walk off, bullets ring off it)
+      // --- the hall: pallet racks (solid blocks dressed as uprights, beams, shelves and loads), a few crates and containers ---
+      const rack = (x, z) => { solid(x, z, 6, 1.2, 3.1, 'metal'); for (const s of [-1, 1]) for (const dx of [-3, -1, 1, 3]) deco(x + dx, 0, z + s * .55, .09, 3.1, .09, 'paint', BLUE);
+        for (const y of [.12, 1.45, 2.75]) for (const s of [-1, 1]) deco(x, y, z + s * .55, 6, .12, .06, 'paint', ORANGE);
+        for (const y of [.24, 1.57]) for (const dx of [-2, 0, 2]) { const kind = Math.random(); if (kind < .45) deco(x + dx, y, z, 1.5, 1.05, 1, 'wood', WOOD); else if (kind < .8) for (const o of [-.4, .4]) deco(x + dx + o, y, z, .7, rnd(.5, .9), .9, 'paint', 0xa98a5e); else deco(x + dx, y, z, 1.6, .9, .95, 'paint', 0x3e6f9e); } };
+      for (const [x, z] of [[-10, 8], [-22, 8], [-34, 8], [10, 8], [22, 8], [-16, 15], [16, 15], [-4, 15]]) { rack(x, z); rack(-x, -z); }
+      both(0, 0, 4, 4, 2.4, 'metal', 0x3d4a55); both(-28, 0, 1.6, 1.6, 1.4, 'wood', WOOD); both(-14, -1, 2.4, .8, 1.1, 'concrete', CONC); both(-40, 3, 6, 2.4, 2.6, 'container', 0x2f6db5);
+      // --- loading docks (spawns): trailers backed up to the roller doors ---
+      for (const z of [-24, -8, 10]) { both(-50, z, 8, 2.6, 3.4, 'container', [0xb5452f, 0xe6e6e6, 0x3d8a5a][Math.abs(z) % 3]); both(-55.6, z, 2.6, 2.4, 2.2, 'paint', 0x2b2d30); }
+      for (const z of [-24, -8, 10]) for (const m of [1, -1]) deco(-59.9 * m, 0, z * m, .1, 4.6, 4, 'container', 0x6b7076); // roller doors (in the wall: visual only)
+      // --- mezzanines (level 1) over the offices on both long sides, columns along the hall edge ---
+      both(0, 33.6, 96, 22.8, .3, 'paint', 0x6a665f, Y1 - .3);
+      for (let x = -44; x <= 44; x += 8) both(x, 22.4, .5, .5, Y1 - .3, 'paint', 0x4b5157);
+      for (const [a, b] of [[-48, -45.6], [-42.4, -31], [-29, -19.6], [-16.4, 5], [7, 16.4], [19.6, 42.4], [45.6, 48]]) both((a + b) / 2, 22.25, b - a, .1, 1, 'paint', RAIL, Y1); // edge rail, gaps for the stairs / ladders / bridges
+      // ground floor under them: a corridor, then offices (doorways near the corridor)
+      for (const [a, b] of [[-48, -40], [-36, -20], [-16, -4], [0, 12], [16, 28], [32, 48]]) both((a + b) / 2, 26, b - a, .25, Y1 - .3, 'block', WALL);
+      for (const x of [-36, -24, -12, 0, 12, 24, 36]) both(x, 36.5, .25, 17, Y1 - .3, 'block', WALL);
+      for (const [x, z] of [[-30, 40], [-18, 31], [-6, 41], [6, 33], [18, 39], [30, 30], [42, 36]]) { both(x, z, 1.6, .8, .78, 'wood', 0x6e5236); both(x + 1.4, z, .6, .6, 1, 'paint', 0x2b2d30); } // desks + filing cabinets
+      // upstairs (level 1): open-plan office, low partitions and desks
+      for (const [x, z, w, d] of [[-38, 30, 6, .15], [-38, 36, .15, 8], [-20, 32, 8, .15], [-12, 38, .15, 10], [12, 30, 10, .15], [26, 36, .15, 9], [38, 31, 8, .15]]) both(x, z, w, d, 1.4, 'paint', 0x7d8a92, Y1);
+      for (const [x, z] of [[-30, 27], [-18, 41], [-6, 27], [8, 41], [20, 27], [34, 41]]) both(x, z, 1.8, .9, .78, 'wood', 0x6e5236, Y1);
+      // stairs: four flights, 12 steps of 35 cm
+      for (const x of [-44, 44]) { for (let k = 1; k <= 12; k++) both(x, 14.6 + (k - .5) * .6, 2.4, .6, .35 * k, 'paint', 0x5a5f64); both(x - 1.25, 18.2, .08, 7.2, 1, 'paint', RAIL, 0); }
+      // bridges across the hall (level 1)
+      for (const x of [-18, 18]) { addBox(x, 0, 3, 44.4, .3, 'paint', 0x4b5157, Y1 - .3); for (const s of [-1.55, 1.55]) addBox(x + s, 0, .1, 44.4, 1, 'paint', RAIL, Y1); }
+      // level 2: crane platforms on the mezzanines + a gantry walkway across the hall
+      both(0, 34, 14, 9, .3, 'paint', 0x4b5157, Y2 - .3); for (const [x, z] of [[-6.5, 30], [6.5, 30], [-6.5, 38], [6.5, 38]]) both(x, z, .4, .4, Y2 - .3 - Y1, 'paint', 0x4b5157, Y1);
+      for (const x of [-7.05, 7.05]) both(x, 34, .1, 9, 1, 'paint', RAIL, Y2); both(0, 38.45, 14, .1, 1, 'paint', RAIL, Y2); both(4.25, 29.55, 5.5, .1, 1, 'paint', RAIL, Y2); // rails (open where the ladder and the gantry arrive) both(-1.4, 38.5, 1.6, 1.6, 1.2, 'wood', WOOD, Y2); both(3.4, 36, 1.2, 1.2, 1, 'wood', WOOD, Y2);
+      addBox(0, 0, 2.2, 59, .3, 'paint', 0x4b5157, Y2 - .3); for (const s of [-1.15, 1.15]) addBox(s, 0, .1, 59, 1, 'paint', RAIL, Y2); // gantry walkway, platform to platform
+      // roof: steel trusses, sheet roof with two skylight strips over the hall, hanging lamps
+      for (const [z0, z1] of [[-45, -10], [-6, 6], [10, 45]]) deco(0, 13, (z0 + z1) / 2, 122, .25, z1 - z0, 'paint', 0x5d6064);
+      for (let x = -55; x <= 55; x += 10) deco(x, 12.2, 0, .3, .8, 90, 'paint', 0x3e4246);
+      for (let x = -50; x <= 50; x += 10) for (const z of [-14, 14]) lampGeos.push(tint(new THREE.BoxGeometry(2.4, .12, .4).translate(x, 11.2, z), 0xffffff));
+      for (let x = -44; x <= 44; x += 8) for (const z of [30, 40, -30, -40]) { lampGeos.push(tint(new THREE.BoxGeometry(1.2, .06, .5).translate(x, Y1 - .34, z), 0xffffff), tint(new THREE.BoxGeometry(1.2, .06, .5).translate(x, Y2 + 3.6, z), 0xffffff)); }
+      for (const [x, y, z] of [[-30, 10, 0], [0, 10, 0], [30, 10, 0], [-30, 3.4, 32], [30, 3.4, -32], [0, 3.4, 34], [0, 3.4, -34], [-30, 7.6, 34], [30, 7.6, -34], [-52, 9, 0], [52, 9, 0]]) {
+        const l = new THREE.PointLight(0xffe6c4, 60, 26, 1.6); l.position.set(x, y, z); scene.add(l); } // warm work lights (no shadows: cheap)
+    },
+    links: [], // filled below from the stairs and ladders
+  },
+  // FIRING RANGE (the Range mode only): covered booths on the west firing line, 8 lanes of targets at 10 / 25 / 40 / 60 m, an earth berm behind
+  range: { name: 'Firing Range', desc: 'Range · 8 lanes, 10 to 60 m', planters: [[-36, -29.2], [-36, 29.2]], practice: true,
+    floor: { hue: 38, sat: 16, l: 54, n: 4 }, light: { exp: 1, fog: 0xe3d8c8, sun: 0xffe2bd, si: 2.6 },
+    paint: [[-30, 0, .2, 54, 0xe8e4dc]], // firing line
+    build() {
+      const LINE = -30, lanes = [-21, -15, -9, -3, 3, 9, 15, 21];
+      for (const z of [-27, ...lanes.map(z => z + 3)]) { addBox(LINE - 1.4, z, 2.8, .12, 1.3, 'wood', WOOD); deco(LINE - 1.4, 2.7, z, .12, .12, .12, 'metal', MET); } // booth dividers
+      for (const z of lanes) { addBox(LINE - .4, z, .6, 1.8, .85, 'wood', 0x6e5236); deco(LINE - .4, .85, z, .64, .05, 1.84, 'paint', 0x3a3d40); }   // shooting benches
+      deco(LINE - 1.6, 2.75, 0, 3.6, .14, 56, 'paint', 0x55595c); for (const z of [-27, ...lanes.map(z => z + 3)]) for (const dx of [-3.2, -.1]) deco(LINE + dx, 0, z, .14, 2.75, .14, 'metal', MET); // booth roof + posts (on the dividers, clear of the lanes)
+      addBox(37.5, 0, 5, 60, 3.6, 'concrete', 0x8a7458); deco(34.6, 0, 0, 1, 1.4, 60, 'concrete', 0x7d6a50); // earth berm + its toe
+      for (const [d, kinds] of [[10, 'pppppppp'], [25, 'pspmpsps'], [40, 'spspspsp'], [60, 'ssssssss']]) {
+        const x = LINE + d; rangeSign(x, -27.4, `${d} m`);
+        kinds.split('').forEach((k, i) => { if (k === 'm') addTarget('mover', x, lanes[i], { span: 2.3, speed: 2 }); else addTarget(k === 's' ? 'steel' : 'paper', x, lanes[i]); });
+      }
+      barrels([[-37, -26, 0x2b4f7a], [-36.4, -25.6, 0x8c2a22]]);
+    } },
 };
-export const MAP_ID = MAPS[S.map] ? S.map : 'foundry', MAP = MAPS[MAP_ID];
-MAP.build();
-renderer.toneMappingExposure = MAP.light.exp; scene.fog.color.set(MAP.light.fog); sun.color.set(MAP.light.sun); sun.intensity = MAP.light.si;
-$('mapTitle').textContent = MAP.name.toUpperCase(); $('loadMode').textContent = MODE.name; $('limitLbl').textContent = `First to ${MODE.limit}`;
+{ const d = MAPS.depot, P = (x, y, z) => new V3(x, y, z); // Depot's level links: stair flights (foot → top) and ladders (hang point → over the top)
+  for (const x of [-44, 44]) for (const m of [1, -1]) d.links.push({ a: P(x * m, 0, 13.6 * m), b: P(x * m, 4.2, 23.4 * m) });
+  d.ladders.forEach(([x, z, y0, y1, nx, nz], i) => d.links.push({ a: P(x + nx * .5, y0, z + nz * .5), b: P(x - nx * .9, y1, z - nz * .9), ladder: i })); }
+export const MAP_ID = MODE.practice ? 'range' : MAPS[S.map] && !MAPS[S.map].practice ? S.map : 'foundry', MAP = MAPS[MAP_ID];
+[BOUNDS.w, BOUNDS.d] = MAP.size || [80, 60]; export const MW = BOUNDS.w, MD = BOUNDS.d; // big maps keep the 4:3 shape (minimap / air-strike map)
+MAP.build(); perimeter(MAP.wallH);
+if (MW > 80) { const e = MW * .65; Object.assign(sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e, far: 260 }); sun.shadow.camera.updateProjectionMatrix(); } // shadows cover the whole big map
+renderer.toneMappingExposure = MAP.light.exp; if (MAP.light.hemi) scene.children.find(o => o.isHemisphereLight).intensity = MAP.light.hemi; scene.fog.color.set(MAP.light.fog); sun.color.set(MAP.light.sun); sun.intensity = MAP.light.si;
+$('mapTitle').textContent = MAP.name.toUpperCase(); $('loadMode').textContent = MODE.name; $('limitLbl').textContent = MODE.practice ? 'No enemies · no time limit' : `First to ${MODE.limit}`;
 for (const s of [1, -1]) { // pipe run + wall lamps along both long walls (every map)
-  propGeos.push(tint(new THREE.CylinderGeometry(.16, .16, 80, 12).rotateZ(Math.PI / 2).translate(0, 4.3, 29.75 * s), 0x55595e));
-  propGeos.push(tint(new THREE.CylinderGeometry(.1, .1, 80, 10).rotateZ(Math.PI / 2).translate(0, 4.75, 29.8 * s), 0x6d5a3c));
-  for (let x = -36; x <= 36; x += 12) lampGeos.push(tint(new THREE.BoxGeometry(.6, .18, .25).translate(x, 5, 29.85 * s), 0xffffff));
+  if (MAP.indoor) break; // (indoor maps light themselves)
+  propGeos.push(tint(new THREE.CylinderGeometry(.16, .16, MW, 12).rotateZ(Math.PI / 2).translate(0, 4.3, (MD / 2 - .25) * s), 0x55595e));
+  propGeos.push(tint(new THREE.CylinderGeometry(.1, .1, MW, 10).rotateZ(Math.PI / 2).translate(0, 4.75, (MD / 2 - .2) * s), 0x6d5a3c));
+  for (let x = -MW / 2 + 4; x <= MW / 2 - 4; x += 12) lampGeos.push(tint(new THREE.BoxGeometry(.6, .18, .25).translate(x, 5, (MD / 2 - .15) * s), 0xffffff));
 }
-export const SPAWNS = [[-37, 0], [-36, -7], [-36, 7], [-37, -16], [-37, 16], [-36, -25], [-36, 25]].flatMap(([x, z]) => [new V3(x, 0, z), new V3(-x, 0, -z)]);
+export const SPAWNS = (MAP.spawns || [[-37, 0], [-36, -7], [-36, 7], [-37, -16], [-37, 16], [-36, -25], [-36, 25]]).flatMap(([x, z]) => [new V3(x, 0, z), new V3(-x, 0, -z)]);

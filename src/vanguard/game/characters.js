@@ -1,5 +1,5 @@
 // Player + bot character records and teams.
-import { FFA } from '../config/modes.js';
+import { FFA, MODE } from '../config/modes.js';
 import { MOVE, RULES } from '../config/tuning.js';
 import { V3 } from '../core/util.js';
 
@@ -17,7 +17,7 @@ export function makeChar(name, team, isPlayer) {
 }
 export const player = makeChar('You', 0, true);
 export const chars = [player];
-{ const names = [...NAMES].sort(() => Math.random() - .5);
+if (!MODE.practice) { const names = [...NAMES].sort(() => Math.random() - .5); // the firing range: just you
   for (let i = 0; i < RULES.teamSize - 1; i++) chars.push(makeChar(names[i], FFA ? 1 : 0, false));
   for (let i = 0; i < RULES.teamSize; i++) chars.push(makeChar(names[i + 6], 1, false)); }
 export const eye = c => new V3(c.pos.x, c.pos.y + c.h - .12, c.pos.z);

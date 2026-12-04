@@ -13,13 +13,15 @@ import { currentSpread } from '../game/weapon.js';
 import { numPool } from '../render/fx.js';
 import { camera } from '../render/scene.js';
 import { boardHTML } from './screens.js';
+import { MD, MW } from '../world/maps.js';
 import { boxes } from '../world/builder.js';
 
 const mm = $('minimap').getContext('2d');
+const MMS = 160 / MW, mx = x => (x + MW / 2) * MMS, mz = z => (z + MD / 2) * MMS; // world → minimap pixels (maps are 4:3, like the canvas)
 export const mmBg = document.createElement('canvas'); mmBg.width = 160; mmBg.height = 120;
 { const x = mmBg.getContext('2d'); x.fillStyle = '#0B0D10'; x.fillRect(0, 0, 160, 120);
   x.fillStyle = 'rgba(79,157,255,.10)'; x.fillRect(0, 0, 18, 120); x.fillStyle = 'rgba(245,166,35,.10)'; x.fillRect(142, 0, 18, 120);
-  for (const b of boxes) { if (b.min.y > 4) continue; x.fillStyle = b.max.y > 2 ? '#3A424D' : '#2A3038'; x.fillRect((b.min.x + 40) * 2, (b.min.z + 30) * 2, (b.max.x - b.min.x) * 2, (b.max.z - b.min.z) * 2); } }
+  for (const b of boxes) { if (b.min.y > 4) continue; x.fillStyle = b.max.y > 2 ? '#3A424D' : '#2A3038'; x.fillRect(mx(b.min.x), mz(b.min.z), (b.max.x - b.min.x) * MMS, (b.max.z - b.min.z) * MMS); } }
 
 let hudTick = 0, lastFilter = '';
 // blood at the screen edges: splatter drawn once, shown more as health drops
@@ -45,7 +47,7 @@ export function updateHUD(dt) {
   else { put('scoreA', 'text', match.score[0]); put('scoreB', 'text', match.score[1]); }
   const oh = FLAGS.map(f => `<b style="--c:${f.owner < 0 ? '#8A919C' : TEAMCOL[f.owner]};--p:${f.capTeam < 0 ? 'transparent' : TEAMCOL[f.capTeam] + '66'};--v:${f.owner === f.capTeam && f.owner >= 0 ? 1 : f.prog.toFixed(2)}">${f.n}</b>`).join('');
   if ($('objs').dataset.h !== oh) { $('objs').dataset.h = oh; $('objs').innerHTML = oh; }
-  const tl = Math.ceil(match.timeLeft), tStr = match.overtime ? 'OVERTIME' : `${Math.floor(tl / 60)}:${String(tl % 60).padStart(2, '0')}`;
+  const tl = Math.ceil(match.timeLeft), tStr = !isFinite(tl) ? 'RANGE' : match.overtime ? 'OVERTIME' : `${Math.floor(tl / 60)}:${String(tl % 60).padStart(2, '0')}`;
   put('timer', 'text', tStr);
   const hp = Math.max(0, Math.round(P.hp));
   put('hpArc', '@stroke-dasharray', `${hp} 100`); put('hpArc', '@stroke', hp <= 35 ? '#EF4444' : '#F2F3F5'); put('hpNum', 'text', hp);
@@ -81,13 +83,13 @@ export function updateHUD(dt) {
     const hostile = foe(c, P), near = has('tracker') && hostile && c.pos.distanceTo(P.pos) < KSR.trackerRange && Math.hypot(c.vel.x, c.vel.z) > 1;
     if (hostile && match.time - c.firedT > 1.5 && !uav && !near) continue;
     mm.globalAlpha = hostile && !uav && match.time - c.firedT > 1.5 ? .55 : 1;
-    mm.fillStyle = hostile ? '#EF4444' : '#4F9DFF'; mm.beginPath(); mm.arc((c.pos.x + 40) * 2, (c.pos.z + 30) * 2, 2.5, 0, 7); mm.fill(); mm.globalAlpha = 1;
+    mm.fillStyle = hostile ? '#EF4444' : '#4F9DFF'; mm.beginPath(); mm.arc(mx(c.pos.x), mz(c.pos.z), 2.5, 0, 7); mm.fill(); mm.globalAlpha = 1;
   }
-  for (const b of KS.bombs) { mm.strokeStyle = '#EF4444'; mm.beginPath(); mm.arc((b.pos.x + 40) * 2, (b.pos.z + 30) * 2, KSR.airRadius * 2, 0, 7); mm.stroke(); }
-  for (const f of FLAGS) { const fx = (f.pos.x + 40) * 2, fz = (f.pos.z + 30) * 2; mm.fillStyle = f.owner < 0 ? '#F2F3F5' : TEAMCOL[f.owner]; mm.font = '700 10px Inter, system-ui, sans-serif'; mm.textAlign = 'center'; mm.textBaseline = 'middle';
+  for (const b of KS.bombs) { mm.strokeStyle = '#EF4444'; mm.beginPath(); mm.arc(mx(b.pos.x), mz(b.pos.z), KSR.airRadius * MMS, 0, 7); mm.stroke(); }
+  for (const f of FLAGS) { const fx = mx(f.pos.x), fz = mz(f.pos.z); mm.fillStyle = f.owner < 0 ? '#F2F3F5' : TEAMCOL[f.owner]; mm.font = '700 10px Inter, system-ui, sans-serif'; mm.textAlign = 'center'; mm.textBaseline = 'middle';
     mm.globalAlpha = .35; mm.beginPath(); mm.arc(fx, fz, 7, 0, 7); mm.fill(); mm.globalAlpha = 1; mm.fillText(f.n, fx, fz + .5); }
-  for (const t of TAGS) { mm.fillStyle = TEAMCOL[t.team]; mm.save(); mm.translate((t.pos.x + 40) * 2, (t.pos.z + 30) * 2); mm.rotate(Math.PI / 4); mm.fillRect(-2, -2, 4, 4); mm.restore(); }
-  for (const cr of KS.crates) { mm.fillStyle = '#F5A623'; mm.fillRect((cr.mesh.position.x + 40) * 2 - 3, (cr.mesh.position.z + 30) * 2 - 3, 6, 6); }
-  if (P.alive) { mm.save(); mm.translate((P.pos.x + 40) * 2, (P.pos.z + 30) * 2); mm.rotate(-P.yaw); mm.fillStyle = '#F2F3F5';
+  for (const t of TAGS) { mm.fillStyle = TEAMCOL[t.team]; mm.save(); mm.translate(mx(t.pos.x), mz(t.pos.z)); mm.rotate(Math.PI / 4); mm.fillRect(-2, -2, 4, 4); mm.restore(); }
+  for (const cr of KS.crates) { mm.fillStyle = '#F5A623'; mm.fillRect(mx(cr.mesh.position.x) - 3, mz(cr.mesh.position.z) - 3, 6, 6); }
+  if (P.alive) { mm.save(); mm.translate(mx(P.pos.x), mz(P.pos.z)); mm.rotate(-P.yaw); mm.fillStyle = '#F2F3F5';
     mm.beginPath(); mm.moveTo(0, -6); mm.lineTo(4, 4); mm.lineTo(0, 2); mm.lineTo(-4, 4); mm.fill(); mm.restore(); }
 }

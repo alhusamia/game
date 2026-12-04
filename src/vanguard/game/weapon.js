@@ -11,6 +11,7 @@ import { G, W, rifle } from './loadout.js';
 import { damage } from './match.js';
 import { GFX, blood, burst, decal, dmgNumber, hitmarker, puff, shell, tracer, trail } from '../render/fx.js';
 import { hitReact } from '../render/soldiers.js';
+import { range, targetHit } from './targets.js';
 import { camera, flashLight } from '../render/scene.js';
 import { flash, popFlash, vmCam, vmFlashLight } from '../render/viewmodel.js';
 import { coneDir, fromAngles, resolveShot } from '../world/collision.js';
@@ -26,7 +27,7 @@ export function currentSpread() {
 function muzzleWorld() { const p = rifle.userData.muzzle.clone(); rifle.localToWorld(p); vmCam.worldToLocal(p); p.applyMatrix4(camera.matrixWorld); return p; }
 export function playerFire() {
   if (W.mag <= 0) { SND.dry(); W.firing = false; return; }
-  W.mag--; const P = player, hitsOn = new Map(); let aimDir = fromAngles(P.yaw, P.pitch), o = camera.position.clone();
+  W.mag--; range.shots++; const P = player, hitsOn = new Map(); let aimDir = fromAngles(P.yaw, P.pitch), o = camera.position.clone();
   if (view.tp) { const e = eye(P), at = resolveShot(o, aimDir, P).point; o = e; aimDir = at.sub(e).normalize(); } // third person: shoot from your eyes at what the crosshair covers
   let first = null; const gf = GFX[G.id] || GFX.ar, pel = [];
   for (let i = 0; i < G.pellets; i++) { // shotguns fire 10 pellets; everything else fires 1
@@ -36,7 +37,8 @@ export function playerFire() {
       if (!foe(hit.target, P)) continue;
       const e = hitsOn.get(hit.target) || { dmg: 0, head: false, point: hit.point, dir, part: hit.part }, d1 = partDmg(G, hit.part) * falloff(hit.t, G); e.dmg += d1; e.head ||= hit.part === 'head';
       hitsOn.set(hit.target, e); if (hit.target.protectT <= 0) blood(hit.point, dir, clamp(d1 / 32, .45, 1.8), hit.part === 'head');
-    } else if (hit.normal) { decal(hit.point, hit.normal); burst(hit.point, hit.normal, hit.surf, dir); if (i === 0) SND.impact(hit.surf, hit.point); }
+    } else if (hit.box?.target) { targetHit(hit.box.target, hit.point, hit.t, dir); if (i === 0) burst(hit.point, hit.normal, hit.surf, dir); } // firing range
+    else if (hit.normal) { decal(hit.point, hit.normal); burst(hit.point, hit.normal, hit.surf, dir); if (i === 0) SND.impact(hit.surf, hit.point); }
   }
   for (const [t, e] of hitsOn) { if (t.protectT > 0) continue; /* spawn-protected: no fake hitmarker */ const dmg = Math.round(e.dmg), k = damage(t, dmg, P, e.head); hitReact(t, e.dir, e.head ? 'head' : e.part, dmg / 35); hitmarker(k ? 'kill' : e.head ? 'head' : 'body'); dmgNumber(e.point, dmg, e.head, k); }
   const bu = view.tp && P.mesh?.userData, mz = bu ? bu.gun.position.clone().addScaledVector(aimDir, bu.gun.userData.len - .08) : muzzleWorld();

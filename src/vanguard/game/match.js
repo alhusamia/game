@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { SND } from '../audio/sound.js';
 import { KSR, STREAKS } from '../config/loadouts.js';
-import { FFA, MODE_ID, foe } from '../config/modes.js';
+import { FFA, MODE, MODE_ID, foe } from '../config/modes.js';
 import { RULES } from '../config/tuning.js';
 import { WEAPONS, stats } from '../config/weapons.js';
 import { S } from '../core/settings.js';
@@ -19,7 +19,7 @@ import { botRifle } from '../render/soldiers.js';
 import { showDeath } from '../ui/screens.js';
 
 export function startMatch() {
-  match.time = 0; match.timeLeft = RULES.timeLimit; match.score = [0, 0]; match.overtime = false; match.firstKill = null; match.deathsLog = []; match.paused = false;
+  match.time = 0; match.timeLeft = MODE.practice ? Infinity : RULES.timeLimit; match.score = [0, 0]; match.overtime = false; match.firstKill = null; match.deathsLog = []; match.paused = false;
   for (const c of chars) { Object.assign(c, { kills: 0, deaths: 0, assists: 0, headshots: 0, best: 0, caps: 0, tags: 0, denies: 0, alive: false, slot: Math.floor(rnd(0, 3)), firedT: -99, hurtT: -99, hurtBy: null, lastSeen: null, lastSeenT: -99 }); c.pos.set(999, 0, 999); } // nothing carries over from the last match
   resetMode();
   for (const c of chars) if (!c.isPlayer) { // bots roll a random loadout each match

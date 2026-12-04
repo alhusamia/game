@@ -8,9 +8,10 @@ export function scan(id, repeat = 1) {
   const t = k => { const x = tl.load(A[`tex/${id}_${k}.jpg`]); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = ANISO; x.repeat.setScalar(repeat); if (k === 'color') x.colorSpace = THREE.SRGBColorSpace; return x; };
   return { map: t('color'), normalMap: t('normal'), roughnessMap: t('rough') };
 }
-export const TEX = { concrete: scan('concrete_panels'), metal: scan('rusty_metal_02'), container: scan('container_side'), wood: scan('weathered_planks') };
-TEX.paint = { normalMap: TEX.concrete.normalMap, roughnessMap: TEX.concrete.roughnessMap }; delete TEX.container.map; // containers: painted color per box, scan keeps the dents + wear TEX.glass = {};
-export const TILE = { concrete: 5, metal: 2, container: 6, wood: 1.4, paint: 5, glass: 1 }; // metres per texture repeat
+export const TEX = { concrete: scan('concrete_panels'), metal: scan('rusty_metal_02'), container: scan('container_side'), wood: scan('weathered_planks'),
+  plaster: scan('beige_wall_001'), brick: scan('brick_wall_006'), roof: scan('clay_roof_tiles_02'), block: scan('concrete_block_wall') }; // town plaster, brick plinths, clay roofs, block walls
+TEX.paint = { normalMap: TEX.concrete.normalMap, roughnessMap: TEX.concrete.roughnessMap }; delete TEX.container.map; delete TEX.block.map; // containers / block walls: painted (vertex colour) over the scan's dents and block relief
+export const TILE = { concrete: 5, metal: 2, container: 6, wood: 1.4, paint: 5, glass: 1, plaster: 2.5, brick: 1.6, roof: 2, block: 2.4 }; // metres per texture repeat
 // fine grain for gun finishes: canvas noise used as bump + roughness variation (reads as anodizing / stippled polymer up close)
 const grainTex = (n, contrast) => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), d = g.createImageData(256, 256);
   for (let i = 0; i < 256 * 256; i++) { const v = 128 + (Math.random() - .5) * contrast; d.data.set([v, v, v, 255], i * 4); } g.putImageData(d, 0, 0);

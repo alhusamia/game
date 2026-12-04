@@ -15,6 +15,8 @@ import { GFX, blood, burst, puff, tracer } from '../render/fx.js';
 import { hitReact } from '../render/soldiers.js';
 import { coneDir, fromAngles, los, moveChar, resolveShot } from '../world/collision.js';
 import { climbTops, findPath, freeAt, walkable } from '../world/nav.js';
+import { LADDERS, climb } from '../world/ladders.js';
+import { BOUNDS } from '../world/builder.js';
 
 export function botStep(b, h) {
   const D = DIFF[S.diff], live = match.state === 'live';
@@ -40,15 +42,16 @@ export function botStep(b, h) {
     }
   } else if (live && b.path.length) {
     const wp = b.path[0], dx = wp.x - b.pos.x, dz = wp.z - b.pos.z, d = Math.hypot(dx, dz);
-    if (d < .8) b.path.shift();
+    if (d < .8) { if (wp.climb) b.climb = wp.climb; b.path.shift(); } // a ladder on the route: climb it
     else if (b.unstickT > 0) { b.unstickT -= h; wish.copy(b.unstick); speed = 4; } // sidestep off whatever we're wedged against
     else { wish.set(dx / d, 0, dz / d); speed = 5.5; const turn = 6 * h; b.yaw += clamp(angDiff(Math.atan2(-dx, -dz), b.yaw), -turn, turn); b.pitch *= .9; }
   }
   if (b.reloadT > 0 && (b.reloadT -= h) <= 0) b.mag = (b.G || WEAPONS.ar).mag;
+  if (b.climb) { if (climb(b, LADDERS[b.climb.ladder], b.climb.dir, h)) b.climb = null; } else {
   const tx = wish.x * speed, tz = wish.z * speed, rate = 30 * h, dvx = tx - b.vel.x, dvz = tz - b.vel.z, dl = Math.hypot(dvx, dvz);
   if (dl <= rate) { b.vel.x = tx; b.vel.z = tz; } else { b.vel.x += dvx / dl * rate; b.vel.z += dvz / dl * rate; }
   b.vy -= MOVE.gravity * h;
-  { const bx = b.pos.x, bz = b.pos.z; moveChar(b, b.vel.x * h, b.vy * h, b.vel.z * h); b.steps = (b.steps || 0) + Math.hypot(b.pos.x - bx, b.pos.z - bz); }
+  { const bx = b.pos.x, bz = b.pos.z; moveChar(b, b.vel.x * h, b.vy * h, b.vel.z * h); b.steps = (b.steps || 0) + Math.hypot(b.pos.x - bx, b.pos.z - bz); } }
   if (b.steps > 2.2 && b.onGround) { b.steps = 0; if (foe(b, player) && b.pos.distanceTo(player.pos) < 22) SND.stepAt(b.pos, Math.hypot(b.vel.x, b.vel.z) > 4); } // you can hear enemies moving near you
   if (b.protectT > 0 && b.pos.distanceTo(b.spawnPos) > 2) b.protectT = 0;
   // stuck → new route
@@ -114,7 +117,7 @@ function intel(b) {
   const mate = chars.find(o => o !== b && o.alive && !foe(o, b) && o.lastSeen && match.time - o.lastSeenT < 4);
   if (mate) return mate.lastSeen.clone();
   const tops = climbTops(); if (tops.length && Math.random() < (chars.indexOf(b) % 6 === 1 ? .8 : .2)) { /* one bot per team plays overwatch */ const t = pick(tops); return new V3(rnd(-4, 4), t.y, t.z); } // hold a catwalk for a while
-  for (let k = 0; k < 20; k++) { const p = new V3(rnd(-34, 34), 0, rnd(-26, 26)); if (freeAt(p)) return p; }
+  for (let k = 0; k < 20; k++) { const p = new V3(rnd(-BOUNDS.w / 2 + 6, BOUNDS.w / 2 - 6), 0, rnd(-BOUNDS.d / 2 + 4, BOUNDS.d / 2 - 4)); if (freeAt(p)) return p; }
   return new V3(rnd(-20, 20), 0, rnd(-20, 20));
 }
 // nearest reachable spot within ~8 m that the threat can't see (chest height), preferring spots away from it

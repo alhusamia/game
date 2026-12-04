@@ -9,6 +9,8 @@ import { KS, activateStreak, openCrate, remote } from './killstreaks.js';
 import { G, MYSTREAKS, SLOT, W, cur, equip, has, startSwitch } from './loadout.js';
 import { playerFire, startReload } from './weapon.js';
 import { meleeStep, startMelee } from './melee.js';
+import { rangeStep } from './targets.js';
+import { climb, ladderAt } from '../world/ladders.js';
 import { k, tap } from '../input/input.js';
 import { scene } from '../render/scene.js';
 import { blocked, moveChar } from '../world/collision.js';
@@ -38,10 +40,19 @@ export function playerStep(h) {
   else { const speed = (P.h < MOVE.stand ? MOVE.crouch : sprinting ? MOVE.sprint : W.ads > .5 ? MOVE.ads : MOVE.walk) * G.move * (has('light') ? 1.08 : 1); target = wish.multiplyScalar(speed); }
   const dvx = target.x - P.vel.x, dvz = target.z - P.vel.z, dl = Math.hypot(dvx, dvz), rate = (target.lengthSq() > .01 ? MOVE.accel : MOVE.decel) * h;
   if (W.slideT > 0 || dl <= rate) { P.vel.x = target.x; P.vel.z = target.z; } else { P.vel.x += dvx / dl * rate; P.vel.z += dvz / dl * rate; }
-  if (live && tap('Space') && P.onGround) { P.vy = MOVE.jump; W.slideT = 0; }
-  P.vy -= MOVE.gravity * h;
-  const before = P.pos.clone();
-  moveChar(P, P.vel.x * h, P.vy * h, P.vel.z * h);
+  const L = live && ladderAt(P), before = P.pos.clone();
+  const facing = L && Math.sin(P.yaw) * L.nx + Math.cos(P.yaw) * L.nz > .4; // looking at the ladder (into the deck / wall)
+  if (L && (P.climbing || (iz > 0 && facing) || (!P.onGround && P.vy < 0))) { // on a ladder: W up, S down, jump lets go; walking into it or falling past it grabs it
+    P.climbing = true;
+    if (tap('Space')) { P.climbing = false; P.vel.set(L.nx * 4, 0, L.nz * 4); P.vy = 3; }
+    else if (climb(P, L, iz, h)) P.climbing = false;
+    if (iz) { W.steps += 3 * h; if (W.steps > .9) { W.steps = 0; SND.step(false); } }
+  } else {
+    P.climbing = false;
+    if (live && tap('Space') && P.onGround) { P.vy = MOVE.jump; W.slideT = 0; }
+    P.vy -= MOVE.gravity * h;
+    moveChar(P, P.vel.x * h, P.vy * h, P.vel.z * h);
+  }
   const moved = Math.hypot(P.pos.x - before.x, P.pos.z - before.z);
   W.steps += moved; if (W.steps > (sprinting ? 2.6 : 2) && P.onGround) { W.steps = 0; SND.step(sprinting); }
   if (P.protectT > 0 && (P.pos.distanceTo(P.spawnPos) > 2)) P.protectT = 0;
@@ -54,9 +65,10 @@ export function playerStep(h) {
   if (live && tap('Digit1')) startSwitch(0); if (live && tap('Digit2')) startSwitch(1);
   if (live && W.firing && W.mag === 0 && W.reserve === 0 && cur === 0 && SLOT[1].mag + SLOT[1].reserve > 0) startSwitch(1); // primary completely empty → pistol
   if (W.switchT > 0) { W.switchT -= h; if (!W.swapped && W.switchT <= W.switchDur / 2) { W.swapped = true; equip(W.switchTo); SND.handle(G.id, 'in'); } if (W.switchT < 0) W.switchT = 0; }
+  rangeStep(tap); // firing range controls (B / N)
   if (live && tap('KeyF')) startMelee(); // knife
   meleeStep(h);
-  const busy = W.switchT > 0 || W.meleeT > 0;
+  const busy = W.switchT > 0 || W.meleeT > 0 || P.climbing; // (both hands on the ladder)
   W.ads = clamp(W.ads + (W.adsHeld && W.reloadT <= 0 && !busy && !sprinting && live ? 1 : -1) * h / G.adsTime, 0, 1);
   W.fireCd = Math.max(W.fireCd - h, -h);
   if (live && (W.firing || (G.semi && W.pull)) && !busy && W.reloadT <= 0 && W.sprintT >= G.sprintToFire && W.fireCd <= 0 && !KS.selecting) { playerFire(); W.fireCd += 60 / G.rpm; W.pull = false; if (G.semi) W.firing = false; } // semi-auto: one shot per click

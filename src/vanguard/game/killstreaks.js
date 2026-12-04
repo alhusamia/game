@@ -15,6 +15,7 @@ import { TEX } from '../render/materials.js';
 import { camera, flashLight, scene, std } from '../render/scene.js';
 import { flashTex } from '../render/viewmodel.js';
 import { mmBg } from '../ui/hud.js';
+import { BOUNDS } from '../world/builder.js';
 import { blocked, coneDir, fromAngles, los, resolveShot, worldHit } from '../world/collision.js';
 
 // ---------- killstreaks: UAV, care package, airstrike, chopper gunner (+ bot UAVs and airstrikes) ----------
@@ -59,11 +60,12 @@ export function openCrate(i) {
   if (key < 0) { KS.inv[id]--; activateStreak(id); KS.inv[id] = Math.max(0, KS.inv[id] || 0); if (PICK[id]) KS.inv[id] = 1; } // not in this class: use it right away
 }
 // airstrike target picker: a large top-down map; bombs land 6 m apart along the direction you face
-function airToWorld(e) { const r = $('airCanvas').getBoundingClientRect(); return new V3((e.clientX - r.left) / r.width * 80 - 40, 0, (e.clientY - r.top) / r.height * 60 - 30); }
+function airToWorld(e) { const r = $('airCanvas').getBoundingClientRect(); return new V3((e.clientX - r.left) / r.width * BOUNDS.w - BOUNDS.w / 2, 0, (e.clientY - r.top) / r.height * BOUNDS.d - BOUNDS.d / 2); }
+const ax = x => (x + BOUNDS.w / 2) * 480 / BOUNDS.w, az = z => (z + BOUNDS.d / 2) * 480 / BOUNDS.w; // world → air-map pixels (480 × 360, maps are 4:3)
 function drawAirMap(hover) {
   const x = $('airCanvas').getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(mmBg, 0, 0, 480, 360);
-  for (const c of chars) if (c.alive && (!foe(c, player) || KS.uav[0] > match.time)) { x.fillStyle = c.isPlayer ? '#F2F3F5' : foe(c, player) ? '#EF4444' : '#4F9DFF'; x.beginPath(); x.arc((c.pos.x + 40) * 6, (c.pos.z + 30) * 6, c.isPlayer ? 6 : 4, 0, 7); x.fill(); }
-  if (hover) { x.strokeStyle = '#F5A623'; x.lineWidth = 2; const ring = (p, r) => { x.beginPath(); x.arc((p.x + 40) * 6, (p.z + 30) * 6, r * 6, 0, 7); x.stroke(); };
+  for (const c of chars) if (c.alive && (!foe(c, player) || KS.uav[0] > match.time)) { x.fillStyle = c.isPlayer ? '#F2F3F5' : foe(c, player) ? '#EF4444' : '#4F9DFF'; x.beginPath(); x.arc(ax(c.pos.x), az(c.pos.z), c.isPlayer ? 6 : 4, 0, 7); x.fill(); }
+  if (hover) { x.strokeStyle = '#F5A623'; x.lineWidth = 2; const ring = (p, r) => { x.beginPath(); x.arc(ax(p.x), az(p.z), r * 480 / BOUNDS.w, 0, 7); x.stroke(); };
     for (const b of strikePlan(KS.selecting, hover)) ring(b.pos, KS.selecting === 'mortar' ? .8 : b.r);
     if (KS.selecting === 'mortar') { x.setLineDash([6, 5]); ring(hover, KSR.mortarSpread + KSR.mortarRadius); x.setLineDash([]); } }
 }

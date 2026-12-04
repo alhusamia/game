@@ -29,7 +29,7 @@ export function toDeploy() {
   renderClasses(); setHero(classWeapon(CLASSES[S.cls] || CLASSES[0]), (CLASSES[S.cls] || CLASSES[0]).att);
   $('diff').innerHTML = DIFF.map((d, i) => `<button aria-pressed="${i === S.diff}" data-i="${i}">${d.name}</button>`).join('');
   for (const b of $('diff').children) b.onclick = () => { S.diff = +b.dataset.i; saveS(); SND.click(); toDeploy(); };
-  $('mapSel').innerHTML = Object.entries(MAPS).map(([id, m]) => `<button aria-pressed="${id === MAP_ID}" data-id="${id}" title="${m.desc}">${m.name}</button>`).join('');
+  $('mapSel').innerHTML = Object.entries(MAPS).filter(([id, m]) => !m.practice || id === MAP_ID).map(([id, m]) => `<button aria-pressed="${id === MAP_ID}" data-id="${id}" title="${m.desc}">${m.name}</button>`).join('');
   for (const b of $('mapSel').children) b.onclick = () => { if (b.dataset.id === MAP_ID) return; S.map = b.dataset.id; saveS(); SND.click(); location.reload(); }; // maps are built at load, so switching reloads
   $('modeSel').innerHTML = Object.entries(MODES).map(([id, m]) => `<button aria-pressed="${id === MODE_ID}" data-id="${id}" title="${m.desc}">${m.short}</button>`).join('');
   for (const b of $('modeSel').children) b.onclick = () => { if (b.dataset.id === MODE_ID) return; S.mode = b.dataset.id; saveS(); SND.click(); location.reload(); };

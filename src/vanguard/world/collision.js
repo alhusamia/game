@@ -2,7 +2,7 @@
 import { MOVE } from '../config/tuning.js';
 import { V3, clamp } from '../core/util.js';
 import { chars } from '../game/characters.js';
-import { boxes } from './builder.js';
+import { BOUNDS, boxes } from './builder.js';
 
 // =====================================================================
 // COLLISION + RAYS
@@ -32,7 +32,7 @@ export function moveChar(c, dx, dy, dz) {
   if (!c.onGround && c.vy <= 0) { // ground probe so walking down stairs stays "grounded"
     c.pos.y -= .06; if (c.pos.y <= 0 || blocked(c.pos, c.h)) c.onGround = true; c.pos.y += .06;
   }
-  c.pos.x = clamp(c.pos.x, -39.6, 39.6); c.pos.z = clamp(c.pos.z, -29.6, 29.6);
+  c.pos.x = clamp(c.pos.x, -BOUNDS.w / 2 + .4, BOUNDS.w / 2 - .4); c.pos.z = clamp(c.pos.z, -BOUNDS.d / 2 + .4, BOUNDS.d / 2 - .4);
 }
 export function rayBox(o, d, b, tMax) {
   let t0 = 0, t1 = tMax, axis = null, sign = 0;
@@ -58,7 +58,7 @@ function rayCyl(o, d, cx, cz, r, y0, y1, tMax) {
 export function worldHit(o, d, tMax) {
   let best = null;
   if (d.y < 0) { const t = -o.y / d.y; if (t < tMax) { tMax = t; best = { t, normal: new V3(0, 1, 0), surf: 'concrete' }; } }
-  for (const b of boxes) { const r = rayBox(o, d, b, tMax); if (r) { tMax = r.t; best = { t: r.t, normal: new V3().setComponent('xyz'.indexOf(r.axis), r.sign), surf: b.surf }; } }
+  for (const b of boxes) { const r = rayBox(o, d, b, tMax); if (r) { tMax = r.t; best = { t: r.t, normal: new V3().setComponent('xyz'.indexOf(r.axis), r.sign), surf: b.surf, box: b }; } }
   return best;
 }
 export const los = (a, b) => { const d = new V3().subVectors(b, a), len = d.length(); d.divideScalar(len); return !worldHit(a, d, len - .2); };
