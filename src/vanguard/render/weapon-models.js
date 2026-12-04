@@ -76,6 +76,7 @@ export function makeWeapon(wid = 'ar', att = {}) {
   const B = (w, h, d) => new RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * .22), C = (r1, r2, l, n = 18) => new THREE.CylinderGeometry(r1, r2, l, n);
   const mesh = (geo, mat) => new THREE.Mesh(geo, finish(geo, mat));
   const part = (geo, mat, x, y, z, rx = 0, name) => { const m = mesh(geo, mat); m.position.set(x, y, z); m.rotation.x = rx; if (name) g.userData[name] = m; g.add(m); return m; };
+  const tagged = (kind, fn) => { const n0 = g.children.length; fn(); for (let i = n0; i < g.children.length; i++) g.children[i].userData.att = kind; }; // attachments / fitted scope: kept when a real model replaces the gun
   const many = (mat, geos, parent = g) => { const m = new THREE.Mesh(mergeGeometries(geos.map(x => x.index ? x.toNonIndexed() : x)), TUNED.get(mat) || mat); parent.add(m); return m; };
   const pin = (x, y, z, r, l, mat = GUNMETAL) => part(C(r, r, l, 14), mat, x, y, z).rotation.z = ROT; // cylinder across the gun (pins, screws, buttons)
   const mark = (x, y, z, w, h) => { const m = rollMark(wid, w, h); m.position.set(x, y, z); g.add(m); };
@@ -135,7 +136,7 @@ export function makeWeapon(wid = 'ar', att = {}) {
     const pump = magGroup(0, -.012, -.3); pump.add(mesh(sideProf([[.075, .012], [-.075, .012], [-.08, -.006], [-.075, -.024], [.075, -.024], [.08, -.006]], .054, [], .014), TAN));
     many(GUNDARK, Array.from({ length: 7 }, (_, i) => new THREE.BoxGeometry(.057, .003, .005).translate(0, -.016, -.045 + i * .015)), pump); g.userData.pumpZ = -.3;
     part(new THREE.SphereGeometry(.004, 10, 8), BRASS, 0, .041, -.66);
-    if (att.optic === 'reddot' || att.optic === 'holo') addOptic(.036, .02);
+    if (att.optic === 'reddot' || att.optic === 'holo') tagged('att', () => addOptic(.036, .02));
     Object.assign(g.userData, { muzzle: new V3(0, .02, -.69), sightY: g.userData.sightY || .042, len: .78, chZ: .09, hipRot,
       pose: { hip: [.17, -.17, -.46], ads: [0, -(g.userData.sightY || .042), -.46], sprint: [.14, -.29, -.5] }, glove: [[.01, -.1, .15], [-.01, -.045, -.3]] });
     return g;
@@ -190,8 +191,9 @@ export function makeWeapon(wid = 'ar', att = {}) {
   const bl = P.bar + (att.barrel === 'long' ? .08 : att.barrel === 'short' ? -.04 : 0);
   part(C(P.br, P.br, bl + P.hg, 24), BARREL, 0, .012, F - (P.hg + bl) / 2, ROT); let mz = front - bl;
   if (P.flutes && bl > .1) many(GUNDARK, Array.from({ length: 6 }, (_, k) => { const a = k / 6 * Math.PI * 2; return new THREE.BoxGeometry(.0026, .0026, bl - .05).rotateZ(a).translate(Math.cos(a) * P.br, .012 + Math.sin(a) * P.br, front - bl / 2 + .005); }));
-  if (att.barrel === 'supp') { part(C(.02, .02, .16, 32), POLY, 0, .012, mz - .08, ROT); for (const zz of [-.004, -.156]) part(C(.0205, .0205, .008, 32), BARREL, 0, .012, mz + zz, ROT);
-    many(GUNDARK, [1, 2, 3, 4].map(k => new THREE.TorusGeometry(.0202, .0008, 6, 32).translate(0, .012, mz - k * .03))); part(C(.006, .006, .003), GUNDARK, 0, .012, mz - .161, ROT); mz -= .16; }
+  g.userData.bareZ = mz; // the muzzle without a suppressor (a real model's barrel ends here)
+  if (att.barrel === 'supp') { tagged('att', () => { part(C(.02, .02, .16, 32), POLY, 0, .012, mz - .08, ROT); for (const zz of [-.004, -.156]) part(C(.0205, .0205, .008, 32), BARREL, 0, .012, mz + zz, ROT);
+    many(GUNDARK, [1, 2, 3, 4].map(k => new THREE.TorusGeometry(.0202, .0008, 6, 32).translate(0, .012, mz - k * .03))); part(C(.006, .006, .003), GUNDARK, 0, .012, mz - .161, ROT); }); mz -= .16; }
   else if (P.brake) { part(C(.016, .016, .06, 24), BARREL, 0, .012, mz - .03, ROT); many(GUNDARK, [0, 1, 2].flatMap(i => [-1, 1].map(sx => new THREE.BoxGeometry(.004, .012, .007).translate(sx * .0145, .012, mz - .012 - i * .016)))); mz -= .06; }
   else { part(C(.011, .011, .05, 24), BARREL, 0, .012, mz - .025, ROT); many(GUNDARK, [0, 1, 2, 3].map(k => { const a = k / 4 * Math.PI * 2 + .4; return new THREE.BoxGeometry(.003, .003, .03).translate(Math.cos(a) * .0105, .012 + Math.sin(a) * .0105, mz - .035); })); part(C(.006, .006, .002), GUNDARK, 0, .012, mz - .0505, ROT); mz -= .05; }
   // magazine (moves during reloads): body, ribs, base plate
@@ -213,10 +215,10 @@ export function makeWeapon(wid = 'ar', att = {}) {
   if (P.handle) { part(B(.016, .022, .12), POLY, 0, .065, mz0 - .02); for (const zz of [-.05, .05]) part(B(.012, .02, .01), RECV, 0, .05, mz0 - .02 + zz); }
   if (P.bipod) { for (const sx of [-1, 1]) { part(C(.0042, .0042, .17), BARREL, sx * .012, -.036, front + .1, ROT); part(C(.0062, .0062, .02), RUBBER, sx * .012, -.036, front + .19, ROT); }
     part(B(.03, .012, .02), RECV, 0, -.03, front + .016); }
-  if (att.under === 'vgrip') part(sideProf([[.016, 0], [-.016, 0], [-.02, -.08], [.012, -.082]], .028, [], .008), POLY, 0, -.026, front + P.hg * .45);
-  if (att.under === 'agrip') part(sideProf([[.05, 0], [-.03, 0], [-.04, -.03], [.03, -.012]], .03, [], .005), POLY, 0, -.026, front + P.hg * .5);
+  if (att.under === 'vgrip') tagged('att', () => part(sideProf([[.016, 0], [-.016, 0], [-.02, -.08], [.012, -.082]], .028, [], .008), POLY, 0, -.026, front + P.hg * .45));
+  if (att.under === 'agrip') tagged('att', () => part(sideProf([[.05, 0], [-.03, 0], [-.04, -.03], [.03, -.012]], .03, [], .005), POLY, 0, -.026, front + P.hg * .5));
   // sights: fixed scope (DMR / sniper), optic, or folding iron sights
-  if (WEAPONS[wid].scope) {
+  if (WEAPONS[wid].scope) tagged('scope', () => {
     const sy = .098, so = wid === 'sr' ? .03 : .025;
     part(C(.0155, .0155, .2, 32), RECV, 0, sy, -.01, ROT); part(C(.0155, so, .065, 32), RECV, 0, sy, -.14, ROT); part(C(.019, .0155, .05, 32), RECV, 0, sy, .115, ROT);
     part(new THREE.TorusGeometry(.0185, .0028, 8, 32), RUBBER, 0, sy, .14);                                                                       // eyepiece
@@ -225,7 +227,7 @@ export function makeWeapon(wid = 'ar', att = {}) {
       many(GUNDARK, Array.from({ length: 16 }, (_, k) => { const a = k / 16 * Math.PI * 2; return new THREE.BoxGeometry(.0012, .016, .0012).translate(Math.cos(a) * .0086, .002, Math.sin(a) * .0086); }), t); } // knurled turrets
     for (const zz of [-.06, .045]) { part(C(.019, .019, .014, 32), RECV, 0, sy, zz, ROT); part(B(.014, sy - .05, .014), RECV, 0, (sy + .05) / 2, zz); pin(.018, sy - .012, zz, .0022, .004, GUNDARK); }
     g.userData.sightY = sy;
-  } else if (att.optic === 'reddot' || att.optic === 'holo') addOptic(.05, .01);
+  }); else if (att.optic === 'reddot' || att.optic === 'holo') tagged('att', () => addOptic(.05, .01));
   else {
     const iy = .074; // rear aperture + front post on the sight line
     part(B(.022, .012, .02), RECV, 0, .054, B2 - .025); for (const sx of [-1, 1]) part(B(.004, .022, .012), RECV, sx * .009, .066, B2 - .025);

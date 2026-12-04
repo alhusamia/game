@@ -1,0 +1,56 @@
+// Real gun models (Sketchfab, CC BY — authors credited on the deploy screen), loaded once and fitted onto each weapon's rig:
+// turned barrel-forward, scaled to real length, placed by its own measured muzzle and bore, moving parts (magazine, bolt / slide) mapped.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { A } from './scene.js';
+
+// rot: Euler (x, y, z) that turns the model barrel-forward (-z) and top-up (+y); len: real overall length (m);
+// hide: parts that aren't the gun (display props, scopes we replace); mag / ch: the node or bone that is the magazine / bolt-charging handle;
+// top: how far the sight line sits below the model's highest point (m) — the model is placed so that line is the rig's sight line; off: fine placement (m)
+export const GUNS = {
+  ar: { file: 'ar', rot: [0, 0, 0], len: .9, hide: ['acog', 'gps', 'belt', 'bullets'], mag: 'magazine', ch: 'bolt_carrier', off: [0, 0, 0], top: .006 },
+  br: { file: 'br', rot: [.08, Math.PI / 2, 0], len: .99, hide: ['BulletCapsule_Low', 'BulletTip_Low', 'BulletCapsule_Low001', 'BulletTip_Low001'], mag: 'Magazine_Low', ch: 'Charge_Low', off: [0, 0, 0], top: .012 },
+  smg: { file: 'smg', rot: [0, 0, 0], len: .7, hide: ['part_pile', 'Plane'], off: [0, 0, 0], top: .01 },
+  lmg: { file: 'lmg', rot: [0, Math.PI, 0], len: 1.04, hide: [], off: [0, 0, 0], top: .03 },
+  dmr: { file: 'dmr', rot: [0, Math.PI / 2, 0], len: 1.1, hide: ['Lamp', 'Camera'], mag: 'mag_05', ch: 'charginghandle_01', off: [0, 0, 0], top: .012, keepScope: true, rail: .052 }, // no scope on the model: the game's scope stays, the rifle sits under it
+  sr: { file: 'sr', rot: [0, Math.PI / 2, 0], len: 1.3, hide: ['Light', 'Camera'], mag: 'mag_01', ch: 'boltmove_05', off: [0, 0, 0], top: .03 },
+  sg: { file: 'sg', rot: [0, Math.PI / 2, 0], len: 1.0, hide: [], off: [0, 0, 0], top: .004 },
+  pistol: { file: 'pistol', rot: [0, -Math.PI / 2, 0], len: .216, hide: [], ch: 'joint_slide_02', off: [0, 0, 0], top: .003 },
+};
+const loaded = {};
+export const gunsReady = Promise.all(Object.entries(GUNS).map(([id, c]) => new GLTFLoader().loadAsync(A[`models/guns/${c.file}/scene.gltf`]).then(g => { loaded[id] = g.scene; }).catch(() => {})));
+export const hasReal = id => !!loaded[id];
+const _b = new THREE.Box3(), _s = new THREE.Vector3();
+const shown = (o, top) => { for (let p = o; p && p !== top; p = p.parent) if (!p.visible) return false; return true; }; // hidden parents hide their meshes too
+// a fitted copy: barrel along -z, muzzle end at the rig's muzzle (gun-local z), sight line on the rig's sight line, real length; returns { root, mag, ch } (mag / ch: the moving parts, if any)
+export function realGun(id, muzzle, sightY) {
+  const c = GUNS[id], src = loaded[id]; if (!src) return null;
+  const model = SkeletonUtils.clone(src), root = new THREE.Group(), turn = new THREE.Group(); turn.add(model); root.add(turn); turn.rotation.set(...c.rot);
+  model.traverse(o => { if (c.hide.some(h => o.name === h || o.name.startsWith(h + '_'))) o.visible = false; if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
+  root.updateMatrixWorld(true); _b.makeEmpty(); model.traverse(o => { if (o.isMesh && shown(o, model)) _b.expandByObject(o, true); }); _b.getSize(_s);
+  const k = c.len / _s.z; turn.scale.setScalar(k); root.updateMatrixWorld(true); _b.makeEmpty(); model.traverse(o => { if (o.isMesh && shown(o, model)) _b.expandByObject(o, true); });
+  turn.position.set(-(_b.min.x + _b.max.x) / 2 + muzzle.x + c.off[0], sightY - (_b.max.y - c.top) + c.off[1], muzzle.z - _b.min.z + c.off[2]); // muzzle end on the rig's muzzle, centred on the bore
+  const find = n => n && model.getObjectByName(n);
+  return { root, mag: find(c.mag), ch: find(c.ch), size: _s.clone().multiplyScalar(k) };
+}
+
+// a code-built gun wearing the real model: its own meshes go, except attachments (suppressor, optics, grips; the DMR's scope), hands and flash;
+// the magazine / bolt groups stay as invisible stand-ins the reload animations move, and syncReal() moves the real parts with them
+const ghost = o => o.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.visible = false; } });
+export function wearReal(w, id) {
+  const u = w.userData, c = GUNS[id], r = realGun(id, new THREE.Vector3(0, u.muzzle.y, u.bareZ ?? u.muzzle.z), c.rail ?? u.sightY); if (!r) return false;
+  for (const o of [...w.children]) { const a = o.userData.att;
+    if (o === u.mag || o === u.ch) ghost(o); else if (!(a === 'att' || (a === 'scope' && c.keepScope) || o.userData.hand || o.userData.keep)) o.removeFromParent(); }
+  r.root.userData.real = true; w.add(r.root); w.updateMatrixWorld(true); u.real = r;
+  for (const k of ['mag', 'ch']) if (r[k] && u[k]) r[k + 'Rest'] = { proxy: u[k].position.clone(), part: r[k].position.clone() };
+  return true;
+}
+const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Vector3();
+export function syncReal(w) { // the real magazine / bolt follow their stand-ins (bones are shrunk away when the stand-in is hidden)
+  const u = w.userData, r = u.real; if (!r) return;
+  for (const k of ['mag', 'ch']) { const part = r[k], proxy = u[k], rest = r[k + 'Rest']; if (!part || !proxy || !rest) continue;
+    w.updateWorldMatrix(true, false); part.parent.updateWorldMatrix(true, false); _m.copy(part.parent.matrixWorld).invert().multiply(w.matrixWorld);
+    _p.copy(rest.proxy).applyMatrix4(_m); _q.copy(proxy.position).applyMatrix4(_m); part.position.copy(rest.part).add(_q.sub(_p));
+    if (part.isBone) part.scale.setScalar(proxy.visible ? 1 : 1e-4); else part.visible = proxy.visible; }
+}

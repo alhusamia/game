@@ -6,6 +6,8 @@ import { V3, rnd } from '../core/util.js';
 import { STIPPLE } from './materials.js';
 import { assetsReady, envTex } from './scene.js';
 import { makeWeapon } from './weapon-models.js';
+import { wearReal } from './gun-models.js';
+import { arms } from './arms.js';
 
 // viewmodel layer (separate camera → never clips into walls)
 export const vmScene = new THREE.Scene();
@@ -101,10 +103,11 @@ export const knifeArm = (() => {
 })();
 export function buildViewmodel(g) { // the equipped gun + gloved hands + muzzle flash
   const w = makeWeapon(g.id, g.att);
-  w.userData.glove.forEach((p, i) => { const h = makeHand(i === 1, p, g.id); w.add(h); if (i) { w.userData.lhand = h; h.visible = g.id !== 'pistol'; } }); // support hand: its own object, it does the reloads (the pistol's only shows up to reload)
+  w.userData.glove.forEach((p, i) => { const h = makeHand(i === 1, p, g.id); h.userData.hand = true; w.add(h); if (i) { w.userData.lhand = h; h.visible = g.id !== 'pistol'; } if (arms.root) h.traverse(o => { if (o.isMesh) o.visible = false; }); }); // real arms (render/arms.js): the code-built hands only mark where the hands go // support hand: its own object, it does the reloads (the pistol's only shows up to reload)
   if (g.id === 'sg') { const s = new THREE.Mesh(new THREE.CylinderGeometry(.0105, .0105, .066, 14), new THREE.MeshStandardMaterial({ color: 0x9a2020, roughness: .6 })); // a shell in the fingers while loading
     s.rotation.x = Math.PI / 2; s.position.set(.0, .032, -.01); s.visible = false; w.userData.lhand.add(s); w.userData.handShell = s; }
-  flash.position.copy(w.userData.muzzle); flash.position.z -= .01; w.add(flash);
+  flash.position.copy(w.userData.muzzle); flash.position.z -= .01; w.add(flash); flash.userData.keep = true;
+  if (wearReal(w, g.id)) return w; // a real model (render/gun-models.js): nothing left to merge
   // one draw per material for every part that doesn't move on its own (~70 draws → ~15); the magazine / pump, bolt / slide stay separate
   const keep = new Set([w.userData.mag, w.userData.ch, flash, w.userData.lhand].filter(Boolean)), byMat = new Map(), parts = [];
   w.updateMatrixWorld(true); const inv = w.matrixWorld.clone().invert();

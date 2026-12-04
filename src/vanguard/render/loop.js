@@ -15,6 +15,8 @@ import { heroCam, heroRifle, heroScene } from './hero.js';
 import { camera, composer, flashLight, hipVfov, renderer, scene } from './scene.js';
 import { botRifle, poseSoldier } from './soldiers.js';
 import { grenadeAnim, meleeAnim, reloadAnim, switchAnim } from './reload-anim.js';
+import { syncReal } from './gun-models.js';
+import { hideArms, poseArms } from './arms.js';
 import { fromAngles, los, worldHit } from '../world/collision.js';
 import { flash, vm, vmCam, vmFlashLight, vmScene } from './viewmodel.js';
 import { updateHUD } from '../ui/hud.js';
@@ -104,7 +106,8 @@ renderer.setAnimationLoop(() => {
   for (const a of [ra, sa, ma, ga]) { rifle.position.x += a[0]; rifle.position.y += a[1]; rifle.position.z += a[2]; rx += a[3]; ry += a[4]; rz += a[5]; }
   if (G.id === 'sr' && W.reloadT <= 0) { const k = Math.sin(clamp(W.fireCd / (60 / G.rpm), 0, 1) * Math.PI); rifle.userData.ch.position.z = rifle.userData.chZ + k * .055; rifle.userData.ch.rotation.z = k * 1.1; } // work the bolt
   if (G.id === 'sg' && W.reloadT <= 0) { const c = clamp(W.fireCd / (60 / G.rpm), 0, 1); rifle.userData.mag.position.z = rifle.userData.pumpZ + Math.sin(c * Math.PI) * .07; } // pump action
-  rifle.rotation.set(rx, ry + R.y, rz + R.r);
+  rifle.rotation.set(rx, ry + R.y, rz + R.r); syncReal(rifle); // real model: magazine / bolt follow the animation
+  vm.updateMatrixWorld(true); poseArms(rifle, { pistol: G.id === 'pistol' && !(W.reloadT > 0), free: W.meleeT > 0 || W.grenT > 0 }); // real arms on the gun
   view.flashT -= dt; if (view.flashT <= 0) flash.visible = false; else if (view.flashT < .018) flash.scale.setScalar(.55); // second frame: the flash already dying
   flashLight.intensity = Math.max(0, flashLight.intensity - dt * 150);
   if (vmFlashLight.intensity > 0) { flash.getWorldPosition(vmFlashLight.position); vmFlashLight.intensity = Math.max(0, vmFlashLight.intensity - dt * 45); }
@@ -148,7 +151,7 @@ renderer.setAnimationLoop(() => {
         show = match.time < (u.seenUntil ?? -1);
       }
       if (u.shown !== show) { u.shown = show; m.traverse(o => o.layers.set(show ? 0 : 1)); }
-      u.gun.layers.set(show ? 0 : 1); u.muzzle.traverse(o => o.layers.set(show ? 0 : 1)); // the gun is swapped each match: set every frame
+      u.gun.traverse(o => o.layers.set(show ? 0 : 1)); u.muzzle.traverse(o => o.layers.set(show ? 0 : 1)); // the gun is swapped each match: set every frame
     }
     if (!c.alive) continue;
     c.flashT -= dt; const e = c.flashT > 0 ? 0x2a0707 : c.protectT > 0 ? 0x1a3a66 : 0; for (const mt of u.mats) mt.emissive.setHex(e); // hit: a faint warm tint, the blood and flinch do the talking

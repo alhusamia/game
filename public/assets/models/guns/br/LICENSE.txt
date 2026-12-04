@@ -1,0 +1,11 @@
+Model Information:
+* title:	FN Scar 17
+* source:	https://sketchfab.com/3d-models/fn-scar-17-2de2a57a36c74b448bea0c5c2302d2e9
+* author:	TristanGybels (https://sketchfab.com/TristanGybels)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "FN Scar 17" (https://sketchfab.com/3d-models/fn-scar-17-2de2a57a36c74b448bea0c5c2302d2e9) by TristanGybels (https://sketchfab.com/TristanGybels) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

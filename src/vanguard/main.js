@@ -3,6 +3,8 @@ import { view } from './core/state.js';
 import { $ } from './core/util.js';
 import { chars } from './game/characters.js';
 import { assetsReady } from './render/scene.js';
+import { gunsReady } from './render/gun-models.js';
+import { armsReady } from './render/arms.js';
 import { makeSoldier } from './render/soldiers.js';
 import { toDeploy } from './ui/screens.js';
 import './config/weapons.js';
@@ -41,7 +43,7 @@ import './dev/debug.js';
 
 toDeploy();
 $('deployBtn').disabled = true; $('deployBtn').textContent = 'LOADING…';
-assetsReady.then(() => {
+Promise.all([assetsReady, gunsReady, armsReady]).then(() => { // (real gun models: render/gun-models.js)
   for (const c of chars) if (!c.isPlayer) { c.mesh = makeSoldier(c.team); c.mesh.visible = false; }
   view.playerBody = makeSoldier(0); view.playerBody.visible = false; view.playerBody.userData.gun.visible = false;
   $('deployBtn').disabled = false; $('deployBtn').textContent = 'DEPLOY';

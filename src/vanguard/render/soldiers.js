@@ -10,6 +10,7 @@ import { scene, soldierGLTF, std } from './scene.js';
 import { CAMO, makeFlash, popFlash } from './viewmodel.js';
 import { splat } from './fx.js';
 import { makeWeapon } from './weapon-models.js';
+import { hasReal, wearReal } from './gun-models.js';
 
 // third-person rifle: the viewmodel rifle merged into one mesh with just 3 plain materials (tan furniture, dark parts, bare metal):
 // at bot distance the finishes are invisible, and 3 draws per gun instead of ~12 matters with 12 soldiers × several render passes
@@ -17,6 +18,8 @@ const BOTMAT = { tan: std(0x8a7556, { roughness: .75 }), dark: std(0x1f2022, { m
 const simpleMat = mt => { if (mt.transparent) return null; mt.color.getHSL(_hsl); return _hsl.s > .2 && _hsl.h > .04 && _hsl.h < .16 ? BOTMAT.tan : _hsl.l > .2 ? BOTMAT.metal : BOTMAT.dark; };
 const botGunCache = {};
 export function botRifle(wid = 'ar') {
+  if (hasReal(wid)) { const w = makeWeapon(wid), g = new THREE.Group(); if (wearReal(w, wid)) { for (const o of [...w.children]) if (!o.userData.att && !o.userData.real) o.removeFromParent(); // the real model, no hands / stand-ins
+      w.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.add(w); g.userData.len = w.userData.len; return g; } }
   if (!botGunCache[wid]) {
     const r = makeWeapon(wid), byMat = new Map(); r.updateMatrixWorld(true);
     r.traverse(o => { if (!o.isMesh || o.userData.fine) return; /* roll-mark decals: invisible at bot range */ const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld); geo.deleteAttribute('uv'); /* rounded boxes are non-indexed */ const sm = simpleMat(o.material); if (!sm) return; if (!byMat.has(sm)) byMat.set(sm, []); byMat.get(sm).push(geo); });
