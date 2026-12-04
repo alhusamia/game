@@ -10,12 +10,12 @@ import { foe } from '../config/modes.js';
 import { KS } from '../game/killstreaks.js';
 import { G, POSE, W, rifle } from '../game/loadout.js';
 import { H, step } from '../game/sim.js';
-import { decals, parts, puff, shells, updateFx } from './fx.js';
+import { GFX, decals, parts, puff, shell, shells, updateFx } from './fx.js';
 import { heroCam, heroRifle, heroScene } from './hero.js';
 import { camera, composer, flashLight, hipVfov, renderer, scene } from './scene.js';
 import { botRifle, poseSoldier } from './soldiers.js';
 import { fromAngles, los, worldHit } from '../world/collision.js';
-import { flash, vm, vmCam, vmScene } from './viewmodel.js';
+import { flash, vm, vmCam, vmFlashLight, vmScene } from './viewmodel.js';
 import { updateHUD } from '../ui/hud.js';
 import { dust } from '../world/dressing.js';
 
@@ -91,20 +91,24 @@ renderer.setAnimationLoop(() => {
   const pose = [0, 1, 2].map(i => lerp(lerp(POSE.hip[i], POSE.ads[i], ads), POSE.sprint[i], s));
   W.kick = Math.max(0, W.kick - dt / .09);
   const sw = W.switchT > 0 ? Math.sin((1 - W.switchT / W.switchDur) * Math.PI) : 0; // lower then raise while swapping
-  rifle.position.set(pose[0] + view.swayX + Math.sin(bobT) * amp - view.slideK * .02, pose[1] + view.swayY - Math.abs(Math.cos(bobT)) * amp - sw * .3 + clamp(-P.vy * .004, -.03, .03) * (1 - ads) - view.land * .05 - view.slideK * .03, pose[2] + W.kick * .04 * (1 - ads * .5));
+  const R = view.rec, n = Math.ceil(dt / .01); // recoil spring (slightly under-damped: a snap back with a hint of settle), sub-stepped to stay stable
+  for (let i = 0; i < n; i++) for (const [x, v] of [['z', 'vz'], ['x', 'vx'], ['y', 'vy'], ['r', 'vr']]) { R[v] += (-420 * R[x] - 30 * R[v]) * dt / n; R[x] += R[v] * dt / n; }
+  if (W.ejectAt && match.time >= W.ejectAt) { W.ejectAt = 0; shell(GFX[G.id]); } // bolt / pump worked: out comes the case
+  rifle.position.set(pose[0] + view.swayX + Math.sin(bobT) * amp - view.slideK * .02, pose[1] + view.swayY - Math.abs(Math.cos(bobT)) * amp - sw * .3 + clamp(-P.vy * .004, -.03, .03) * (1 - ads) - view.land * .05 - view.slideK * .03 + R.x * .06, pose[2] + R.z);
   const hr = rifle.userData.hipRot || [0, 0, 0], hk = (1 - ads) * (1 - s), lat = (P.vel.x * Math.cos(P.yaw) - P.vel.z * Math.sin(P.yaw)) / MOVE.sprint, inert = 1 - ads * .8;
   rifle.position.x -= lat * .016 * inert; // the gun lags against a strafe (diagonal runs read as a body moving, not a camera sliding)
-  let rx = W.kick * 1.5 * DEG + hr[0] * hk + view.swayY * 1.2 * inert, rz = s * .44 + hr[2] * hk - lat * .06 * inert + view.swayX * .8 * inert + view.slideK * .35 + Math.cos(bobT * 2) * .035 * s, ry = s * .6 + hr[1] * hk + view.swayX * 1.5 * inert + Math.sin(bobT) * .07 * s; // sprint: the gun swings with the stride // canted at the hip, lags behind turns, leans into strafes
+  let rx = R.x + hr[0] * hk + view.swayY * 1.2 * inert, rz = s * .44 + hr[2] * hk - lat * .06 * inert + view.swayX * .8 * inert + view.slideK * .35 + Math.cos(bobT * 2) * .035 * s, ry = s * .6 + hr[1] * hk + view.swayX * 1.5 * inert + Math.sin(bobT) * .07 * s; // sprint: the gun swings with the stride // canted at the hip, lags behind turns, leans into strafes
   if (W.reloadT > 0) { const pr = 1 - W.reloadT / W.reloadDur, d = Math.sin(Math.min(pr, 1) * Math.PI); rx -= d * .35; rz += d * .5; rifle.position.y -= d * .06;
     rifle.userData.mag.position.y = rifle.userData.magY - (G.id !== 'sg' && pr > .15 && pr < G.magInAt ? Math.sin((pr - .15) / (G.magInAt - .15) * Math.PI) * .25 : 0);
     rifle.userData.ch.position.z = rifle.userData.chZ + (W.reloadEmpty && pr > .85 && pr < .95 ? .06 : 0); }
   else { rifle.userData.mag.position.y = rifle.userData.magY; rifle.userData.ch.position.z = rifle.userData.chZ + (G.id === 'pistol' ? W.kick * .02 : 0); }
   if (G.id === 'sr' && W.reloadT <= 0) { const k = Math.sin(clamp(W.fireCd / (60 / G.rpm), 0, 1) * Math.PI); rifle.userData.ch.position.z = rifle.userData.chZ + k * .055; rifle.userData.ch.rotation.z = k * 1.1; } // work the bolt
   if (G.id === 'sg') { const c = clamp(W.fireCd / (60 / G.rpm), 0, 1); rifle.userData.mag.position.z = rifle.userData.pumpZ + Math.sin(c * Math.PI) * .07; } // pump action
-  rifle.rotation.set(rx - sw * .6, ry, rz + sw * .5); // swapping: the gun drops and rolls out, the next one rolls in
-  view.flashT -= dt; if (view.flashT <= 0) flash.visible = false;
+  rifle.rotation.set(rx - sw * .6, ry + R.y, rz + sw * .5 + R.r); // swapping: the gun drops and rolls out, the next one rolls in
+  view.flashT -= dt; if (view.flashT <= 0) flash.visible = false; else if (view.flashT < .018) flash.scale.setScalar(.55); // second frame: the flash already dying
   flashLight.intensity = Math.max(0, flashLight.intensity - dt * 150);
-  for (const sh of shells) if (sh.visible) { sh.userData.life -= dt; sh.userData.v.y -= 6 * dt; sh.position.addScaledVector(sh.userData.v, dt); sh.rotation.x += dt * 20; sh.rotation.z += dt * 13; if (sh.userData.life <= 0) sh.visible = false; }
+  if (vmFlashLight.intensity > 0) { flash.getWorldPosition(vmFlashLight.position); vmFlashLight.intensity = Math.max(0, vmFlashLight.intensity - dt * 45); }
+  for (const sh of shells) if (sh.visible) { const u = sh.userData; u.life -= dt; u.v.y -= 9.8 * dt; sh.position.addScaledVector(u.v, dt); sh.rotation.x += u.w.x * dt; sh.rotation.y += u.w.y * dt; sh.rotation.z += u.w.z * dt; if (u.life <= 0) sh.visible = false; }
 
   // world fx
   updateFx(dt);
@@ -144,10 +148,10 @@ renderer.setAnimationLoop(() => {
         show = match.time < (u.seenUntil ?? -1);
       }
       if (u.shown !== show) { u.shown = show; m.traverse(o => o.layers.set(show ? 0 : 1)); }
-      u.gun.layers.set(show ? 0 : 1); u.muzzle.layers.set(show ? 0 : 1); // the gun is swapped each match: set every frame
+      u.gun.layers.set(show ? 0 : 1); u.muzzle.traverse(o => o.layers.set(show ? 0 : 1)); // the gun is swapped each match: set every frame
     }
     if (!c.alive) continue;
-    c.flashT -= dt; const e = c.flashT > 0 ? 0x661111 : c.protectT > 0 ? 0x1a3a66 : 0; for (const mt of u.mats) mt.emissive.setHex(e);
+    c.flashT -= dt; const e = c.flashT > 0 ? 0x2a0707 : c.protectT > 0 ? 0x1a3a66 : 0; for (const mt of u.mats) mt.emissive.setHex(e); // hit: a faint warm tint, the blood and flinch do the talking
   }
   const dp = dust.geometry.attributes.position; for (let i = 0; i < dp.count; i++) dp.setY(i, (dp.getY(i) + dt * .08) % 7.2); dp.needsUpdate = true;
 

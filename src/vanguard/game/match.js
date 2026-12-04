@@ -50,7 +50,8 @@ export function kill(v, k, head, src) {
   if (v.mesh) { // pick the fall from where the killing shot came from (relative to the victim's facing)
     const u = v.mesh.userData, rel = angDiff(Math.atan2(-(k.pos.x - v.pos.x), -(k.pos.z - v.pos.z)), v.yaw);
     u.death = Math.abs(rel) < Math.PI / 4 ? 'back' : Math.abs(rel) > Math.PI * .75 ? 'fwd' : rel > 0 ? 'right' : 'left';
-    u.snap = u.bones.map(b => b.quaternion.clone()); u.deadT = .001; u.muzzle.visible = false;
+    u.snap = u.bones.map(b => b.quaternion.clone()); u.deadT = .001; u.muzzle.visible = false; u.pooled = false;
+    u.hitDir.set(v.pos.x - k.pos.x, 0, v.pos.z - k.pos.z).normalize(); u.hitK = 1; u.hitPart = head ? 'head' : 'body'; // a gun kill refines this (hitReact)
   }
   k.kills++; if (head) k.headshots++;
   if (!src) { // killstreak kills don't build streaks

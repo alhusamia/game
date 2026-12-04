@@ -11,7 +11,8 @@ import { KS } from './killstreaks.js';
 import { G, has } from './loadout.js';
 import { damage } from './match.js';
 import { FLAGS, objectiveGoal } from './modes.js';
-import { burst, puff, tracer } from '../render/fx.js';
+import { GFX, blood, burst, puff, tracer } from '../render/fx.js';
+import { hitReact } from '../render/soldiers.js';
 import { coneDir, fromAngles, los, moveChar, resolveShot } from '../world/collision.js';
 import { climbTops, findPath, freeAt, walkable } from '../world/nav.js';
 
@@ -90,17 +91,18 @@ function botFire(b) {
   const o = eye(b), aim = fromAngles(b.yaw, b.pitch), hitsOn = new Map(); let hit, dir = aim;
   for (let i = 0; i < G2.pellets; i++) {
     dir = coneDir(aim, (G2.ads.base + 1.6 + G2.pelletSpread) * DEG / 2); const hh = resolveShot(o, dir, b); hit ||= hh;
-    if (hh.target) { const e = hitsOn.get(hh.target) || { dmg: 0, head: false }; e.dmg += partDmg(G2, hh.part) * falloff(hh.t, G2); e.head ||= hh.part === 'head'; hitsOn.set(hh.target, e); burst(hh.point, null, 'flesh'); }
-    else if (hh.normal) { burst(hh.point, hh.normal, hh.surf); if (i === 0) SND.impact(hh.surf, hh.point); }
+    if (hh.target) { const e = hitsOn.get(hh.target) || { dmg: 0, head: false, dir, part: hh.part }, d1 = partDmg(G2, hh.part) * falloff(hh.t, G2); e.dmg += d1; e.head ||= hh.part === 'head'; hitsOn.set(hh.target, e);
+      if (hh.target !== player && hh.target.protectT <= 0 && foe(hh.target, b)) blood(hh.point, dir, clamp(d1 / 32, .45, 1.8), hh.part === 'head'); } // your own hits: the screen goes red instead
+    else if (hh.normal) { burst(hh.point, hh.normal, hh.surf, dir); if (i === 0) SND.impact(hh.surf, hh.point); }
   }
-  for (const [t, e] of hitsOn) damage(t, Math.round(e.dmg), b, e.head);
+  for (const [t, e] of hitsOn) { const dmg = Math.round(e.dmg); damage(t, dmg, b, e.head); if (foe(t, b)) hitReact(t, e.dir, e.head ? 'head' : e.part, dmg / 35); }
   if (player.alive && foe(b, player) && !hitsOn.has(player)) { // a near miss: the round cracks / whizzes past your head
     const e = eye(player), s = clamp(e.clone().sub(o).dot(aim), 0, hit.t), c = o.clone().addScaledVector(aim, s), m = c.distanceTo(e);
     if (m < 2.5 && s > 5) SND.whiz(c, m);
   }
-  const u = b.mesh?.userData; if (u) { u.kick = 1; u.flashT = .05; }
+  const u = b.mesh?.userData, gf = GFX[G2.id] || GFX.ar; if (u) { u.kick = 1; u.flashT = .05; u.flashK = gf.flash; u.flashQ = false; }
   const m = u && u.gun.visible ? u.gun.position.clone().addScaledVector(aim, u.gun.userData.len - .08) : o.clone().addScaledVector(aim, .9);
-  if (Math.random() < .25) tracer(m, hit.point); // one tracer round in four, like real belts and mags — not a line per bullet
+  if (gf.tracer && Math.random() < 1 / (gf.tracer + 1)) tracer(m, hit.point); // some rounds are tracers, like real belts and mags — not a line per bullet
   puff(m, 0xc9c4bb, { size: .05, grow: 4, life: .8, rise: .3, alpha: .12, v: aim.clone().multiplyScalar(.6) });
   SND.farShot(o, G2.id); b.firedT = match.time; b.protectT = 0;
 }

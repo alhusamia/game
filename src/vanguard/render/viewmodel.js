@@ -51,11 +51,29 @@ export const flashTex = (() => { const c = document.createElement('canvas'); c.w
   const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,250,220,1)'); g.addColorStop(.25, 'rgba(255,190,90,.9)'); g.addColorStop(1, 'rgba(255,120,30,0)');
   x.fillStyle = g; x.translate(32, 32); for (let i = 0; i < 6; i++) { x.rotate(Math.PI / 3); x.fillRect(-3, 0, 6, 32); } x.beginPath(); x.arc(0, 0, 14, 0, 7); x.fill();
   return new THREE.CanvasTexture(c); })();
-export const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: flashTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); flash.visible = false;
+// side flame: a ragged tongue of fire, bright at the muzzle and thinning toward the tip (texture base = muzzle)
+const flameTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d');
+  for (let i = 0; i < 46; i++) { const t = Math.pow(Math.random(), 1.4), y = 124 - t * 112, w = (1 - t) * 20 * rnd(.55, 1.2) + 3, cx = 32 + rnd(-5, 5) * t, g = x.createRadialGradient(cx, y, 0, cx, y, w);
+    g.addColorStop(0, `rgba(255,${235 - t * 100 | 0},${180 - t * 160 | 0},${.55 - t * .35})`); g.addColorStop(1, 'rgba(255,110,20,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 128); }
+  return new THREE.CanvasTexture(c); })();
+const flameGeo = new THREE.PlaneGeometry(.42, 1).translate(0, .5, 0).rotateX(-Math.PI / 2); // lies along -z: the barrel's axis
+export function makeFlash(len) { // muzzle flash: a front star + two crossed side flames; len = flame length (m)
+  const g = new THREE.Group(), front = new THREE.Sprite(new THREE.SpriteMaterial({ map: flashTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+  const fm = new THREE.MeshBasicMaterial({ map: flameTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, side: THREE.DoubleSide }), side = new THREE.Group();
+  for (let i = 0; i < 2; i++) { const p = new THREE.Mesh(flameGeo, fm); p.rotation.z = i * Math.PI / 2; p.frustumCulled = false; side.add(p); }
+  g.add(front, side); g.userData = { front, side, len }; g.visible = false; return g;
+}
+export function popFlash(f, k = 1, quiet = false) { // each shot's flash is a little different; suppressed: a dim glow, no flame
+  const { front, side, len } = f.userData; f.visible = true; f.scale.setScalar(1);
+  front.material.rotation = rnd(0, 6.3); front.scale.setScalar(len * .8 * k * rnd(.8, 1.15) * (quiet ? .3 : 1)); front.material.opacity = quiet ? .45 : 1;
+  side.visible = !quiet; side.rotation.z = rnd(0, 6.3); const w = len * k * rnd(.7, 1.05); side.scale.set(w, w, len * k * rnd(.75, 1.3));
+}
+export const flash = makeFlash(.22);
+export const vmFlashLight = new THREE.PointLight(0xffb060, 0, 1.4, 2); vmScene.add(vmFlashLight); // the shot lights up the gun and gloves for a frame (always in the scene: adding a light recompiles shaders)
 export function buildViewmodel(g) { // the equipped gun + gloved hands + muzzle flash
   const w = makeWeapon(g.id, g.att);
   w.userData.glove.forEach((p, i) => { if (!(i && g.id === 'pistol')) w.add(makeHand(i === 1, p, g.id)); }); // pistol: one-handed grip
-  flash.position.copy(w.userData.muzzle); flash.position.z -= .03; w.add(flash);
+  flash.position.copy(w.userData.muzzle); flash.position.z -= .01; w.add(flash);
   // one draw per material for every part that doesn't move on its own (~70 draws → ~15); the magazine / pump, bolt / slide stay separate
   const keep = new Set([w.userData.mag, w.userData.ch, flash].filter(Boolean)), byMat = new Map(), parts = [];
   w.updateMatrixWorld(true); const inv = w.matrixWorld.clone().invert();

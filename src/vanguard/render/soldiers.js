@@ -7,7 +7,8 @@ import { match } from '../core/state.js';
 import { V3, clamp, rnd } from '../core/util.js';
 import { ANISO, STIPPLE } from './materials.js';
 import { scene, soldierGLTF, std } from './scene.js';
-import { CAMO, flash } from './viewmodel.js';
+import { CAMO, makeFlash, popFlash } from './viewmodel.js';
+import { splat } from './fx.js';
 import { makeWeapon } from './weapon-models.js';
 
 // third-person rifle: the viewmodel rifle merged into one mesh with just 3 plain materials (tan furniture, dark parts, bare metal):
@@ -54,13 +55,17 @@ export function poseSoldier(c, dt) {
   if (!c.alive) { // ---- death: knees buckle, body slumps, arms go loose, then topple in the direction of the hit ----
     u.deadT += dt; const t = u.deadT;
     u.bones.forEach((b, i) => b.quaternion.copy(u.snap[i]));
-    const k1 = smooth(0, .28, t), k2 = smooth(.18, .75, t);
+    const K = u.hitK || 1, d = u.hitDir; // headshot: the body drops at once; heavy rounds knock it down faster and shove it back along the shot
+    const pace = u.hitPart === 'head' ? 1.7 : 1 + Math.max(0, K - 1) * .45, tt = t * pace, k1 = smooth(0, .28, tt), k2 = smooth(.18, .75, tt);
     for (const s of ['Left', 'Right']) { rotateBoneWorld(B[s + 'UpLeg'], right, .8 * k1); rotateBoneWorld(B[s + 'Leg'], right, -1.3 * k1); }
-    rotateBoneWorld(B.Spine, right, -.35 * k1); rotateBoneWorld(B.Spine2, right, -.25 * k1); rotateBoneWorld(B.Head, right, -.4 * k1);
+    rotateBoneWorld(B.Spine, right, -.35 * k1); rotateBoneWorld(B.Spine2, right, -.25 * k1); rotateBoneWorld(B.Head, right, (u.hitPart === 'head' ? -.75 : -.4) * k1);
     rotateBoneWorld(B.RightArm, fwd, -.9 * k2); rotateBoneWorld(B.LeftArm, fwd, .9 * k2);
-    const fall = 1.48 * k2;
+    const land = tt > .75 ? Math.exp(-(tt - .75) * 8) * Math.sin((tt - .75) * 28) * .07 : 0, fall = 1.48 * k2 - land; // a small bounce as the body hits the ground
+    const push = Math.max(.08, K - .8) * .4 * (1 - Math.pow(1 - Math.min(1, t / .5), 3));
     m.rotation.set(u.death === 'back' ? fall : u.death === 'fwd' ? -fall : 0, c.yaw, u.death === 'left' ? fall : u.death === 'right' ? -fall : 0);
-    m.position.set(c.pos.x, c.pos.y - .3 * k1 * (1 - k2) + .12 * k2, c.pos.z);
+    m.position.set(c.pos.x + d.x * push, c.pos.y - .3 * k1 * (1 - k2) + .12 * k2, c.pos.z + d.z * push);
+    if (t > .7 && !u.pooled) { u.pooled = true; const f = u.death === 'back' ? fwd.clone().negate() : u.death === 'fwd' ? fwd : u.death === 'left' ? right.clone().negate() : right; // blood pooling under the chest
+      splat(new V3(m.position.x + f.x * .75, .01, m.position.z + f.z * .75), up, rnd(.9, 1.3), { grow: true, keep: 2.2 }); }
     u.gun.visible = t < .5; u.muzzle.visible = false; u.flashT = 0; // the rifle drops out of their hands; no flash left hanging in the air
     if (t > 2.8) { m.visible = false; u.gun.visible = false; }
     return;
@@ -68,8 +73,8 @@ export function poseSoldier(c, dt) {
   // ---- alive: legs keep the walk/run animation; arms hold the rifle (low ready → aimed), torso follows aim pitch ----
   const aiming = (c.target && c.target.alive && match.state === 'live') || c.aimHold; // aimHold: the player in third person
   u.aimP += ((aiming ? c.pitch : -.55) - u.aimP) * Math.min(1, dt * 10);
-  u.kick = Math.max(0, u.kick - dt * 12); u.hitT = Math.max(0, u.hitT - dt);
-  const p = u.aimP + u.kick * .1, flinch = u.hitT / .18 * .3;
+  u.kick = Math.max(0, u.kick - dt * 12); u.hitT = Math.max(0, u.hitT - dt); u.reactT = Math.max(0, u.reactT - dt);
+  const p = u.aimP + u.kick * .1, flinch = u.reactT > 0 ? 0 : u.hitT / .18 * .3;
   m.updateMatrixWorld(true);
   const sk = c.slideK || 0, air = c.onGround === false ? 1 : 0;
   if (sk > .01) { // slide: lead leg out straight, trail leg tucked, torso leaning back
@@ -77,6 +82,14 @@ export function poseSoldier(c, dt) {
     rotateBoneWorld(B.Spine, right, .45 * sk); rotateBoneWorld(B.Head, right, -.35 * sk);
   } else if (air) { for (const sd of ['Left', 'Right']) { rotateBoneWorld(B[sd + 'UpLeg'], right, .45); rotateBoneWorld(B[sd + 'Leg'], right, -.7); } } // tuck in the air
   if (u.legYaw && sk < .5) { rotateBoneWorld(B.Hips, up, -u.legYaw); rotateBoneWorld(B.Spine, up, u.legYaw * .7); rotateBoneWorld(B.Spine1, up, u.legYaw * .3); } // legs follow the movement, chest stays on the aim
+  if (u.reactT > 0) { // hit: a fast jolt away from the shot (head snaps back, a leg hit buckles the knee, a side hit twists the chest), then recovery
+    const s = 1 - u.reactT / .42, env = s < .14 ? s / .14 : Math.pow(1 - (s - .14) / .86, 2), k = u.hitK * env, d = u.hitDir;
+    const hx = new V3().crossVectors(up, d).normalize(); // bending about this tips the body along the shot (rotateBoneWorld reuses _ax)
+    if (u.hitPart === 'head') { rotateBoneWorld(B.Neck, hx, .35 * k); rotateBoneWorld(B.Head, hx, .65 * k); }
+    if (u.hitPart === 'limb') { const sd = u.hitLeg; rotateBoneWorld(B[sd + 'UpLeg'], right, .3 * k); rotateBoneWorld(B[sd + 'Leg'], right, -.6 * k); m.position.y -= .07 * k; }
+    rotateBoneWorld(B.Spine1, hx, .3 * k); rotateBoneWorld(B.Spine2, hx, .18 * k); rotateBoneWorld(B.Spine, up, d.dot(right) * .45 * k);
+    m.position.addScaledVector(d, .1 * k); m.position.y -= .03 * k; m.updateMatrixWorld(true);
+  }
   rotateBoneWorld(B.Spine1, right, p * .35 + flinch); rotateBoneWorld(B.Spine2, right, p * .35);
   const aim = new V3(-Math.sin(c.yaw) * Math.cos(u.aimP), Math.sin(u.aimP), -Math.cos(c.yaw) * Math.cos(u.aimP));
   const mix = (a, b, cc) => new V3().addScaledVector(aim, a).addScaledVector(up, b).addScaledVector(right, cc).normalize();
@@ -87,9 +100,15 @@ export function poseSoldier(c, dt) {
   u.gun.visible = true; u.gun.quaternion.setFromUnitVectors(new V3(0, 0, -1), aim);
   u.gun.position.copy(_va).addScaledVector(aim, .02 - u.kick * .05).addScaledVector(up, .06);
   u.flashT -= dt; u.muzzle.visible = u.flashT > 0;
-  if (u.muzzle.visible) { u.muzzle.position.copy(u.gun.position).addScaledVector(aim, u.gun.userData.len - .08); u.muzzle.material.rotation = rnd(0, 6); }
+  if (u.muzzle.visible) { u.muzzle.position.copy(u.gun.position).addScaledVector(aim, u.gun.userData.len - .08); u.muzzle.quaternion.copy(u.gun.quaternion); popFlash(u.muzzle, u.flashK, u.flashQ); }
   // support hand on the handguard, elbow down and out
   reach(B.LeftArm, B.LeftForeArm, B.LeftHand, new V3().copy(u.gun.position).addScaledVector(aim, u.gun.userData.len * .42).addScaledVector(up, -.035), new V3().addScaledVector(up, -1).addScaledVector(right, -.7));
+}
+export function hitReact(t, dir, part, k) { // where and how hard a soldier was hit drives the flinch, and the fall if it killed them
+  const u = t.mesh?.userData; if (!u) return;
+  u.hitDir.set(dir.x, 0, dir.z).normalize(); u.hitPart = part; u.hitK = clamp(k, .5, 2.2); u.hitLeg = Math.random() < .5 ? 'Left' : 'Right'; u.reactT = .42;
+  if (!t.alive && u.deadT < .05) { const rel = Math.atan2(u.hitDir.x, u.hitDir.z) - t.yaw, a = Math.atan2(Math.sin(rel), Math.cos(rel)); // fall away from the shot
+    u.death = Math.abs(a) < Math.PI / 4 ? 'back' : Math.abs(a) > Math.PI * .75 ? 'fwd' : a > 0 ? 'right' : 'left'; }
 }
 const paintCache = {}, sm = (a, b, x) => clamp((x - a) / (b - a), 0, 1);
 const ARMOR = [[74, 80, 64], [138, 118, 88]]; // ranger green / coyote: solid hard-armour colours per team
@@ -156,8 +175,9 @@ export function makeSoldier(team) {
   const bones = []; g.traverse(o => { if (o.isBone) bones.push(o); });
   const mixer = new THREE.AnimationMixer(g), act = {};
   for (const n of ['Idle', 'Walk', 'Run']) { act[n] = mixer.clipAction(soldierGLTF.animations.find(a => a.name === n)); act[n].play(); act[n].setEffectiveWeight(n === 'Idle' ? 1 : 0); }
-  const gun = botRifle(), muzzle = new THREE.Sprite(flash.material); muzzle.visible = false; muzzle.scale.setScalar(.35); scene.add(gun, muzzle);
+  const gun = botRifle(), muzzle = makeFlash(.55); scene.add(gun, muzzle);
   g.rotation.order = 'YXZ';
-  g.userData = { mixer, act, mats, B, bones, gun, muzzle, flashT: 0, kick: 0, hitT: 0, aimP: -.5, deadT: 0, death: 'back', snap: null };
+  g.userData = { mixer, act, mats, B, bones, gun, muzzle, flashT: 0, flashK: 1, flashQ: false, kick: 0, hitT: 0, aimP: -.5, deadT: 0, death: 'back', snap: null,
+    reactT: 0, hitDir: new V3(0, 0, 1), hitK: 1, hitPart: 'body', hitLeg: 'Left', pooled: false };
   scene.add(g); return g;
 }
