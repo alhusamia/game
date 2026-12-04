@@ -152,4 +152,13 @@ SND.whiz = (pos, miss) => { // pos: where the round passed closest, miss: how cl
   if (miss < 1.2 && flyBufs.crack) sample(flyBufs.crack, { vol: .16 * v, from: (Math.random() * 3 | 0) * .15, dur: .14, pan, hp: 900, rate: rnd(.9, 1.1) });
   sample(flyBufs.whiz, { vol: .3 * v, from: (Math.random() * 6 | 0) * .7, dur: .67, pan, rate: rnd(.88, 1.15), lp: 4000 + v * 8000 });
 };
+// weapon switch (Freesound, CC0): huddwink 239959 pistol in / out of a leather holster; serutonin-deprivd 719241 a rifle moved and rattled on its sling
+const HANDLE = { pistol: ['switch-pistol.wav', .4, [0], [1]], long: ['switch-rifle.wav', .6, [0, 1], [2, 3]] }, handBufs = SND.handling = {}; // [file, slot, put-away takes, bring-up takes]
+for (const [k, [f]] of Object.entries(HANDLE)) load(f).then(b => { handBufs[k] = b; });
+SND.handle = (id, phase) => { // 'out': putting the gun away, 'in': bringing the next one up
+  const k = id === 'pistol' ? 'pistol' : 'long', [, slot, outs, ins] = HANDLE[k], b = handBufs[k];
+  if (!b) return tone(900, .03, { type: 'square', vol: .05 });
+  const take = (phase === 'out' ? outs : ins)[Math.random() * (phase === 'out' ? outs : ins).length | 0];
+  sample(b, { vol: k === 'pistol' ? .3 : .45, from: take * slot, dur: slot * .96, rate: jit(1, .05) });
+};
 Object.assign(SND, { gun, farShot, reload, recordings, quietRecordings: quietBufs, casings: casing }); // recordings: exposed so dev tools can audition a file

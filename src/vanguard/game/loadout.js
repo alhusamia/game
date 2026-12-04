@@ -1,6 +1,6 @@
 // Saved classes, equipped weapon state, perks in effect, weapon switching.
 import * as THREE from 'three';
-import { tone } from '../audio/sound.js';
+import { SND } from '../audio/sound.js';
 import { DEF_CLASSES, KSR, PERKS, STREAKS } from '../config/loadouts.js';
 import { WEAPONS, stats } from '../config/weapons.js';
 import { S, prof } from '../core/settings.js';
@@ -37,4 +37,4 @@ export function resetWeapon() {
   const card = $('spawnCard'); card.innerHTML = `<div class="label">${c.name}</div><div style="font-weight:600">${p.full}</div><div class="sm">${s2.full}</div><div class="sm" style="color:var(--amber)">${Object.entries(c.perks).map(([sl, id]) => PERKS[sl].find(x => x.id === id).name).join(' · ')}</div>`;
   card.classList.remove('show'); void card.offsetWidth; card.classList.add('show');
 }
-export function startSwitch(to) { if (to === cur || W.switchT > 0) return; W.switchDur = KSR.switchTime * (has('fast') ? .8 : 1); W.switchT = W.switchDur; W.switchTo = to; W.swapped = false; W.reloadT = 0; tone(900, .03, { type: 'square', vol: .05 }); }
+export function startSwitch(to) { if (to === cur || W.switchT > 0) return; W.switchDur = KSR.switchTime * (has('fast') ? .8 : 1); W.switchT = W.switchDur; W.switchTo = to; W.swapped = false; W.reloadT = 0; SND.handle(G.id, 'out'); }

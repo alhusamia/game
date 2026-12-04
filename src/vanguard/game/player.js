@@ -52,7 +52,7 @@ export function playerStep(h) {
   if (live && (tap('KeyQ') || tap('Wheel'))) startSwitch(1 - cur);
   if (live && tap('Digit1')) startSwitch(0); if (live && tap('Digit2')) startSwitch(1);
   if (live && W.firing && W.mag === 0 && W.reserve === 0 && cur === 0 && SLOT[1].mag + SLOT[1].reserve > 0) startSwitch(1); // primary completely empty → pistol
-  if (W.switchT > 0) { W.switchT -= h; if (!W.swapped && W.switchT <= W.switchDur / 2) { W.swapped = true; equip(W.switchTo); } if (W.switchT < 0) W.switchT = 0; }
+  if (W.switchT > 0) { W.switchT -= h; if (!W.swapped && W.switchT <= W.switchDur / 2) { W.swapped = true; equip(W.switchTo); SND.handle(G.id, 'in'); } if (W.switchT < 0) W.switchT = 0; }
   const busy = W.switchT > 0;
   W.ads = clamp(W.ads + (W.adsHeld && W.reloadT <= 0 && !busy && !sprinting && live ? 1 : -1) * h / G.adsTime, 0, 1);
   W.fireCd = Math.max(W.fireCd - h, -h);
