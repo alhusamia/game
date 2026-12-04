@@ -168,4 +168,19 @@ SND.knife = phase => { // 'swing' when the knife comes out, 'hit' when it lands 
   if (phase === 'swing') { const b = knifeBufs.swing; if (b) sample(b, { vol: .5, from: (Math.random() * 2 | 0) * .45, dur: .43, rate: jit(1, .08), delay: .08 }); else noise(.18, { freq: 1800, to: 600, type: 'bandpass', vol: .06, delay: .08 }); }
   else if (knifeBufs.stab) sample(knifeBufs.stab, { vol: .7, dur: .34, rate: jit(1, .05) });
 };
+// grenades (Freesound, CC0): loganzsound 876008 a dummy grenade's pin and spoon, loganzsound 874472 metal bouncing on concrete,
+// The_Sound_Side 262436 real explosions (two blasts) + qubodup 840508 a big outdoor blast. The explosion also replaces the synth boom of air strikes / mortars.
+const nadeBufs = SND.nadeBufs = {}, synthBoom = SND.boom;
+for (const k of ['pin', 'bounce']) load(`grenade-${k}.wav`).then(b => { nadeBufs[k] = b; }); load('explosion.wav').then(b => { nadeBufs.boom = b; });
+const at3d = pos => { const d = pos.distanceTo(camera.position), rel = angDiff(Math.atan2(-(pos.x - camera.position.x), -(pos.z - camera.position.z)), player.yaw); return [d, -Math.sin(rel) * .8]; };
+function boomAt(d, pan = 0, k = 1) { // a real blast: later, quieter and duller with distance, a long rumbling tail
+  if (!nadeBufs.boom) return synthBoom(d);
+  sample(nadeBufs.boom, { vol: clamp(1.25 - d / 70, .12, 1.1) * k * 1.8, from: (Math.random() * 3 | 0) * 3, dur: 2.9, delay: d / 343, pan, lp: Math.max(900, 16000 - d * 220), rate: jit(1, .06) });
+}
+SND.boom = d => boomAt(d);
+SND.grenade = (phase, pos, speed = 3) => {
+  if (phase === 'boom') { const [d, pan] = at3d(pos); return boomAt(d, pan, .95); }
+  if (phase === 'bounce') { const [d, pan] = at3d(pos); if (d > 40 || !nadeBufs.bounce) return; return sample(nadeBufs.bounce, { vol: clamp(speed / 12, .1, .5) * (1 - d / 40), from: (Math.random() * 3 | 0) * .45, dur: .42, pan, delay: d / 343, rate: jit(1.05, .1) }); }
+  if (nadeBufs.pin) sample(nadeBufs.pin, { vol: phase === 'pin' ? .5 : .35, from: (phase === 'pin' ? Math.random() * 2 | 0 : 2) * .35, dur: .33, rate: jit(1, .05) }); // pin out / spoon flies off
+};
 Object.assign(SND, { gun, farShot, reload, recordings, quietRecordings: quietBufs, casings: casing }); // recordings: exposed so dev tools can audition a file

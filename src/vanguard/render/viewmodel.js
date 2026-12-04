@@ -70,18 +70,33 @@ export function popFlash(f, k = 1, quiet = false) { // each shot's flash is a li
 }
 export const flash = makeFlash(.22);
 export const vmFlashLight = new THREE.PointLight(0xffb060, 0, 1.4, 2); vmScene.add(vmFlashLight); // the shot lights up the gun and gloves for a frame (always in the scene: adding a light recompiles shaders)
+// frag grenade (M67-style): olive egg-shaped body, fuse head, spoon down the side, pin ring (first person only)
+const nadeBody = new THREE.MeshStandardMaterial({ color: 0x4a5236, roughness: .62, metalness: .2, bumpMap: STIPPLE, bumpScale: .4 }), nadeMetal = new THREE.MeshStandardMaterial({ color: 0x8d8f8a, metalness: .85, roughness: .35 });
+const nadeGeo = new THREE.LatheGeometry([[0, -.045], [.022, -.043], [.031, -.03], [.033, -.005], [.031, .018], [.024, .032], [.012, .038], [0, .038]].map(([x, y]) => new THREE.Vector2(x, y)), 20);
+export function makeGrenade(withPin = false) {
+  const g = new THREE.Group(), m = (geo, mat, x, y, z, rx = 0, ry = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.set(rx, ry, 0); o.castShadow = true; g.add(o); return o; };
+  m(nadeGeo, nadeBody, 0, 0, 0); m(new THREE.CylinderGeometry(.009, .011, .022, 12), nadeMetal, 0, .047, 0); m(new THREE.BoxGeometry(.012, .078, .004), nadeMetal, 0, .02, .031, -.22);
+  if (withPin) g.userData.ring = m(new THREE.TorusGeometry(.013, .0022, 6, 18), nadeMetal, .024, .052, 0, 0, Math.PI / 2);
+  return g;
+}
+const RB = (w, h, d) => new RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * .45);
+function fist(a) { // gloved fist + wrist + forearm in the sleeve, at the group's origin (shared by the knife and grenade arms)
+  const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); a.add(m); };
+  add(RB(.058, .07, .05), glove, .006, -.004, .002); for (let f = 0; f < 4; f++) add(RB(.022, .018, .052), knuckle, -.024, .022 - f * .016, .002);
+  add(RB(.02, .024, .045), glove, .006, .03, -.012, .5, 0, -.4);
+  a.add(limb([.012, -.012, .02], [.035, -.045, .1], .034, .04, glove), limb([.028, -.035, .075], [.17, -.27, .52], .046, .056, sleeve));
+}
+export const grenadeArm = (() => { const a = new THREE.Group(), n = makeGrenade(true); n.position.set(-.006, .045, -.03); a.add(n); a.userData.nade = n; fist(a); a.visible = false; vm.add(a); return a; })();
 // combat knife in a gloved fist + forearm, for melee. Camera space: the fist at the group's origin, the blade along -z, edge down
 export const knifeArm = (() => {
-  const a = new THREE.Group(), RB = (w, h, d) => new RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * .45), add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); a.add(m); return m; };
+  const a = new THREE.Group(), add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); a.add(m); return m; };
   const steel = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, metalness: .95, roughness: .22 }), dark = new THREE.MeshStandardMaterial({ color: 0x2a2b2d, metalness: .6, roughness: .45 }), grip = new THREE.MeshStandardMaterial({ color: 0x1b1c1b, roughness: .85, bumpMap: STIPPLE, bumpScale: .7 });
   const blade = new THREE.Shape(); blade.moveTo(0, .012); blade.lineTo(.13, .012); blade.quadraticCurveTo(.165, .01, .18, -.001); blade.quadraticCurveTo(.15, -.012, .11, -.014); blade.lineTo(0, -.014); blade.closePath(); // clip point: straight spine, curved belly up to the tip
   const bg = new THREE.ExtrudeGeometry(blade, { depth: .0035, bevelEnabled: true, bevelThickness: .0012, bevelSize: .0018, bevelSegments: 1 }).translate(0, 0, -.00175).rotateY(Math.PI / 2);
   add(bg, steel, 0, 0, -.06); add(new THREE.BoxGeometry(.0012, .006, .12), dark, .0026, .006, -.12); // blade + fuller
   add(new THREE.BoxGeometry(.012, .044, .01), dark, 0, -.002, -.055); // guard
   add(RB(.022, .03, .11), grip, 0, -.001, 0); add(RB(.024, .026, .012), dark, 0, -.001, .058); // grip + pommel
-  add(RB(.058, .07, .05), glove, .006, -.004, .002); for (let f = 0; f < 4; f++) add(RB(.022, .018, .052), knuckle, -.024, .022 - f * .016, .002); // fist wrapped round the grip
-  add(RB(.02, .024, .045), glove, .006, .03, -.012, .5, 0, -.4); // thumb over the top
-  a.add(limb([.012, -.012, .02], [.035, -.045, .1], .034, .04, glove), limb([.028, -.035, .075], [.17, -.27, .52], .046, .056, sleeve)); // wrist (glove cuff), forearm in the sleeve
+  fist(a); // the fist wrapped round the grip, wrist, forearm
   a.visible = false; vm.add(a); return a;
 })();
 export function buildViewmodel(g) { // the equipped gun + gloved hands + muzzle flash

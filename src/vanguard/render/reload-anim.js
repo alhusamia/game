@@ -2,8 +2,8 @@
 // timed to the reload sounds (mag out at 15 %, in at magInAt, charge at 88 % of the reload).
 import * as THREE from 'three';
 import { clamp } from '../core/util.js';
-import { MELEE } from '../config/tuning.js';
-import { knifeArm } from './viewmodel.js';
+import { GRENADE, MELEE } from '../config/tuning.js';
+import { grenadeArm, knifeArm } from './viewmodel.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), ss = x => x * x * (3 - 2 * x);
 const seg = (pr, a, b) => ss(clamp((pr - a) / (b - a), 0, 1));
@@ -109,5 +109,21 @@ export function meleeAnim(W) { // returns the gun's offset; poses the knife arm
   let i = 1; while (i < keys.length - 1 && pr > keys[i][0]) i++;
   const [t0, p0, r0] = keys[i - 1], [t1, p1, r1] = keys[i], f = seg(pr, t0, t1);
   knifeArm.position.set(...p0.map((v, j) => v + (p1[j] - v) * f)); knifeArm.rotation.set(...r0.map((v, j) => v + (r1[j] - v) * f)); knifeArm.visible = true;
+  return out;
+}
+
+// grenade: the gun dips, the other hand brings the frag up, the ring is yanked out (25 %), the arm winds back over the shoulder and
+// throws overarm (released at GRENADE.releaseAt), follows through low and drops away. Keys as for the knife.
+const NADE = [[0, [.3, -.5, -.05], [-.4, .3, -.6]], [.16, [.13, -.15, -.3], [.25, .15, -.25]], [.24, [.12, -.14, -.3], [.3, .15, -.3]], [.3, [.13, -.15, -.31], [.22, .12, -.22]],
+  [.48, [.24, .03, -.1], [-.95, .25, -.35]], [GRENADE.releaseAt, [.1, 0, -.52], [.55, .05, -.2]], [.72, [-.04, -.28, -.45], [1.05, 0, -.2]], [.97, [.3, -.5, -.05], [-.4, .3, -.6]]];
+export function grenadeAnim(W) {
+  const out = [0, 0, 0, 0, 0, 0], u = grenadeArm.userData; if (W.grenT <= 0) { grenadeArm.visible = false; return out; }
+  const pr = 1 - W.grenT / GRENADE.time, down = seg(pr, 0, .1) * (1 - seg(pr, .7, .97));
+  out.splice(0, 6, .05 * down, -.17 * down, .03 * down, -.6 * down, -.2 * down, -.45 * down);
+  let i = 1; while (i < NADE.length - 1 && pr > NADE[i][0]) i++;
+  const [t0, p0, r0] = NADE[i - 1], [t1, p1, r1] = NADE[i], f = seg(pr, t0, t1);
+  grenadeArm.position.set(...p0.map((v, j) => v + (p1[j] - v) * f)); grenadeArm.rotation.set(...r0.map((v, j) => v + (r1[j] - v) * f)); grenadeArm.visible = true;
+  u.nade.visible = pr < GRENADE.releaseAt; const ring = u.nade.userData.ring, k = seg(pr, .22, .3); // the pin: yanked out and away
+  ring.position.set(.024 + k * .12, .052 + k * .05, -k * .04); ring.visible = pr < .32;
   return out;
 }

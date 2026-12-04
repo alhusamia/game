@@ -10,6 +10,7 @@ import { G, MYSTREAKS, SLOT, W, cur, equip, has, startSwitch } from './loadout.j
 import { playerFire, startReload } from './weapon.js';
 import { meleeStep, startMelee } from './melee.js';
 import { rangeStep } from './targets.js';
+import { startThrow } from './grenades.js';
 import { climb, ladderAt } from '../world/ladders.js';
 import { k, tap } from '../input/input.js';
 import { scene } from '../render/scene.js';
@@ -67,8 +68,9 @@ export function playerStep(h) {
   if (W.switchT > 0) { W.switchT -= h; if (!W.swapped && W.switchT <= W.switchDur / 2) { W.swapped = true; equip(W.switchTo); SND.handle(G.id, 'in'); } if (W.switchT < 0) W.switchT = 0; }
   rangeStep(tap); // firing range controls (B / N)
   if (live && tap('KeyF')) startMelee(); // knife
+  if (live && tap('KeyG')) startThrow(); // frag grenade
   meleeStep(h);
-  const busy = W.switchT > 0 || W.meleeT > 0 || P.climbing; // (both hands on the ladder)
+  const busy = W.switchT > 0 || W.meleeT > 0 || W.grenT > 0 || P.climbing; // (both hands on the ladder)
   W.ads = clamp(W.ads + (W.adsHeld && W.reloadT <= 0 && !busy && !sprinting && live ? 1 : -1) * h / G.adsTime, 0, 1);
   W.fireCd = Math.max(W.fireCd - h, -h);
   if (live && (W.firing || (G.semi && W.pull)) && !busy && W.reloadT <= 0 && W.sprintT >= G.sprintToFire && W.fireCd <= 0 && !KS.selecting) { playerFire(); W.fireCd += 60 / G.rpm; W.pull = false; if (G.semi) W.firing = false; } // semi-auto: one shot per click

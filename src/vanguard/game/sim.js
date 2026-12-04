@@ -9,6 +9,7 @@ import { endMatch } from './match.js';
 import { modeStep, tied } from './modes.js';
 import { playerStep } from './player.js';
 import { targetsStep } from './targets.js';
+import { grenadeStep } from './grenades.js';
 import { spawn } from './spawns.js';
 import { tapped } from '../input/input.js';
 import { showResults } from '../ui/screens.js';
@@ -29,7 +30,7 @@ export function step(h) {
     if (match.timeLeft <= 0) { match.timeLeft = 0; if (tied()) match.overtime = true; else endMatch(); }
   } else if (match.state === 'ending') { if ((match.endT -= h) <= 0) showResults(); }
   if (match.state === 'live' || match.state === 'ending') streakStep(h);
-  if (match.state === 'live') { modeStep(h); targetsStep(h); }
+  if (match.state === 'live') { modeStep(h); targetsStep(h); grenadeStep(h); }
   for (const c of chars) {
     if (!c.alive) { if (match.state === 'live' && (c.respawnT -= h) <= 0) spawn(c); continue; }
     c.protectT -= h;

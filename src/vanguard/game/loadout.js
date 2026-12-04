@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { SND } from '../audio/sound.js';
 import { DEF_CLASSES, KSR, PERKS, STREAKS } from '../config/loadouts.js';
+import { GRENADE } from '../config/tuning.js';
 import { WEAPONS, stats } from '../config/weapons.js';
 import { S, prof } from '../core/settings.js';
 import { $, V3 } from '../core/util.js';
@@ -10,7 +11,7 @@ import { buildViewmodel, vm } from '../render/viewmodel.js';
 export let G = stats('ar'); // the player's equipped weapon (composited stats)
 export const SLOT = [{ G: stats('ar'), mag: 30, reserve: 120 }, { G: stats('pistol'), mag: 12, reserve: 48 }]; export let cur = 0;
 export const W = { mag: 30, reserve: 120, switchT: 0, switchTo: 0, swapped: true, fireCd: 0, reloadT: 0, reloadDur: 0, reloadEmpty: false, magOutDone: false, magInDone: false, chDone: false,
-  bloom: 0, ads: 0, adsHeld: false, firing: false, shots: 0, burstPitch: 0, returnLeft: 0, returnRate: 0, lastShot: -9, sprintT: 9, kick: 0, slideT: 0, slideDir: new V3(), steps: 0, meleeT: 0, meleeHit: false, meleeN: 0, meleeTarget: null };
+  bloom: 0, ads: 0, adsHeld: false, firing: false, shots: 0, burstPitch: 0, returnLeft: 0, returnRate: 0, lastShot: -9, sprintT: 9, kick: 0, slideT: 0, slideDir: new V3(), steps: 0, meleeT: 0, meleeHit: false, meleeN: 0, meleeTarget: null, gren: 2, grenT: 0, grenPin: false, grenOut: false };
 export const CLASSES = JSON.parse(localStorage.getItem('vanguard-classes') || 'null') || structuredClone(DEF_CLASSES);
 export const saveC = () => localStorage.setItem('vanguard-classes', JSON.stringify(CLASSES));
 for (const [i, c] of CLASSES.entries()) { c.perks ||= { ...DEF_CLASSES[i % 3].perks }; c.streaks ||= [...DEF_CLASSES[i % 3].streaks]; } // classes saved before perks existed
@@ -32,7 +33,7 @@ export function resetWeapon() {
   if (has('fast')) for (const g of [p, s2]) { g.reloadTac *= .7; g.reloadEmpty *= .7; }
   if (has('double')) for (const g of [p, s2]) g.sprintToFire *= .6;
   SLOT[0] = { G: p, mag: p.mag, reserve: p.reserve }; SLOT[1] = { G: s2, mag: s2.mag, reserve: s2.reserve }; cur = 0;
-  Object.assign(W, { reloadT: 0, switchT: 0, swapped: true, bloom: 0, shots: 0, burstPitch: 0, returnLeft: 0, kick: 0, slideT: 0 });
+  Object.assign(W, { gren: GRENADE.count, grenT: 0, reloadT: 0, switchT: 0, swapped: true, bloom: 0, shots: 0, burstPitch: 0, returnLeft: 0, kick: 0, slideT: 0 });
   W.mag = p.mag; W.reserve = p.reserve; equip(0);
   const card = $('spawnCard'); card.innerHTML = `<div class="label">${c.name}</div><div style="font-weight:600">${p.full}</div><div class="sm">${s2.full}</div><div class="sm" style="color:var(--amber)">${Object.entries(c.perks).map(([sl, id]) => PERKS[sl].find(x => x.id === id).name).join(' · ')}</div>`;
   card.classList.remove('show'); void card.offsetWidth; card.classList.add('show');
