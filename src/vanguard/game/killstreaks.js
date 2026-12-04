@@ -120,7 +120,7 @@ function sentryStep(tr, h) {
   tr.cd += 60 / KSR.sentryRpm; const dir = coneDir(chest(best).sub(o).normalize(), 2.2 * DEG / 2), hit = resolveShot(o, dir, tr.by, KSR.sentryRange + 5);
   if (hit.target && foe(hit.target, tr.by)) { const k = damage(hit.target, KSR.sentryDmg, tr.by, hit.part === 'head', 'sentry'); if (tr.by.isPlayer && k) hitmarker('kill'); burst(hit.point, null, 'flesh'); }
   else if (hit.normal) { burst(hit.point, hit.normal, hit.surf); decal(hit.point, hit.normal); }
-  tracer(o.clone().addScaledVector(dir, .7), hit.point); SND.farShot(o);
+  tracer(o.clone().addScaledVector(dir, .7), hit.point); SND.farShot(o, 'lmg');
 }
 // ---------- guided missile: launched high above the map, you steer it down; click to boost ----------
 function startMissile() {

@@ -1,0 +1,62 @@
+// Weapon sounds. A gun listed in RECORDED plays its real recording (public/assets/sounds/guns/), with the action, brass,
+// bolt and pump layered on synthetically; enemies firing it are heard quieter, duller and late (sound travels 343 m/s).
+// Guns not recorded yet keep the original synthesised shot.
+import { SND, audio, noise, tone } from './sound.js';
+import { angDiff, clamp, rnd } from '../core/util.js';
+import { player } from '../game/characters.js';
+import { A, camera } from '../render/scene.js';
+
+const { AC, sfx, verb } = audio;
+// mech [Hz, level, clicks] · tail [reverb level, seconds] (distant shots) · brass casing pitch (0 = none) · bolt / pump delay s
+const ACTION = {
+  ar: { mech: [3400, .07, 1], tail: [.22, .5], brass: 1 }, br: { mech: [2600, .09, 1], tail: [.3, .75], brass: .85 },
+  smg: { mech: [3800, .11, 2], tail: [.13, .3], brass: 1.25 }, smg2: { mech: [2900, .11, 2], tail: [.15, .35], brass: 1.1 },
+  lmg: { mech: [1700, .14, 3], tail: [.27, .6], brass: .95 }, dmr: { mech: [2400, .08, 1], tail: [.36, .95], brass: .85 },
+  sr: { mech: [0, 0, 0], tail: [.46, 1.5], brass: .7, bolt: .5 }, sg: { mech: [0, 0, 0], tail: [.36, .85], brass: 0, pump: .36 },
+  pistol: { mech: [3200, .09, 1], tail: [.16, .38], brass: 1.15 },
+};
+export const RECORDED = {
+  // BigSoundBank s2853 "Rifle: Shot #1" (a shotgun at a clay range) + s0397 "Shot of Winchester Magnum XTR", both CC0
+  sg: { near: 'shotgun-close.wav', far: 'shotgun-far.wav' },
+};
+const recordings = {}; // id → { near, far } decoded AudioBuffers
+for (const [id, f] of Object.entries(RECORDED)) for (const k of ['near', 'far']) if (f[k])
+  fetch(A[`sounds/guns/${f[k]}`]).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { (recordings[id] ||= {})[k] = b; });
+const jit = (v, a = .06) => v * (1 + rnd(-a, a)); // no two shots identical (full-auto must not sound like one copy repeated)
+function sample(buf, { vol = .9, delay = 0, pan = 0, lp = 0, hp = 0, cut = 0 } = {}) {
+  if (AC.state !== 'running') return;
+  const t = AC.currentTime + delay, s = AC.createBufferSource(), g = AC.createGain(), p = AC.createStereoPanner(); let n = s;
+  s.buffer = buf; s.playbackRate.value = jit(1, .035);                                                     // slight pitch change per shot
+  for (const [type, f] of [['lowpass', lp], ['highpass', hp]]) if (f) { const fl = AC.createBiquadFilter(); fl.type = type; fl.frequency.value = f; n.connect(fl); n = fl; }
+  g.gain.setValueAtTime(vol * jit(1, .08), t); if (cut) g.gain.setTargetAtTime(0, t + cut, cut * .4);   // cut: shorten (suppressed = no long report)
+  p.pan.value = clamp(pan, -1, 1); n.connect(g).connect(p).connect(sfx); s.start(t); s.stop(t + buf.duration + .1);
+}
+function actionLayers(V) {
+  for (let k = 0; k < V.mech[2]; k++) noise(.012, { freq: jit(V.mech[0], .1), type: 'bandpass', q: 3, vol: V.mech[1], delay: .018 + k * .013 }); // action cycling
+  if (V.brass) { const d = rnd(.38, .5), f = jit(3100 * V.brass, .08); tone(f, .05, { type: 'triangle', vol: .035, delay: d }); tone(f * 1.3, .04, { type: 'triangle', vol: .022, delay: d + rnd(.06, .1) }); } // brass on the ground
+  if (V.bolt) { noise(.05, { freq: 1800, type: 'bandpass', q: 2, vol: .13, delay: V.bolt }); noise(.045, { freq: 2500, type: 'bandpass', q: 2, vol: .15, delay: V.bolt + .2 }); tone(620, .03, { vol: .08, delay: V.bolt + .21 }); } // bolt back, forward
+  if (V.pump) { noise(.07, { freq: 1300, type: 'bandpass', q: 2, vol: .14, delay: V.pump }); noise(.05, { freq: 1900, type: 'bandpass', q: 2, vol: .15, delay: V.pump + .16 }); tone(380, .04, { vol: .1, delay: V.pump + .17 }); tone(220, .06, { vol: .05, delay: V.pump + .45 }); } // pump + shell thud
+}
+
+function gun(id, quiet = false) {
+  const R = recordings[id];
+  if (R?.near) { // real recording: suppressed = same shot with the crack and the long report taken out, plus the can's thump
+    if (quiet) { sample(R.near, { lp: 1300, hp: 120, vol: .3, cut: .1 }); noise(.07, { freq: 900, to: 220, vol: .12 }); } else sample(R.near);
+    actionLayers(ACTION[id] || ACTION.ar); return;
+  }
+  if (quiet) { noise(.03, { freq: 5000, type: 'highpass', vol: .1 }); noise(.08, { freq: 1200, to: 300, vol: .14 }); tone(110, .06, { to: 60, vol: .12 }); }
+  else if (id === 'sg') { noise(.015, { freq: 5000, type: 'highpass', vol: .15 }); tone(90, .18, { to: 35, vol: .7 }); noise(.16, { freq: 2200, to: 200, vol: .65 }); noise(.5, { freq: 1100, to: 180, vol: .25, bus: verb });
+    noise(.05, { freq: 1500, type: 'bandpass', vol: .1, delay: .35 }); tone(420, .04, { vol: .08, delay: .42 }); } // pump
+  else { noise(.012, { freq: 6000, type: 'highpass', vol: .12 }); tone(150, .09, { to: 45, vol: .55 }); noise(.08, { freq: 3000, to: 400, vol: .5 }); noise(.3, { freq: 1500, to: 250, vol: .18, bus: verb }); }
+}
+function farShot(pos, id = 'ar') {
+  const d = pos.distanceTo(camera.position), rel = angDiff(Math.atan2(-(pos.x - camera.position.x), -(pos.z - camera.position.z)), player.yaw), pan = -Math.sin(rel) * .8, R = recordings[id];
+  if (R) { // recorded: quieter, duller and later with distance, more echo far away
+    const V = ACTION[id] || ACTION.ar, delay = d / 343, v = clamp(1 - d / 110, .05, 1) * .55, lp = Math.max(500, 6500 - d * 65);
+    sample(R.far || R.near, { vol: v * 1.1, delay, pan, lp }); noise(V.tail[1] * .9, { freq: Math.min(lp, 900), to: 120, vol: V.tail[0] * v * d / 80, pan, bus: verb, delay }); return;
+  }
+  const v = clamp(1 - d / 100, .04, 1) * .32, f = Math.max(450, 4200 - d * 55);
+  noise(.12, { freq: f, to: f * .3, vol: v, pan }); tone(110, .1, { to: 40, vol: v * .6, pan });
+  if (d > 35) noise(.45, { freq: 300, to: 80, vol: v * .5, pan, bus: verb });
+}
+Object.assign(SND, { gun, farShot, recordings }); // recordings: exposed so dev tools can audition a file

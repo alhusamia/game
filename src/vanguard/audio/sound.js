@@ -17,6 +17,7 @@ const verb = AC.createConvolver();
   for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
   verb.buffer = b; }
 const verbOut = AC.createGain(); verbOut.gain.value = .5; verb.connect(verbOut).connect(sfx);
+export const audio = { AC, master, sfx, verb }; // weapon voices (guns.js) and dev recording build on these
 export const applyVolume = () => { master.gain.value = S.volume; };
 applyVolume();
 const unlock = () => { if (AC.state !== 'running') AC.resume(); };
@@ -48,23 +49,9 @@ let hoverT = 0;
 export const SND = {
   hover() { const n = performance.now(); if (n - hoverT < 80) return; hoverT = n; noise(.012, { freq: 2600, type: 'highpass', vol: .03, bus: uiBus }); },
   click() { tone(200, .045, { to: 120, vol: .14, bus: uiBus }); noise(.01, { freq: 3000, type: 'highpass', vol: .05, bus: uiBus }); },
-  quietShot() { noise(.03, { freq: 5000, type: 'highpass', vol: .1 }); noise(.08, { freq: 1200, to: 300, vol: .14 }); tone(110, .06, { to: 60, vol: .12 }); },
-  shotgun() { noise(.015, { freq: 5000, type: 'highpass', vol: .15 }); tone(90, .18, { to: 35, vol: .7 }); noise(.16, { freq: 2200, to: 200, vol: .65 }); noise(.5, { freq: 1100, to: 180, vol: .25, bus: verb });
-    noise(.05, { freq: 1500, type: 'bandpass', vol: .1, delay: .35 }); tone(420, .04, { vol: .08, delay: .42 }); }, // pump
-  shot() { // mechanical + body + tail
-    noise(.012, { freq: 6000, type: 'highpass', vol: .12 });
-    tone(150, .09, { to: 45, vol: .55 }); noise(.08, { freq: 3000, to: 400, vol: .5 });
-    noise(.3, { freq: 1500, to: 250, vol: .18, bus: verb });
-  },
   stepAt(pos, run) { // an enemy footstep: quieter with distance, panned to where it is
     const d = pos.distanceTo(camera.position), rel = angDiff(Math.atan2(-(pos.x - camera.position.x), -(pos.z - camera.position.z)), player.yaw);
     noise(.05, { freq: run ? 1300 : 950, type: 'bandpass', vol: clamp(1 - d / 22, 0, 1) * (run ? .08 : .05), q: 1.5, pan: -Math.sin(rel) * .8 });
-  },
-  farShot(pos) {
-    const d = pos.distanceTo(camera.position), rel = angDiff(Math.atan2(-(pos.x - camera.position.x), -(pos.z - camera.position.z)), player.yaw);
-    const v = clamp(1 - d / 100, .04, 1) * .32, f = Math.max(450, 4200 - d * 55), pan = -Math.sin(rel) * .8;
-    noise(.12, { freq: f, to: f * .3, vol: v, pan }); tone(110, .1, { to: 40, vol: v * .6, pan });
-    if (d > 35) noise(.45, { freq: 300, to: 80, vol: v * .5, pan, bus: verb });
   },
   impact(surf, pos) {
     const d = pos.distanceTo(camera.position); if (d > 40) return; const v = (1 - d / 40);

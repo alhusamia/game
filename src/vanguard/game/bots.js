@@ -98,7 +98,7 @@ function botFire(b) {
   const m = u && u.gun.visible ? u.gun.position.clone().addScaledVector(aim, u.gun.userData.len - .08) : o.clone().addScaledVector(aim, .9);
   if (Math.random() < .25) tracer(m, hit.point); // one tracer round in four, like real belts and mags — not a line per bullet
   puff(m, 0xc9c4bb, { size: .05, grow: 4, life: .8, rise: .3, alpha: .12, v: aim.clone().multiplyScalar(.6) });
-  SND.farShot(o); b.firedT = match.time; b.protectT = 0;
+  SND.farShot(o, G2.id); b.firedT = match.time; b.protectT = 0;
 }
 // what a bot can know without seeing you: gunfire it heard, a teammate's recent sighting, else patrol (sometimes up a catwalk)
 function intel(b) {

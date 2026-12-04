@@ -50,7 +50,7 @@ export function playerFire() {
   W.kick = Math.min(1.8, G.recoilV / .55); flash.visible = !G.quiet || Math.random() < .3; flash.material.rotation = rnd(0, 6); flash.scale.setScalar(rnd(.09, .14) * (G.id === 'sg' ? 1.6 : 1)); view.flashT = .045;
   flashLight.position.copy(o).addScaledVector(aimDir, 1); flashLight.intensity = G.quiet ? 1.5 : 6;
   if (G.id !== 'sg') shell();
-  G.quiet ? SND.quietShot() : G.id === 'sg' ? SND.shotgun() : SND.shot(); if (S.shake) view.shake = Math.max(view.shake, .15 * W.kick);
+  SND.gun(G.id, G.quiet); // each weapon's own voice (audio/guns.js) if (S.shake) view.shake = Math.max(view.shake, .15 * W.kick);
   P.protectT = 0; P.firedT = match.time;
 }
 

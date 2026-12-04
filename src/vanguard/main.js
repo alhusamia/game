@@ -10,6 +10,7 @@ import './config/tuning.js';
 import './core/settings.js';
 import './config/modes.js';
 import './audio/sound.js';
+import './audio/guns.js';
 import './render/loop.js';
 import './render/materials.js';
 import './render/weapon-models.js';
