@@ -52,12 +52,15 @@ const QUIET = { pistol: ['supp-p226.wav', 1, .17, 0], smg: ['supp-smg.wav', 1, .
   sr: ['supp-tac50.wav', 1, .29, 0], dmr: ['supp-tac50.wav', 1.12, .38, .7], br: ['supp-tac50.wav', 1.18, .36, .45],
   ar: ['supp-tac50.wav', 1.3, .27, .35], lmg: ['supp-tac50.wav', 1.25, .36, .4], sg: ['supp-tac50.wav', 1.05, .4, .6] }; // rifles: the .50, pitched up and shortened
 const quietBufs = {};
+// casings (Freesound, CC0): Nox_Sound 490309 empty brass on concrete, 5 takes; rammbostein 436070 12-gauge hull on concrete
+const BRASS_DROPS = [[0, 1.25], [1.75, 2.7], [3.24, 3.95], [4.4, 5.5], [5.94, 7.05]], casing = {};
 const recordings = {}, files = {}; // id → { near, far } decoded AudioBuffers; files: one fetch per file even when guns share it
 const load = f => files[f] ||= fetch(A[`sounds/guns/${f}`]).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a));
 for (const [id, f] of Object.entries(RECORDED)) for (const k of ['near', 'far']) if (f[k])
   load(f[k]).then(b => { (recordings[id] ||= {})[k] = b; });
 for (const [k, r] of Object.entries(RELOAD_SRC)) load(r.file).then(b => { reloadBufs[k] = b; });
 for (const [id, [f]] of Object.entries(QUIET)) load(f).then(b => { quietBufs[id] = b; });
+load('casings-brass.wav').then(b => { casing.brass = b; }); load('casing-12ga.wav').then(b => { casing.hull = b; });
 const jit = (v, a = .06) => v * (1 + rnd(-a, a)); // no two shots identical (full-auto must not sound like one copy repeated)
 function sample(buf, { vol = .9, delay = 0, pan = 0, lp = 0, hp = 0, cut = 0, rate = 1, from = 0, dur = 0 } = {}) {
   if (AC.state !== 'running') return;
@@ -75,10 +78,11 @@ function reload(id, step, delay = 0) { // 'out' | 'in' | 'charge' | 'shell' | 'b
 }
 function actionLayers(V, id) {
   for (let k = 0; k < V.mech[2]; k++) noise(.012, { freq: jit(V.mech[0], .1), type: 'bandpass', q: 3, vol: V.mech[1], delay: .018 + k * .013 }); // action cycling
-  if (V.brass) { const d = rnd(.38, .5), f = jit(3100 * V.brass, .08); tone(f, .05, { type: 'triangle', vol: .035, delay: d }); tone(f * 1.3, .04, { type: 'triangle', vol: .022, delay: d + rnd(.06, .1) }); } // brass on the ground
+  if (V.brass && casing.brass) { const [a, z] = BRASS_DROPS[Math.floor(rnd(0, BRASS_DROPS.length))]; sample(casing.brass, { from: a, dur: z - a, rate: jit(V.brass, .05), vol: .22, delay: rnd(.38, .5), pan: rnd(-.25, .4) }); } // real brass, size-pitched
+  else if (V.brass) { const d = rnd(.38, .5), f = jit(3100 * V.brass, .08); tone(f, .05, { type: 'triangle', vol: .035, delay: d }); tone(f * 1.3, .04, { type: 'triangle', vol: .022, delay: d + rnd(.06, .1) }); } // brass on the ground
   if (V.bolt && reloadBufs.mosin) reload(id, 'bolt', V.bolt); // real bolt cycle
   else if (V.bolt) { noise(.05, { freq: 1800, type: 'bandpass', q: 2, vol: .13, delay: V.bolt }); noise(.045, { freq: 2500, type: 'bandpass', q: 2, vol: .15, delay: V.bolt + .2 }); tone(620, .03, { vol: .08, delay: V.bolt + .21 }); } // bolt back, forward
-  if (V.pump) { noise(.07, { freq: 1300, type: 'bandpass', q: 2, vol: .14, delay: V.pump }); noise(.05, { freq: 1900, type: 'bandpass', q: 2, vol: .15, delay: V.pump + .16 }); tone(380, .04, { vol: .1, delay: V.pump + .17 }); tone(220, .06, { vol: .05, delay: V.pump + .45 }); } // pump + shell thud
+  if (V.pump) { noise(.07, { freq: 1300, type: 'bandpass', q: 2, vol: .14, delay: V.pump }); noise(.05, { freq: 1900, type: 'bandpass', q: 2, vol: .15, delay: V.pump + .16 }); tone(380, .04, { vol: .1, delay: V.pump + .17 }); casing.hull ? sample(casing.hull, { rate: jit(1, .05), vol: .18, delay: V.pump + .45, pan: rnd(-.2, .4) }) : tone(220, .06, { vol: .05, delay: V.pump + .45 }); } // pump + the ejected hull hitting the ground
 }
 
 function gun(id, quiet = false) {
@@ -107,4 +111,4 @@ function farShot(pos, id = 'ar') {
   noise(.12, { freq: f, to: f * .3, vol: v, pan }); tone(110, .1, { to: 40, vol: v * .6, pan });
   if (d > 35) noise(.45, { freq: 300, to: 80, vol: v * .5, pan, bus: verb });
 }
-Object.assign(SND, { gun, farShot, reload, recordings, quietRecordings: quietBufs }); // recordings: exposed so dev tools can audition a file
+Object.assign(SND, { gun, farShot, reload, recordings, quietRecordings: quietBufs, casings: casing }); // recordings: exposed so dev tools can audition a file
