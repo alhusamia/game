@@ -8,6 +8,7 @@ import { player } from './characters.js';
 import { KS, activateStreak, openCrate, remote } from './killstreaks.js';
 import { G, MYSTREAKS, SLOT, W, cur, equip, has, startSwitch } from './loadout.js';
 import { playerFire, startReload } from './weapon.js';
+import { meleeStep, startMelee } from './melee.js';
 import { k, tap } from '../input/input.js';
 import { scene } from '../render/scene.js';
 import { blocked, moveChar } from '../world/collision.js';
@@ -53,7 +54,9 @@ export function playerStep(h) {
   if (live && tap('Digit1')) startSwitch(0); if (live && tap('Digit2')) startSwitch(1);
   if (live && W.firing && W.mag === 0 && W.reserve === 0 && cur === 0 && SLOT[1].mag + SLOT[1].reserve > 0) startSwitch(1); // primary completely empty → pistol
   if (W.switchT > 0) { W.switchT -= h; if (!W.swapped && W.switchT <= W.switchDur / 2) { W.swapped = true; equip(W.switchTo); SND.handle(G.id, 'in'); } if (W.switchT < 0) W.switchT = 0; }
-  const busy = W.switchT > 0;
+  if (live && tap('KeyF')) startMelee(); // knife
+  meleeStep(h);
+  const busy = W.switchT > 0 || W.meleeT > 0;
   W.ads = clamp(W.ads + (W.adsHeld && W.reloadT <= 0 && !busy && !sprinting && live ? 1 : -1) * h / G.adsTime, 0, 1);
   W.fireCd = Math.max(W.fireCd - h, -h);
   if (live && (W.firing || (G.semi && W.pull)) && !busy && W.reloadT <= 0 && W.sprintT >= G.sprintToFire && W.fireCd <= 0 && !KS.selecting) { playerFire(); W.fireCd += 60 / G.rpm; W.pull = false; if (G.semi) W.firing = false; } // semi-auto: one shot per click
@@ -62,7 +65,7 @@ export function playerStep(h) {
     W.returnLeft = W.burstPitch * G.recoilReturn; W.returnRate = W.returnLeft / G.recoilReturnTime; W.burstPitch = 0; W.shots = 0;
   }
   if (W.returnLeft > 0) { const d = Math.min(W.returnLeft, W.returnRate * h); P.pitch -= d; W.returnLeft -= d; }
-  if (live && tap('KeyR')) startReload();
+  if (live && tap('KeyR') && W.meleeT <= 0) startReload();
   if (W.reloadT > 0) {
     W.reloadT -= h; const pr = 1 - W.reloadT / W.reloadDur;
     if (!W.magOutDone && pr > .15) { W.magOutDone = true; SND.reload(G.id, 'out'); }

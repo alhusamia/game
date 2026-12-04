@@ -1,7 +1,9 @@
-// Reload and weapon-switch animations. Reloads: per weapon family the gun tilts, the support hand fetches the magazine / shells and works the action,
+// Viewmodel actions: reloads, weapon switching and the knife. Reloads: per weapon family the gun tilts, the support hand fetches the magazine / shells and works the action,
 // timed to the reload sounds (mag out at 15 %, in at magInAt, charge at 88 % of the reload).
 import * as THREE from 'three';
 import { clamp } from '../core/util.js';
+import { MELEE } from '../config/tuning.js';
+import { knifeArm } from './viewmodel.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), ss = x => x * x * (3 - 2 * x);
 const seg = (pr, a, b) => ss(clamp((pr - a) / (b - a), 0, 1));
@@ -88,5 +90,24 @@ export function switchAnim(r, G, W) {
   else { const t = clamp((u - .5) / (kind === 'pistol' ? .4 : .5), 0, 1); k = 1 - back(t); pose = DRAW[kind]; hk = 1 - seg(u, .68, .95); }
   for (let i = 0; i < 6; i++) out[i] = pose[i] * k;
   if (hand && R && kind === 'long') hand.position.copy(R.rest).add(V(-.02, -.14, .08).multiplyScalar(hk));
+  return out;
+}
+
+// knife: the gun dips out of the way while the other arm comes up; a slash (right to left, blade flat) and a stab (straight thrust) alternate.
+// Keys: [progress, [x, y, z], [pitch, yaw, roll]] in camera space; the blade lands at MELEE.hitAt.
+const OFF = [[.3, -.5, -.05], [-.4, .3, -.6]];
+const MOVES = {
+  slash: [[0, ...OFF], [.16, [.26, -.1, -.32], [.1, -.95, -1.35]], [.24, [.22, -.1, -.36], [.08, -.8, -1.35]], [MELEE.hitAt + .04, [-.08, -.15, -.44], [0, .55, -1.45]],
+    [.42, [-.2, -.2, -.34], [-.1, .95, -1.5]], [.75, ...OFF]], // wind up at the right with the tip out, sweep flat across to the left
+  stab: [[0, ...OFF], [.17, [.13, -.17, -.22], [.35, .2, -.3]], [.24, [.11, -.16, -.2], [.42, .22, -.3]], [MELEE.hitAt + .03, [.02, -.07, -.55], [.08, .02, -.25]],
+    [.4, [.04, -.08, -.5], [.1, .02, -.25]], [.72, ...OFF]],
+};
+export function meleeAnim(W) { // returns the gun's offset; poses the knife arm
+  const out = [0, 0, 0, 0, 0, 0]; if (W.meleeT <= 0) { knifeArm.visible = false; return out; }
+  const pr = 1 - W.meleeT / MELEE.time, keys = MOVES[W.meleeN % 2 ? 'slash' : 'stab'], down = seg(pr, 0, .1) * (1 - seg(pr, .62, .95));
+  out.splice(0, 6, .05 * down, -.16 * down, .03 * down, -.55 * down, -.2 * down, -.45 * down); // the gun dips away to the lower right
+  let i = 1; while (i < keys.length - 1 && pr > keys[i][0]) i++;
+  const [t0, p0, r0] = keys[i - 1], [t1, p1, r1] = keys[i], f = seg(pr, t0, t1);
+  knifeArm.position.set(...p0.map((v, j) => v + (p1[j] - v) * f)); knifeArm.rotation.set(...r0.map((v, j) => v + (r1[j] - v) * f)); knifeArm.visible = true;
   return out;
 }

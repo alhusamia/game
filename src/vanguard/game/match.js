@@ -54,7 +54,7 @@ export function kill(v, k, head, src) {
     u.hitDir.set(v.pos.x - k.pos.x, 0, v.pos.z - k.pos.z).normalize(); u.hitK = 1; u.hitPart = head ? 'head' : 'body'; // a gun kill refines this (hitReact)
   }
   k.kills++; if (head) k.headshots++;
-  if (!src) { // killstreak kills don't build streaks
+  if (!src || src === 'knife') { // killstreak kills don't build streaks (knife kills do)
     k.streak++; k.best = Math.max(k.best, k.streak);
     if (k.isPlayer) { for (const id of MYSTREAKS) if (k.streak === streakCost(id)) { KS.inv[id] = (KS.inv[id] || 0) + 1; banner(`${STREAKS[id].name.toUpperCase()} READY · PRESS ${4 + MYSTREAKS.indexOf(id)}`); SND.ready(); } }
     else if (!FFA) { if (k.streak === 3) callUAV(k.team, k); else if (k.streak === 5) botAirstrike(k, 'mortar'); else if (k.streak === 7) botAirstrike(k); } // no shared radar in FFA
@@ -70,7 +70,7 @@ export function kill(v, k, head, src) {
 function feed(k, v, head, src) {
   const el = document.createElement('div'); el.className = 'kf';
   const nm = c => `<span class="${c.team ? 'tb' : 'ta'} ${c.isPlayer ? 'me' : ''}">${c.name}</span>`;
-  el.innerHTML = `${nm(k)}<span class="w">${src ? STREAKS[src].name : (k.isPlayer ? G : k.G || WEAPONS.ar).name}${head ? ' ◎' : ''}</span>${nm(v)}`;
+  el.innerHTML = `${nm(k)}<span class="w">${src === 'knife' ? 'Combat knife' : src ? STREAKS[src].name : (k.isPlayer ? G : k.G || WEAPONS.ar).name}${head ? ' ◎' : ''}</span>${nm(v)}`;
   $('feed').prepend(el); while ($('feed').children.length > 4) $('feed').lastChild.remove();
   setTimeout(() => el.style.opacity = '0', 4600); setTimeout(() => el.remove(), 5000);
 }

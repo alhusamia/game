@@ -70,6 +70,20 @@ export function popFlash(f, k = 1, quiet = false) { // each shot's flash is a li
 }
 export const flash = makeFlash(.22);
 export const vmFlashLight = new THREE.PointLight(0xffb060, 0, 1.4, 2); vmScene.add(vmFlashLight); // the shot lights up the gun and gloves for a frame (always in the scene: adding a light recompiles shaders)
+// combat knife in a gloved fist + forearm, for melee. Camera space: the fist at the group's origin, the blade along -z, edge down
+export const knifeArm = (() => {
+  const a = new THREE.Group(), RB = (w, h, d) => new RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * .45), add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); a.add(m); return m; };
+  const steel = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, metalness: .95, roughness: .22 }), dark = new THREE.MeshStandardMaterial({ color: 0x2a2b2d, metalness: .6, roughness: .45 }), grip = new THREE.MeshStandardMaterial({ color: 0x1b1c1b, roughness: .85, bumpMap: STIPPLE, bumpScale: .7 });
+  const blade = new THREE.Shape(); blade.moveTo(0, .012); blade.lineTo(.13, .012); blade.quadraticCurveTo(.165, .01, .18, -.001); blade.quadraticCurveTo(.15, -.012, .11, -.014); blade.lineTo(0, -.014); blade.closePath(); // clip point: straight spine, curved belly up to the tip
+  const bg = new THREE.ExtrudeGeometry(blade, { depth: .0035, bevelEnabled: true, bevelThickness: .0012, bevelSize: .0018, bevelSegments: 1 }).translate(0, 0, -.00175).rotateY(Math.PI / 2);
+  add(bg, steel, 0, 0, -.06); add(new THREE.BoxGeometry(.0012, .006, .12), dark, .0026, .006, -.12); // blade + fuller
+  add(new THREE.BoxGeometry(.012, .044, .01), dark, 0, -.002, -.055); // guard
+  add(RB(.022, .03, .11), grip, 0, -.001, 0); add(RB(.024, .026, .012), dark, 0, -.001, .058); // grip + pommel
+  add(RB(.058, .07, .05), glove, .006, -.004, .002); for (let f = 0; f < 4; f++) add(RB(.022, .018, .052), knuckle, -.024, .022 - f * .016, .002); // fist wrapped round the grip
+  add(RB(.02, .024, .045), glove, .006, .03, -.012, .5, 0, -.4); // thumb over the top
+  a.add(limb([.012, -.012, .02], [.035, -.045, .1], .034, .04, glove), limb([.028, -.035, .075], [.17, -.27, .52], .046, .056, sleeve)); // wrist (glove cuff), forearm in the sleeve
+  a.visible = false; vm.add(a); return a;
+})();
 export function buildViewmodel(g) { // the equipped gun + gloved hands + muzzle flash
   const w = makeWeapon(g.id, g.att);
   w.userData.glove.forEach((p, i) => { const h = makeHand(i === 1, p, g.id); w.add(h); if (i) { w.userData.lhand = h; h.visible = g.id !== 'pistol'; } }); // support hand: its own object, it does the reloads (the pistol's only shows up to reload)

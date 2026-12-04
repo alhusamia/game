@@ -45,7 +45,7 @@ $('deployBtn').onclick = () => {
 };
 export function showDeath(k, head, src) {
   $('death').classList.remove('hidden'); $('killer').innerHTML = `<span class="tb">${k.name}</span><span class="bot">BOT</span>`;
-  $('killerWep').textContent = (src ? STREAKS[src].name : (k.G || WEAPONS.ar).full) + (head ? ' · headshot' : ''); W.firing = W.adsHeld = false;
+  $('killerWep').textContent = (src === 'knife' ? 'Combat knife' : src ? STREAKS[src].name : (k.G || WEAPONS.ar).full) + (head ? ' · headshot' : ''); W.firing = W.adsHeld = false;
   tone(200, .8, { to: 40, type: 'sawtooth', vol: .15 });
   view.deathCam = { from: player.pos.clone().setY(player.pos.y + 1.6), killer: k };
 }

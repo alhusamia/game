@@ -10,7 +10,7 @@ import { buildViewmodel, vm } from '../render/viewmodel.js';
 export let G = stats('ar'); // the player's equipped weapon (composited stats)
 export const SLOT = [{ G: stats('ar'), mag: 30, reserve: 120 }, { G: stats('pistol'), mag: 12, reserve: 48 }]; export let cur = 0;
 export const W = { mag: 30, reserve: 120, switchT: 0, switchTo: 0, swapped: true, fireCd: 0, reloadT: 0, reloadDur: 0, reloadEmpty: false, magOutDone: false, magInDone: false, chDone: false,
-  bloom: 0, ads: 0, adsHeld: false, firing: false, shots: 0, burstPitch: 0, returnLeft: 0, returnRate: 0, lastShot: -9, sprintT: 9, kick: 0, slideT: 0, slideDir: new V3(), steps: 0 };
+  bloom: 0, ads: 0, adsHeld: false, firing: false, shots: 0, burstPitch: 0, returnLeft: 0, returnRate: 0, lastShot: -9, sprintT: 9, kick: 0, slideT: 0, slideDir: new V3(), steps: 0, meleeT: 0, meleeHit: false, meleeN: 0, meleeTarget: null };
 export const CLASSES = JSON.parse(localStorage.getItem('vanguard-classes') || 'null') || structuredClone(DEF_CLASSES);
 export const saveC = () => localStorage.setItem('vanguard-classes', JSON.stringify(CLASSES));
 for (const [i, c] of CLASSES.entries()) { c.perks ||= { ...DEF_CLASSES[i % 3].perks }; c.streaks ||= [...DEF_CLASSES[i % 3].streaks]; } // classes saved before perks existed
