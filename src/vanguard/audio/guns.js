@@ -5,6 +5,7 @@ import { SND, audio, noise, tone } from './sound.js';
 import { angDiff, clamp, rnd } from '../core/util.js';
 import { player } from '../game/characters.js';
 import { A, camera } from '../render/scene.js';
+import { boxes } from '../world/builder.js';
 
 const { AC, sfx, verb } = audio;
 // mech [Hz, level, clicks] · tail [reverb level, seconds] (distant shots) · brass casing pitch (0 = none) · bolt / pump delay s
@@ -111,4 +112,18 @@ function farShot(pos, id = 'ar') {
   noise(.12, { freq: f, to: f * .3, vol: v, pan }); tone(110, .1, { to: 40, vol: v * .6, pan });
   if (d > 35) noise(.45, { freq: 300, to: 80, vol: v * .5, pan, bus: verb });
 }
+// footsteps (Freesound, CC0): conleec 149234 boots walking on pavement, SoftDistortionFX 465299 heavy boots running on concrete,
+// SoftDistortionFX 398937 boots on a metal grate. Each file: 10 single steps in 0.35 s slots, all at the same peak.
+const stepBufs = SND.steps = {}, synthStep = SND.step, synthStepAt = SND.stepAt;
+for (const k of ['walk', 'run', 'metal']) fetch(A[`sounds/steps/steps-${k}.wav`]).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { stepBufs[k] = b; });
+const onMetal = p => p.y > .3 && boxes.some(b => b.surf === 'metal' && Math.abs(b.max.y - p.y) < .2 && p.x > b.min.x && p.x < b.max.x && p.z > b.min.z && p.z < b.max.z);
+function footstep(pos, run, vol, opt) { // false while the files load (caller falls back to the synth step)
+  const b = stepBufs[onMetal(pos) ? 'metal' : run ? 'run' : 'walk']; if (!b) return false;
+  sample(b, { vol: vol * (run ? 1.3 : 1), from: (Math.random() * 10 | 0) * .35, dur: .33, rate: run ? 1.05 : 1, ...opt }); return true;
+}
+SND.step = run => footstep(player.pos, run, .16) || synthStep(run);
+SND.stepAt = (pos, run) => { // an enemy: quieter and duller with distance, panned to where it is
+  const d = pos.distanceTo(camera.position), rel = angDiff(Math.atan2(-(pos.x - camera.position.x), -(pos.z - camera.position.z)), player.yaw);
+  footstep(pos, run, clamp(1 - d / 22, 0, 1) * .2, { pan: -Math.sin(rel) * .8, lp: 7000 - d * 220 }) || synthStepAt(pos, run);
+};
 Object.assign(SND, { gun, farShot, reload, recordings, quietRecordings: quietBufs, casings: casing }); // recordings: exposed so dev tools can audition a file
