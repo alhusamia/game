@@ -26,18 +26,23 @@ export const RECORDED = {
   smg: { near: 'smg-9mm.wav', vol: .5 },
   // Freesound 410442 "EnfieldRifle" (real WW2 bolt-action, layered) by SuperPhat, CC0
   sr: { near: 'sniper-enfield.wav', vol: .85 }, // the loudest gun in the game
+  // no free recording of these: the nearest real one, re-pitched (rate < 1 = deeper / slower) and toned (lp = duller)
+  br: { near: 'ar15-close.wav', far: 'ar15-50yd.wav', rate: .84, vol: .62, farVol: .45 },          // 7.62 battle rifle: heavier AR
+  dmr: { near: 'ar15-close.wav', far: 'ar15-50yd.wav', rate: .78, vol: .68, farVol: .5, dry: true }, // 7.62 semi: deepest rifle, bigger echo
+  smg2: { near: 'smg-9mm.wav', rate: .84, lp: 3200, vol: .58 },                                    // .45 SMG: lower, duller thump
+  lmg: { near: 'ar15-close.wav', far: 'ar15-50yd.wav', rate: .92, vol: .58, farVol: .42 },         // 5.56 LMG: AR body + heavy bolt (ACTION)
 };
-const recordings = {}; // id → { near, far } decoded AudioBuffers
+const recordings = {}, files = {}; // id → { near, far } decoded AudioBuffers; files: one fetch per file even when guns share it
 for (const [id, f] of Object.entries(RECORDED)) for (const k of ['near', 'far']) if (f[k])
-  fetch(A[`sounds/guns/${f[k]}`]).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { (recordings[id] ||= {})[k] = b; });
+  (files[f[k]] ||= fetch(A[`sounds/guns/${f[k]}`]).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a))).then(b => { (recordings[id] ||= {})[k] = b; });
 const jit = (v, a = .06) => v * (1 + rnd(-a, a)); // no two shots identical (full-auto must not sound like one copy repeated)
-function sample(buf, { vol = .9, delay = 0, pan = 0, lp = 0, hp = 0, cut = 0 } = {}) {
+function sample(buf, { vol = .9, delay = 0, pan = 0, lp = 0, hp = 0, cut = 0, rate = 1 } = {}) {
   if (AC.state !== 'running') return;
   const t = AC.currentTime + delay, s = AC.createBufferSource(), g = AC.createGain(), p = AC.createStereoPanner(); let n = s;
-  s.buffer = buf; s.playbackRate.value = jit(1, .035);                                                     // slight pitch change per shot
+  s.buffer = buf; s.playbackRate.value = jit(rate, .035);                                                     // slight pitch change per shot
   for (const [type, f] of [['lowpass', lp], ['highpass', hp]]) if (f) { const fl = AC.createBiquadFilter(); fl.type = type; fl.frequency.value = f; n.connect(fl); n = fl; }
   g.gain.setValueAtTime(vol * jit(1, .08), t); if (cut) g.gain.setTargetAtTime(0, t + cut, cut * .4);   // cut: shorten (suppressed = no long report)
-  p.pan.value = clamp(pan, -1, 1); n.connect(g).connect(p).connect(sfx); s.start(t); s.stop(t + buf.duration + .1); return g;
+  p.pan.value = clamp(pan, -1, 1); n.connect(g).connect(p).connect(sfx); s.start(t); s.stop(t + buf.duration / rate + .1); return g;
 }
 const ringing = {}; // id → gain of the player's previous shot: the next round chokes its ring-out (full-auto stays tight, the last shot rings)
 function actionLayers(V) {
@@ -50,9 +55,9 @@ function actionLayers(V) {
 function gun(id, quiet = false) {
   const R = recordings[id];
   if (R?.near) { // real recording: suppressed = same shot with the crack and the long report taken out, plus the can's thump
-    const V = ACTION[id] || ACTION.ar, g = RECORDED[id].vol ?? 1;
+    const V = ACTION[id] || ACTION.ar, { vol: g = 1, rate = 1, lp = 0 } = RECORDED[id];
     ringing[id]?.gain.setTargetAtTime(0, AC.currentTime, .025);
-    if (quiet) { ringing[id] = sample(R.near, { lp: 1300, hp: 120, vol: .3 * g, cut: .1 }); noise(.07, { freq: 900, to: 220, vol: .12 }); } else ringing[id] = sample(R.near, { vol: .9 * g });
+    if (quiet) { ringing[id] = sample(R.near, { lp: 1300, hp: 120, vol: .3 * g, cut: .1, rate }); noise(.07, { freq: 900, to: 220, vol: .12 }); } else ringing[id] = sample(R.near, { vol: .9 * g, rate, lp });
     if (RECORDED[id].dry && !quiet) noise(V.tail[1] * 1.6, { freq: 1500, to: 180, vol: V.tail[0] * 1.3, bus: verb, delay: .01 }); // outdoor tail
     actionLayers(V); return;
   }
@@ -65,7 +70,7 @@ function farShot(pos, id = 'ar') {
   const d = pos.distanceTo(camera.position), rel = angDiff(Math.atan2(-(pos.x - camera.position.x), -(pos.z - camera.position.z)), player.yaw), pan = -Math.sin(rel) * .8, R = recordings[id];
   if (R) { // recorded: quieter, duller and later with distance, more echo far away
     const V = ACTION[id] || ACTION.ar, delay = d / 343, v = clamp(1 - d / 110, .05, 1) * .55, lp = Math.max(500, 6500 - d * 65);
-    sample(R.far || R.near, { vol: v * 1.1 * (R.far ? RECORDED[id].farVol ?? 1 : RECORDED[id].vol ?? 1), delay, pan, lp }); noise(V.tail[1] * .9, { freq: Math.min(lp, 900), to: 120, vol: V.tail[0] * v * d / 80, pan, bus: verb, delay }); return;
+    sample(R.far || R.near, { vol: v * 1.1 * (R.far ? RECORDED[id].farVol ?? 1 : RECORDED[id].vol ?? 1), delay, pan, lp: Math.min(lp, RECORDED[id].lp || 1e9), rate: RECORDED[id].rate || 1 }); noise(V.tail[1] * .9, { freq: Math.min(lp, 900), to: 120, vol: V.tail[0] * v * d / 80, pan, bus: verb, delay }); return;
   }
   const v = clamp(1 - d / 100, .04, 1) * .32, f = Math.max(450, 4200 - d * 55);
   noise(.12, { freq: f, to: f * .3, vol: v, pan }); tone(110, .1, { to: 40, vol: v * .6, pan });
