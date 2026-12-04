@@ -22,6 +22,10 @@ export const RECORDED = {
   pistol: { near: 'pistol-357.wav', dry: true, vol: .35 }, // vol: recordings differ in level; this sits a bit under the shotgun
   // Freesound 427596 "AR15 rifle shot" + 427597 "AR15 rifle shot from 50 yards away" by michorvath, both CC0 (mastered hot: low vol)
   ar: { near: 'ar15-close.wav', far: 'ar15-50yd.wav', vol: .55, farVol: .4 },
+  // Freesound 414827 "Gun Version 2 with forward bolt" (9 mm + carbine, real, processed) by SuperPhat, CC0 — trimmed to start at the shot
+  smg: { near: 'smg-9mm.wav', vol: .5 },
+  // Freesound 410442 "EnfieldRifle" (real WW2 bolt-action, layered) by SuperPhat, CC0
+  sr: { near: 'sniper-enfield.wav', vol: .85 }, // the loudest gun in the game
 };
 const recordings = {}; // id → { near, far } decoded AudioBuffers
 for (const [id, f] of Object.entries(RECORDED)) for (const k of ['near', 'far']) if (f[k])
