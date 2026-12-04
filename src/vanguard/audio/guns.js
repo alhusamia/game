@@ -18,6 +18,8 @@ const ACTION = {
 export const RECORDED = {
   // BigSoundBank s2853 "Rifle: Shot #1" (a shotgun at a clay range) + s0397 "Shot of Winchester Magnum XTR", both CC0
   sg: { near: 'shotgun-close.wav', far: 'shotgun-far.wav' },
+  // BigSoundBank s0438 "Shot in .357 Magnum" (studio, CC0); dry: add an outdoor tail so it sits with the field recordings
+  pistol: { near: 'pistol-357.wav', dry: true, vol: .35 }, // vol: recordings differ in level; this sits a bit under the shotgun
 };
 const recordings = {}; // id → { near, far } decoded AudioBuffers
 for (const [id, f] of Object.entries(RECORDED)) for (const k of ['near', 'far']) if (f[k])
@@ -41,8 +43,10 @@ function actionLayers(V) {
 function gun(id, quiet = false) {
   const R = recordings[id];
   if (R?.near) { // real recording: suppressed = same shot with the crack and the long report taken out, plus the can's thump
-    if (quiet) { sample(R.near, { lp: 1300, hp: 120, vol: .3, cut: .1 }); noise(.07, { freq: 900, to: 220, vol: .12 }); } else sample(R.near);
-    actionLayers(ACTION[id] || ACTION.ar); return;
+    const V = ACTION[id] || ACTION.ar, g = RECORDED[id].vol ?? 1;
+    if (quiet) { sample(R.near, { lp: 1300, hp: 120, vol: .3 * g, cut: .1 }); noise(.07, { freq: 900, to: 220, vol: .12 }); } else sample(R.near, { vol: .9 * g });
+    if (RECORDED[id].dry && !quiet) noise(V.tail[1] * 1.6, { freq: 1500, to: 180, vol: V.tail[0] * 1.3, bus: verb, delay: .01 }); // outdoor tail
+    actionLayers(V); return;
   }
   if (quiet) { noise(.03, { freq: 5000, type: 'highpass', vol: .1 }); noise(.08, { freq: 1200, to: 300, vol: .14 }); tone(110, .06, { to: 60, vol: .12 }); }
   else if (id === 'sg') { noise(.015, { freq: 5000, type: 'highpass', vol: .15 }); tone(90, .18, { to: 35, vol: .7 }); noise(.16, { freq: 2200, to: 200, vol: .65 }); noise(.5, { freq: 1100, to: 180, vol: .25, bus: verb });
@@ -53,7 +57,7 @@ function farShot(pos, id = 'ar') {
   const d = pos.distanceTo(camera.position), rel = angDiff(Math.atan2(-(pos.x - camera.position.x), -(pos.z - camera.position.z)), player.yaw), pan = -Math.sin(rel) * .8, R = recordings[id];
   if (R) { // recorded: quieter, duller and later with distance, more echo far away
     const V = ACTION[id] || ACTION.ar, delay = d / 343, v = clamp(1 - d / 110, .05, 1) * .55, lp = Math.max(500, 6500 - d * 65);
-    sample(R.far || R.near, { vol: v * 1.1, delay, pan, lp }); noise(V.tail[1] * .9, { freq: Math.min(lp, 900), to: 120, vol: V.tail[0] * v * d / 80, pan, bus: verb, delay }); return;
+    sample(R.far || R.near, { vol: v * 1.1 * (R.far ? 1 : RECORDED[id].vol ?? 1), delay, pan, lp }); noise(V.tail[1] * .9, { freq: Math.min(lp, 900), to: 120, vol: V.tail[0] * v * d / 80, pan, bus: verb, delay }); return;
   }
   const v = clamp(1 - d / 100, .04, 1) * .32, f = Math.max(450, 4200 - d * 55);
   noise(.12, { freq: f, to: f * .3, vol: v, pan }); tone(110, .1, { to: 40, vol: v * .6, pan });
