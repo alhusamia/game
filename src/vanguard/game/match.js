@@ -40,7 +40,7 @@ export function damage(t, amount, by, head, src, at) { // src: undefined = gun, 
   if (!t.alive || !foe(t, by)) return false;
   if (NET.client) { if (by.isPlayer && t.protectT <= 0) netHit(t, amount, head, src); return false; } // online, a friend's hit is a claim: the host referees and replies
   if (t.protectT > 0) return false;
-  if (t.isPlayer && ['air', 'mortar', 'bomber', 'missile'].includes(src) && has('mask')) amount *= KSR.maskFactor; // blast mask: all explosives
+  if (t.isPlayer && ['air', 'mortar', 'bomber', 'missile', 'frag'].includes(src) && has('mask')) amount *= KSR.maskFactor; // blast mask: all explosives
   t.hp -= amount; t.hurtT = match.time; t.hurtBy = by; t.dmg.set(by, match.time);
   hurtFeedback(t, amount, by, at); hostHurt(t, by, amount, head, at, src);
   if (!t.isPlayer) { t.errY += rnd(-.07, .07); t.errP += rnd(.02, .07); } // bots flinch too: their aim is thrown off when hit

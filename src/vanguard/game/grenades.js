@@ -27,7 +27,7 @@ export function addNade(o, vel, by, visual = false) { // visual: someone else's 
 }
 const inside = p => p.y < R || boxes.some(b => p.x > b.min.x - R && p.x < b.max.x + R && p.y > b.min.y - R && p.y < b.max.y + R && p.z > b.min.z - R && p.z < b.max.z + R);
 export function grenadeStep(h) {
-  if (W.grenT > 0) { // the throw: pin out at 25 %, released at the hitAt share
+  if (W.grenT > 0 && player.alive) { // the throw: pin out at 25 %, released at the hitAt share (killed mid-throw: it never leaves the hand)
     W.grenT = Math.max(0, W.grenT - h); const pr = 1 - W.grenT / GRENADE.time;
     if (!W.grenPin && pr >= .22) { W.grenPin = true; SND.grenade?.('pin'); }
     if (!W.grenOut && pr >= GRENADE.releaseAt) {

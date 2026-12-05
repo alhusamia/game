@@ -16,7 +16,7 @@ import { damage, endMatch, hurtFeedback, kill } from '../game/match.js';
 import { FLAGS, setFlag } from '../game/modes.js';
 import { spawn } from '../game/spawns.js';
 import { addNade } from '../game/grenades.js';
-import { GFX, puff, tracer } from '../render/fx.js';
+import { GFX, hitmarker, puff, tracer } from '../render/fx.js';
 import { scene } from '../render/scene.js';
 import { botRifle, hitReact, makeSoldier } from '../render/soldiers.js';
 import { MAPS, MAP_ID } from '../world/maps.js';
@@ -197,7 +197,7 @@ function event(ev) { // host events, replayed on a friend's game
   if (ev.t === 'hurt' && v) {
     if (v === player) { player.hp = ev.hp; hurtFeedback(player, ev.a, k || player, ev.at ? new V3(...ev.at) : null, ev.s); }
     else { v.hp = ev.hp; if (v.mesh) { v.flashT = .1; v.mesh.userData.hitT = .18; } if (k) hitReact(v, v.pos.clone().sub(k.pos).normalize(), ev.h ? 'head' : 'body', ev.a / 35); }
-  } else if (ev.t === 'kill' && v && k) { if (v.alive) kill(v, k, !!ev.h, ev.s || undefined); }
+  } else if (ev.t === 'kill' && v && k) { if (v.alive) kill(v, k, !!ev.h, ev.s || undefined); if (k === player && v !== player) hitmarker('kill'); } // (your shot only knew it hit: the host says it killed)
   else if (ev.t === 'spawn' && v) {
     if (v === player) { if (match.state === 'loading') pending = ev; else spawnMe(ev); } // (it can beat this game's own match start: held until then)
     else showAlive(v, ...ev.p);

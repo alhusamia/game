@@ -31,7 +31,7 @@ export const FLAGS = MODE_ID !== 'dom' ? [] : (MAP.data?.flags || [[-24, 0], [0,
   const pos = new V3(x, 0, z), ring = new THREE.Mesh(new THREE.RingGeometry(DOM.radius - .2, DOM.radius, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .75, depthWrite: false }));
   const disc = new THREE.Mesh(new THREE.CircleGeometry(DOM.radius - .2, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .1, depthWrite: false }));
   for (const m of [ring, disc]) { m.rotation.x = -Math.PI / 2; m.position.copy(pos).setY(.03); scene.add(m); }
-  const icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: letterTex(n), depthTest: false, transparent: true, sizeAttenuation: false })); icon.scale.setScalar(.045); // fixed on-screen size, seen through walls icon.position.copy(pos).setY(4.2); icon.renderOrder = 10; scene.add(icon);
+  const icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: letterTex(n), depthTest: false, transparent: true, sizeAttenuation: false })); icon.scale.setScalar(.045); icon.position.copy(pos).setY(4.2); icon.renderOrder = 10; scene.add(icon); // fixed on-screen size, seen through walls
   return { n, pos, owner: -1, capTeam: -1, prog: 0, ring, disc, icon };
 });
 // --- Kill Confirmed: glowing tags dropped by the fallen ---

@@ -51,7 +51,7 @@ export function chooseSpawn(c, list = chars, now = match.time, initial = false) 
     if (s > bestS) { bestS = s; best = sp; }
   }
   if (bestS < .1) { // fallback: farthest from enemies, longer protection
-    let far = -1; for (const sp of P) { if (sp === c.lastSpawn) continue; const d = Math.min(99, ...list.filter(o => o.alive && foe(o, c)).map(o => o.pos.distanceTo(sp))); if (d > far) { far = d; best = sp; } }
+    let far = -1; for (const sp of P) { if (sp === c.lastSpawn || list.some(o => o !== c && o.alive && o.pos.distanceTo(sp) < 1.5)) continue; const d = Math.min(99, ...list.filter(o => o.alive && foe(o, c)).map(o => o.pos.distanceTo(sp))); if (d > far) { far = d; best = sp; } } // (never onto someone: two killed together would land in each other)
     best.usedT = now; return { sp: best, protect: RULES.protectFallback };
   }
   best.usedT = now; return { sp: best, protect: RULES.protect };

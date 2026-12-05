@@ -49,11 +49,12 @@ function raySphere(o, d, c, r, tMax) {
   const ox = o.x - c.x, oy = o.y - c.y, oz = o.z - c.z, b = ox * d.x + oy * d.y + oz * d.z, disc = b * b - (ox * ox + oy * oy + oz * oz - r * r);
   if (disc < 0) return null; const t = -b - Math.sqrt(disc); return t >= 0 && t <= tMax ? t : null;
 }
-function rayCyl(o, d, cx, cz, r, y0, y1, tMax) {
-  const ox = o.x - cx, oz = o.z - cz, a = d.x * d.x + d.z * d.z; if (a < 1e-8) return null;
-  const b = ox * d.x + oz * d.z, disc = b * b - a * (ox * ox + oz * oz - r * r); if (disc < 0) return null;
-  const t = (-b - Math.sqrt(disc)) / a; if (t < 0 || t > tMax) return null;
-  const y = o.y + d.y * t; return y >= y0 && y <= y1 ? t : null;
+function rayCyl(o, d, cx, cz, r, y0, y1, tMax) { // a ray against an upright cylinder with caps: the nearest entry through its side, top or bottom
+  const ox = o.x - cx, oz = o.z - cz, a = d.x * d.x + d.z * d.z; let best = null;
+  if (a >= 1e-8) { const b = ox * d.x + oz * d.z, disc = b * b - a * (ox * ox + oz * oz - r * r);
+    if (disc >= 0) { const t = (-b - Math.sqrt(disc)) / a, y = o.y + d.y * t; if (t >= 0 && t <= tMax && y >= y0 && y <= y1) best = t; } }
+  if (d.y) for (const cy of [y0, y1]) { const t = (cy - o.y) / d.y, x = ox + d.x * t, z = oz + d.z * t; if (t >= 0 && t <= (best ?? tMax) && x * x + z * z <= r * r) best = t; } // steep shots (from above, or up from below) come in through a cap
+  return best;
 }
 export function worldHit(o, d, tMax) {
   let best = null;

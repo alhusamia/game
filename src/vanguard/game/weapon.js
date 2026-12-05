@@ -58,7 +58,7 @@ export function playerFire() {
   R.vz += kb * 35 * a; R.vx += kr * DEG * 35 * a; R.vr += rnd(-1, 1) * kz * DEG * 35 * a; R.vy += rnd(-.6, .6) * kz * DEG * 25 * a;
   flashLight.position.copy(o).addScaledVector(aimDir, 1); flashLight.intensity = G.quiet ? 1.5 : 6 * gf.flash; vmFlashLight.intensity = G.quiet ? .15 : 1.6 * gf.flash;
   if (gf.eject) W.ejectAt = match.time + gf.eject * 60 / G.rpm; else shell(gf); // bolt / pump guns throw the case when the action is worked
-  SND.gun(G.id, G.quiet); // each weapon's own voice (audio/guns.js) if (S.shake) view.shake = Math.max(view.shake, .15 * W.kick);
+  SND.gun(G.id, G.quiet); if (S.shake) view.shake = Math.max(view.shake, .15 * W.kick); // each weapon's own voice (audio/guns.js)
   P.protectT = 0; P.firedT = match.time;
 }
 
