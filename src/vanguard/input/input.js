@@ -9,7 +9,7 @@ import { toDeploy } from '../ui/screens.js';
 import { openSettings } from '../ui/settings.js';
 import { NET, leaveRoom } from '../net/sync.js';
 
-export const keys = new Set(), tapped = new Set();
+const keys = new Set(); export const tapped = new Set();
 export const k = (...c) => c.some(x => keys.has(x)), tap = c => tapped.has(c);
 
 

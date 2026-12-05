@@ -22,5 +22,3 @@ export const GUNDARK = new THREE.MeshStandardMaterial({ color: 0x0b0c0d, metalne
 
 export const POLY = new THREE.MeshStandardMaterial({ color: 0x1c1d1f, roughness: .68, bumpMap: STIPPLE, bumpScale: 1.2 }), TAN = new THREE.MeshStandardMaterial({ color: 0x8a7556, roughness: .72, bumpMap: STIPPLE, bumpScale: 1.2 }), RED = new THREE.MeshBasicMaterial({ color: 0xff3030 });
 export const RECV = new THREE.MeshStandardMaterial({ color: 0x24262a, metalness: .3, roughness: .46, bumpMap: GRAIN, bumpScale: .4, roughnessMap: GRAIN }); // anodized aluminium
-export const TUBE = RECV.clone(); TUBE.side = THREE.DoubleSide; // open optic tubes (you look through them)
-export const LENS = new THREE.MeshStandardMaterial({ color: 0x7fb0d8, transparent: true, opacity: .16, roughness: .05, metalness: .6, depthWrite: false });
