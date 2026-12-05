@@ -12,6 +12,7 @@ export const GUNS = {
   ar: { file: 'ar', rot: [0, 0, 0], len: .9, hide: ['acog', 'gps', 'belt', 'bullets'], mag: 'magazine', ch: 'bolt_carrier', off: [0, 0, 0], top: .006, pitch: .05, grip: [-.12, -.05], fore: [-.005, -.42] },
   br: { file: 'br', rot: [0, Math.PI / 2, 0], barrel: 'Barrel_Low', len: .99, hide: ['BulletCapsule_Low', 'BulletTip_Low', 'BulletCapsule_Low001', 'BulletTip_Low001'], mag: 'Magazine_Low', ch: 'Charge_Low', off: [0, 0, 0], top: .012, grip: [-.14, .14], fore: [-.025, -.27] },
   smg: { file: 'smg', rot: [0, Math.PI, 0], len: .7, hide: ['part_pile', 'Plane'], off: [0, 0, 0], top: .01, grip: [-.1, .25], fore: [-.07, -.01] },
+  smg2: { file: 'smg2', rot: [0, Math.PI, 0], len: .63, hide: ['frontGrip_low', 'tape_low', 'cable_low', 'light_low'], mag: 'mag_low', ch: 'handle_low', off: [0, 0, 0], top: .016, grip: [-.075, .1], fore: [-.04, -.14], adsZ: -.27 }, // Kriss Vector style; its foregrip and weapon light hidden (the game's attachments go on instead)
   lmg: { file: 'lmg', rot: [0, Math.PI, 0], len: 1.04, hide: [], off: [0, 0, 0], top: .03, optic: true, grip: [-.1, .12], fore: [-.085, -.4] }, // optic: a magnified sight on the model — aiming looks through it (scope view)
   dmr: { file: 'dmr', rot: [0, Math.PI / 2, 0], len: 1.1, hide: ['Lamp', 'Camera'], mag: 'mag_05', ch: 'charginghandle_01', off: [0, 0, 0], top: .012, keepScope: true, rail: .052, grip: [-.12, 0], fore: [-.025, -.42] }, // no scope on the model: the game's scope stays, the rifle sits under it
   sr: { file: 'sr', rot: [0, Math.PI, 0], len: 1.3, hide: ['night', 'body_silent1_ingame', 'case_ingame', 'case_ingame001', 'case_ingame002', 'case_ingame003', 'case_ingame004', 'case_ingame005', 'bullet_ingame', 'bullet_ingame001', 'bullet_ingame002', 'bullet_ingame003', 'bullet_ingame004', 'bullet_ingame005'], mag: 'body_magazine2_ingame', ch: 'body_stick1_ingame', off: [0, 0, 0], top: .03, grip: [-.08, .05], fore: [-.03, -.33] }, // its suppressor and night-vision clip-on hidden (the game adds its own suppressor)
@@ -58,6 +59,7 @@ export function wearReal(w, id) {
   r.root.userData.real = true; w.add(r.root); w.updateMatrixWorld(true); u.real = r;
   for (const [k, at] of [[0, c.grip], [1, c.fore]]) if (at) { u.glove[k] = [u.glove[k][0], ...at]; const h = w.children.find(o => o.userData.hand && (k ? o === u.lhand : o !== u.lhand)); h?.position.set(...u.glove[k]); } // the hands go where this model's grip and handguard are
   if (c.grip && id !== 'pistol') u.pose = { ...u.pose, hip: GRIP_AT.map((g, i) => g - u.glove[0][i]) }; // every long gun carried the same way: its pistol grip at one spot low on the right
+  if (c.adsZ) u.pose = { ...u.pose, ads: [u.pose.ads[0], u.pose.ads[1], c.adsZ] }; // aiming: how far ahead of the eye the gun sits (a short gun's stock must end up behind the eye, at the shoulder)
   for (const k of ['mag', 'ch']) if (r[k] && u[k]) r[k + 'Rest'] = { proxy: u[k].position.clone(), part: r[k].position.clone() };
   return true;
 }
