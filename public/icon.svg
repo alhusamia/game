@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Vanguard's tab icon: a film-black frame, a paper-white V, a red pencil stroke under it (the contact-sheet look) -->
+  <rect width="64" height="64" rx="12" fill="#121211"/>
+  <path d="M10 11h13l9 26 9-26h13L38.5 50h-13z" fill="#ecedea"/>
+  <path d="M12 56.5c13-2.2 27-2.6 40-1.4" stroke="#cf3a2e" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+</svg>
