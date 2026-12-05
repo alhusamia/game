@@ -31,7 +31,7 @@ src/
     game/        characters spawns match modes loadout weapon player bots killstreaks sim
     input/       input.js
     ui/          screens hud settings loadout-editor
-    dev/         self-test.js debug.js weapon-lab.js soldier-lab.js
+    dev/         self-test.js debug.js weapon-lab.js soldier-lab.js bake-map.js
 tests/           unit tests (node --test, no browser)
 ```
 
@@ -50,7 +50,10 @@ tests/           unit tests (node --test, no browser)
 - **A weapon:** add an entry to `WEAPONS` and `PRIMARIES` in `config/weapons.js`, give it proportions in
   `makeWeapon()` (`render/weapon-models.js`), add a test line in `tests/`.
 - **A map:** add an entry to `MAPS` in `world/maps.js` (80 × 60 m, build with `both()` so it stays point-symmetric).
-  A map made from a 3D model (`model:` in its entry, see Slums / City) also needs its collision, spawns and flags baked into `world/mapdata/<id>.json`.
+  A map made from a 3D model (Slums / City): put the model in `public/assets/models/maps/<file>/`, add its fit (scale, centre, hidden parts) to
+  `MODEL_MAPS` in `world/model-maps.js` and an entry in `MAPS`, then bake it: with `npm run dev` running, open
+  http://localhost:5173/bake-map.html?map=<id>. It turns the fitted model into collision boxes, checks bots can walk it, picks spawns and
+  flags, draws a top view and saves `world/mapdata/<out>.json`. Re-bake whenever you change that map's fit. Dev only, not deployed.
   The startup self-test checks every spawn is reachable by bots.
 - **A game mode:** add it to `MODES` in `config/modes.js`, put its runtime rules in `game/modes.js`
   (`modeStep`, `checkEnd`, `objectiveGoal`).
