@@ -21,6 +21,7 @@ import { fromAngles, los, worldHit } from '../world/collision.js';
 import { flash, grenadeArm, knifeArm, vm, vmCam, vmFlashLight, vmScene } from './viewmodel.js';
 import { updateHUD } from '../ui/hud.js';
 import { dust } from '../world/dressing.js';
+import { NET } from '../net/net.js';
 
 addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
@@ -47,7 +48,7 @@ renderer.setAnimationLoop(() => {
   if (menu) {
     renderHero(); return; // the deploy screen's enlarged print (render/hero.js)
   }
-  if (!match.paused && match.state !== 'results') { acc += dt; while (acc >= H) { step(H); acc -= H; } }
+  if ((!match.paused || NET.on) && match.state !== 'results') { acc += dt; while (acc >= H) { step(H); acc -= H; } } // (an online match keeps running while you're in the pause menu)
   const P = player;
   // camera
   if (KS.missile && P.alive) { const m = KS.missile; camera.position.copy(m.pos); camera.rotation.set(m.pitch, m.yaw, 0); $('chopInfo').textContent = `${Math.max(0, m.pos.y).toFixed(0)} m · ${W.firing ? 'BOOST' : ''}`; }

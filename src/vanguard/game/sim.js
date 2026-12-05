@@ -13,6 +13,7 @@ import { grenadeStep } from './grenades.js';
 import { spawn } from './spawns.js';
 import { tapped } from '../input/input.js';
 import { showResults } from '../ui/screens.js';
+import { NET, netFollow, netRemote, netTick } from '../net/sync.js';
 
 // =====================================================================
 // FIXED-STEP SIMULATION (60 Hz)
@@ -25,16 +26,18 @@ export function step(h) {
     match.countdown -= h; const n = Math.ceil(match.countdown);
     if (n !== match.lastCount) { match.lastCount = n; if (n > 0) { SND.countdown(n); $('center').innerHTML = `<div class="display mono">${n}</div>`; } else { SND.go(); $('center').innerHTML = `<div class="display" style="color:var(--accent)">GO</div>`; setTimeout(() => { if (match.state === 'live') $('center').innerHTML = ''; }, 700); } }
     if (match.countdown <= 0) match.state = 'live';
-  } else if (match.state === 'live') {
+  } else if (match.state === 'live' && !NET.client) { // (online, a friend's clock and score come from the host)
     match.timeLeft -= h;
     if (match.timeLeft <= 0) { match.timeLeft = 0; if (tied()) match.overtime = true; else endMatch(); }
   } else if (match.state === 'ending') { if ((match.endT -= h) <= 0) showResults(); }
-  if (match.state === 'live' || match.state === 'ending') streakStep(h);
-  if (match.state === 'live') { modeStep(h); targetsStep(h); grenadeStep(h); }
+  if ((match.state === 'live' || match.state === 'ending') && !NET.on) streakStep(h); // (killstreaks are offline-only for now)
+  if (match.state === 'live') { if (!NET.client) { modeStep(h); targetsStep(h); } grenadeStep(h); }
   for (const c of chars) {
+    if (NET.client) { if (c.isPlayer) { if (c.alive) { c.protectT -= h; playerStep(h); } } else netFollow(c, h); continue; } // a friend runs only their own soldier
     if (!c.alive) { if (match.state === 'live' && (c.respawnT -= h) <= 0) spawn(c); continue; }
     c.protectT -= h;
-    c.isPlayer ? playerStep(h) : botStep(c, h);
+    c.isPlayer ? playerStep(h) : c.remote ? netRemote(c, h) : botStep(c, h);
   }
+  netTick(h);
   tapped.clear();
 }

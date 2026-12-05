@@ -17,6 +17,7 @@ import { coneDir, fromAngles, los, moveChar, resolveShot } from '../world/collis
 import { climbTops, findPath, freeAt, walkable } from '../world/nav.js';
 import { LADDERS, climb } from '../world/ladders.js';
 import { BOUNDS } from '../world/builder.js';
+import { netShot } from '../net/sync.js';
 
 export function botStep(b, h) {
   const D = DIFF[S.diff], live = match.state === 'live';
@@ -87,7 +88,7 @@ function botThink(b, D) {
     b.path = findPath(b.pos, goal); b.pathT = match.time + rnd(1.2, 2.4);
   }
 }
-function botFire(b) {
+function botFire(b) { // (bots only run on the host when online; netShot shows their fire to the friends)
   const G2 = b.G || WEAPONS.ar;
   if (b.mag <= 0) { b.reloadT = G2.reloadTac; return; }
   b.mag--; if (b.mag === 0) b.reloadT = G2.reloadTac;
@@ -107,7 +108,7 @@ function botFire(b) {
   const m = u && u.gun.visible ? u.gun.position.clone().addScaledVector(aim, u.gun.userData.len - .08) : o.clone().addScaledVector(aim, .9);
   if (gf.tracer && Math.random() < 1 / (gf.tracer + 1)) tracer(m, hit.point); // some rounds are tracers, like real belts and mags — not a line per bullet
   puff(m, 0xc9c4bb, { size: .05, grow: 4, life: .8, rise: .3, alpha: .12, v: aim.clone().multiplyScalar(.6) });
-  SND.farShot(o, G2.id); b.firedT = match.time; b.protectT = 0;
+  SND.farShot(o, G2.id); b.firedT = match.time; b.protectT = 0; netShot(b, hit.point);
 }
 // what a bot can know without seeing you: gunfire it heard, a teammate's recent sighting, else patrol (sometimes up a catwalk)
 function intel(b) {

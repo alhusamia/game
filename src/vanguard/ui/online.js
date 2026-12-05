@@ -1,0 +1,43 @@
+// The deploy screen's "Play with friends" panel: host a room or join one by code, then the lobby (players, teams, bots).
+// The host's Deploy starts the match for everyone (ui/screens.js); friends wait for it.
+import { SND } from '../audio/sound.js';
+import { FFA, MODE } from '../config/modes.js';
+import { $ } from '../core/util.js';
+import { MAX_PLAYERS, cleanCode } from '../net/net.js';
+import { LOBBY, NET, ONLINE_MODES, hostRoom, joinRoom, leaveRoom, myName, setName, setOption, watchLobby } from '../net/sync.js';
+import { MODE_ID } from '../config/modes.js';
+import { MARK, markPressed } from './screens.js';
+
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const invite = () => `${location.origin}${location.pathname}?join=${NET.code}`;
+export function renderOnline() {
+  const el = $('online'); if (!el) return;
+  const note = LOBBY.msg ? `<p class="net-msg${LOBBY.err ? ' err' : ''}" role="status">${esc(LOBBY.msg)}</p>` : '';
+  if (!NET.on) {
+    const ok = ONLINE_MODES.includes(MODE_ID);
+    el.innerHTML = `<h2 class="roll-h">Play with friends</h2>
+      <div class="net-row"><label class="net-k" for="netName">Your name</label><input id="netName" class="net-in" maxlength="16" value="${esc(myName())}" autocomplete="nickname"></div>
+      <div class="net-row"><button class="pen" id="netHost" ${ok ? '' : 'disabled'}>Host a match</button><span class="net-or">or</span>
+        <input id="netCode" class="net-in code" maxlength="5" placeholder="CODE" aria-label="Room code" autocapitalize="characters" spellcheck="false"><button class="pen" id="netJoin">Join</button></div>
+      ${ok ? '' : `<p class="net-msg">${esc(MODE.name)} is offline only: pick Team Deathmatch, Domination or Free-for-all to host.</p>`}${note}`;
+    $('netName').onchange = () => setName($('netName').value);
+    $('netHost').onclick = () => { SND.click(); setName($('netName').value); hostRoom(); };
+    const go = () => { const c = cleanCode($('netCode').value); if (c.length < 5) { LOBBY.msg = 'Room codes have 5 letters.'; LOBBY.err = true; return renderOnline(); } SND.click(); setName($('netName').value); LOBBY.msg = 'Connecting…'; LOBBY.err = false; renderOnline(); joinRoom(c); };
+    $('netJoin').onclick = go; $('netCode').onkeydown = e => { if (e.key === 'Enter') go(); };
+  } else {
+    const coop = LOBBY.teams === 'coop' && !FFA, list = LOBBY.players.map((p, i) => `<li><span class="net-n">${i + 1}</span>${esc(p.name)}${p.pid === 'host' ? ' <em>host</em>' : ''}${p.pid === NET.myPid && NET.client ? ' <em>you</em>' : ''}</li>`).join('');
+    el.innerHTML = `<h2 class="roll-h">Play with friends</h2>
+      <div class="net-room"><span class="net-k">Room</span><b class="net-code">${esc(NET.code)}</b>${NET.host ? `<button class="pen" id="netCopy">Copy invite link</button>` : ''}<button class="pen" id="netLeave">Leave</button></div>
+      <ol class="net-list">${list}</ol><p class="net-cap">${LOBBY.players.length} of ${MAX_PLAYERS} players${NET.host ? ' · friends join with the code or the link' : ''}</p>
+      ${NET.host && !FFA ? `<div class="words" role="group" aria-label="Teams"><button aria-pressed="${!coop}" data-k="teams" data-v="versus">Friends vs friends</button><button aria-pressed="${coop}" data-k="teams" data-v="coop">Friends vs bots</button></div>` : ''}
+      ${NET.host && !coop ? `<div class="words" role="group" aria-label="Bots"><button aria-pressed="${LOBBY.bots}" data-k="bots" data-v="1">Fill with bots</button><button aria-pressed="${!LOBBY.bots}" data-k="bots" data-v="">No bots</button></div>` : ''}
+      ${NET.client ? `<p class="net-msg">${coop ? 'Friends vs bots' : FFA ? 'Free-for-all' : 'Friends vs friends'} · waiting for the host to deploy</p>` : `<p class="net-msg">Deploy starts the match for everyone.</p>`}${note}`;
+    $('netLeave').onclick = () => { SND.click(); leaveRoom(); };
+    if ($('netCopy')) $('netCopy').onclick = async () => { try { await navigator.clipboard.writeText(invite()); LOBBY.msg = 'Invite link copied.'; LOBBY.err = false; } catch { LOBBY.msg = invite(); LOBBY.err = false; } renderOnline(); };
+    for (const b of el.querySelectorAll('[data-k]')) b.onclick = () => { SND.click(); setOption(b.dataset.k, b.dataset.k === 'bots' ? !!b.dataset.v : b.dataset.v); };
+    markPressed(el);
+  }
+  const btn = $('deployBtn'); // friends wait for the host; the host's Deploy starts everyone
+  if (!btn.disabled || btn.dataset.wait) { const wait = NET.client; btn.disabled = wait; btn.dataset.wait = wait ? '1' : ''; btn.innerHTML = (wait ? 'WAITING' : 'DEPLOY') + (wait ? '' : MARK); }
+}
+watchLobby(renderOnline);

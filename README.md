@@ -4,6 +4,8 @@ A tactical FPS in the browser, built with [three.js](https://threejs.org) and [V
 
 **Play online:** https://alhusamia.github.io/game/ (redeployed automatically on every push to `main`).
 
+**With friends:** up to 6 players, one of them hosts from the deploy screen (*Play with friends*); no server needed. See [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
+
 ## Run
 Double-click **Start Games.command**: it starts a local server and opens the game at http://localhost:5173.
 Close the Terminal window to stop it. (The first run installs packages if `node_modules` is missing.)
@@ -30,7 +32,8 @@ src/
     world/       builder maps dressing collision nav
     game/        characters spawns match modes loadout weapon player bots killstreaks sim
     input/       input.js
-    ui/          screens hud settings loadout-editor
+    net/         net.js (WebRTC host/join) sync.js (online match: lobby, roster, sync)
+    ui/          screens hud settings loadout-editor online
     dev/         self-test.js debug.js weapon-lab.js soldier-lab.js bake-map.js
 tests/           unit tests (node --test, no browser)
 ```

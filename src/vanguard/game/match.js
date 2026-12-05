@@ -18,35 +18,43 @@ import { clearNades } from './grenades.js';
 import { scene, std } from '../render/scene.js';
 import { botRifle } from '../render/soldiers.js';
 import { showDeath } from '../ui/screens.js';
+import { NET, clientStarted, hostHurt, hostKill, netHit } from '../net/sync.js';
 
 export function startMatch() {
   match.time = 0; match.timeLeft = MODE.practice ? Infinity : RULES.timeLimit; match.score = [0, 0]; match.overtime = false; match.firstKill = null; match.deathsLog = []; match.paused = false;
   for (const c of chars) { Object.assign(c, { kills: 0, deaths: 0, assists: 0, headshots: 0, best: 0, caps: 0, tags: 0, denies: 0, alive: false, slot: Math.floor(rnd(0, 3)), firedT: -99, hurtT: -99, hurtBy: null, lastSeen: null, lastSeenT: -99 }); c.pos.set(999, 0, 999); } // nothing carries over from the last match
   resetMode();
-  for (const c of chars) if (!c.isPlayer) { // bots roll a random loadout each match
+  for (const c of chars) if (!c.isPlayer && !NET.on) { // bots roll a random loadout each match (online: the host's roster sets them)
     c.wid = pick(['ar', 'ar', 'br', 'smg', 'smg', 'smg2', 'lmg', 'dmr', 'sr', 'sg']); c.G = stats(c.wid); c.mag = c.G.mag;
     if (c.mesh) { const u = c.mesh.userData; scene.remove(u.gun); u.gun = botRifle(c.wid); scene.add(u.gun); }
   }
   resetStreaks(); clearFx(); clearNades(); resetSpawns();
-  for (const c of chars) spawn(c, true);
+  if (!NET.client) for (const c of chars) spawn(c, true); // (online, a friend's soldiers appear as the host places them)
+  else clientStarted();
   $('feed').innerHTML = ''; $('center').innerHTML = ''; $('board').classList.add('hidden');
   match.state = 'countdown'; match.countdown = 3.999; match.lastCount = 4;
 }
 
 // damage, kills, assists, killfeed
 export function damage(t, amount, by, head, src, at) { // src: undefined = gun, or a killstreak id; at: blast position (damage arrow points there)
-  if (!t.alive || t.protectT > 0 || !foe(t, by)) return false;
+  if (!t.alive || !foe(t, by)) return false;
+  if (NET.client) { if (by.isPlayer && t.protectT <= 0) netHit(t, amount, head, src); return false; } // online, a friend's hit is a claim: the host referees and replies
+  if (t.protectT > 0) return false;
   if (t.isPlayer && ['air', 'mortar', 'bomber', 'missile'].includes(src) && has('mask')) amount *= KSR.maskFactor; // blast mask: all explosives
   t.hp -= amount; t.hurtT = match.time; t.hurtBy = by; t.dmg.set(by, match.time);
-  if (t.isPlayer) { SND.hurt(); showDmgDir(at ? { pos: at } : by); const fl = has('tough') ? .25 : 1; if (S.shake) view.shake = Math.max(view.shake, .5 * fl);
-    view.hurtT = Math.min(1, .45 + amount / 60); if (S.shake) view.punch += (Math.random() < .5 ? -1 : 1) * .045 * fl; // red flash + head roll
-    if (!remote()) { t.pitch += rnd(.015, .04) * fl; t.yaw += rnd(-.025, .025) * fl; } } // flinch
-  if (t.mesh) { t.flashT = .1; t.mesh.userData.hitT = .18; }
+  hurtFeedback(t, amount, by, at); hostHurt(t, by, amount, head, at, src);
   if (!t.isPlayer) { t.errY += rnd(-.07, .07); t.errP += rnd(.02, .07); } // bots flinch too: their aim is thrown off when hit
   if (t.hp > 0) return false;
   kill(t, by, head, src); return true;
 }
+export function hurtFeedback(t, amount, by, at) { // what a hit looks and sounds like (online friends get it from the host's events)
+  if (t.isPlayer) { SND.hurt(); showDmgDir(at ? { pos: at } : by); const fl = has('tough') ? .25 : 1; if (S.shake) view.shake = Math.max(view.shake, .5 * fl);
+    view.hurtT = Math.min(1, .45 + amount / 60); if (S.shake) view.punch += (Math.random() < .5 ? -1 : 1) * .045 * fl; // red flash + head roll
+    if (!remote()) { t.pitch += rnd(.015, .04) * fl; t.yaw += rnd(-.025, .025) * fl; } } // flinch
+  if (t.mesh) { t.flashT = .1; t.mesh.userData.hitT = .18; }
+}
 export function kill(v, k, head, src) {
+  hostKill(v, k, head, src);
   v.alive = false; v.deaths++; v.respawnT = RULES.respawn; v.streak = 0; match.deathsLog.push({ p: v.pos.clone(), t: match.time });
   if (v.mesh) { // pick the fall from where the killing shot came from (relative to the victim's facing)
     const u = v.mesh.userData, rel = angDiff(Math.atan2(-(k.pos.x - v.pos.x), -(k.pos.z - v.pos.z)), v.yaw);
@@ -57,16 +65,16 @@ export function kill(v, k, head, src) {
   k.kills++; if (head) k.headshots++;
   if (!src || src === 'knife' || src === 'frag') { // killstreak kills don't build streaks (knife kills do)
     k.streak++; k.best = Math.max(k.best, k.streak);
-    if (k.isPlayer) { for (const id of MYSTREAKS) if (k.streak === streakCost(id)) { KS.inv[id] = (KS.inv[id] || 0) + 1; banner(`${STREAKS[id].name.toUpperCase()} READY · PRESS ${4 + MYSTREAKS.indexOf(id)}`); SND.ready(); } }
-    else if (!FFA) { if (k.streak === 3) callUAV(k.team, k); else if (k.streak === 5) botAirstrike(k, 'mortar'); else if (k.streak === 7) botAirstrike(k); } // no shared radar in FFA
+    if (k.isPlayer && !NET.on) { for (const id of MYSTREAKS) if (k.streak === streakCost(id)) { KS.inv[id] = (KS.inv[id] || 0) + 1; banner(`${STREAKS[id].name.toUpperCase()} READY · PRESS ${4 + MYSTREAKS.indexOf(id)}`); SND.ready(); } }
+    else if (!FFA && !NET.on) { if (k.streak === 3) callUAV(k.team, k); else if (k.streak === 5) botAirstrike(k, 'mortar'); else if (k.streak === 7) botAirstrike(k); } // no shared radar in FFA
   }
   if (k.isPlayer && has('scav') && !src) { const d = new THREE.Mesh(new THREE.BoxGeometry(.4, .25, .3), std(0x3d4a2e, { emissive: 0x2a3a10, emissiveIntensity: .8 })); d.position.copy(v.pos).setY(v.pos.y + .15); d.castShadow = true; scene.add(d); KS.drops.push(d); }
   if (!match.firstKill) match.firstKill = k;
   for (const [a, t] of v.dmg) if (a !== k && foe(a, v) && match.time - t < RULES.assistWindow) a.assists++;
-  if (match.state === 'live') { if (MODE_ID === 'tdm') match.score[k.team]++; else if (MODE_ID === 'kc') dropTag(v); } // a late airstrike can't flip the result
+  if (match.state === 'live' && !NET.client) { if (MODE_ID === 'tdm') match.score[k.team]++; else if (MODE_ID === 'kc') dropTag(v); } // a late airstrike can't flip the result
   feed(k, v, head, src);
   if (v.isPlayer) { closePicker(); showDeath(k, head, src); if (KS.chopper) endChopper(); if (KS.missile) endMissile(); }
-  checkEnd();
+  if (!NET.client) checkEnd(); // (online, the host decides when it ends)
 }
 function feed(k, v, head, src) {
   const el = document.createElement('div'); el.className = 'kf';

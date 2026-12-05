@@ -1,0 +1,203 @@
+// Online play, the game side. The host runs the match as usual (bots, damage, score, flags, clock) and is the referee;
+// each friend's browser moves and shoots its own soldier exactly as offline and reports it. What travels:
+//   friend → host: hello, own state ~30/s (position, look, gun), shots (for everyone's tracers), hit claims, grenade throws
+//   host → friends: lobby, start (roster), snapshots ~20/s (every soldier, score, clock, flags, shots), events (hurt, kill, spawn, grenade, end)
+// Friendly fire stays off (config/modes.js foe()). Killstreaks and Kill Confirmed are offline-only for now.
+import { SND } from '../audio/sound.js';
+import { FFA, MODE, MODE_ID } from '../config/modes.js';
+import { RULES } from '../config/tuning.js';
+import { WEAPONS, stats } from '../config/weapons.js';
+import { S } from '../core/settings.js';
+import { match } from '../core/state.js';
+import { V3, clamp, pick } from '../core/util.js';
+import { chars, makeChar, player } from '../game/characters.js';
+import { CLASSES, classWeapon } from '../game/loadout.js';
+import { damage, endMatch, hurtFeedback, kill } from '../game/match.js';
+import { FLAGS, setFlag } from '../game/modes.js';
+import { spawn } from '../game/spawns.js';
+import { addNade } from '../game/grenades.js';
+import { GFX, puff, tracer } from '../render/fx.js';
+import { scene } from '../render/scene.js';
+import { botRifle, hitReact, makeSoldier } from '../render/soldiers.js';
+import { MAP_ID } from '../world/maps.js';
+import { MAX_PLAYERS, NET, PROTOCOL, brokerError, broadcast, host, join, reset, send } from './net.js';
+
+export { NET };
+export const ONLINE_MODES = ['tdm', 'dom', 'ffa']; // (Kill Confirmed and the Range stay offline)
+export const LOBBY = { players: [], teams: 'versus', bots: true, msg: '', err: false, started: false }; // players: { pid, name }
+let onLobby = () => {}; export const watchLobby = f => { onLobby = f; };
+const changed = () => onLobby();
+NET.onStatus = (s, err) => { LOBBY.msg = s; LOBBY.err = err; changed(); };
+let deployFlow = () => {}; export const setDeployFlow = f => { deployFlow = f; }; // ui/screens.js: lock the mouse, loading screen, startMatch
+
+export const myName = () => (localStorage.getItem('vanguard-name') || '').trim() || `Player ${Math.floor(Math.random() * 90 + 10)}`;
+export const setName = n => localStorage.setItem('vanguard-name', n.slice(0, 16));
+const byNid = n => chars.find(c => c.nid === n);
+
+// ---------- lobby ----------
+export async function hostRoom() {
+  if (!ONLINE_MODES.includes(MODE_ID)) { LOBBY.msg = `${MODE.name} is offline only. Pick Team Deathmatch, Domination or Free-for-all to play online.`; LOBBY.err = true; changed(); return; }
+  try { await host(); } catch (e) { LOBBY.msg = brokerError(e); LOBBY.err = true; changed(); return; }
+  LOBBY.players = [{ pid: 'host', name: myName() }]; LOBBY.started = false; LOBBY.msg = ''; changed();
+}
+export async function joinRoom(code) {
+  try { await join(code); } catch (e) { LOBBY.msg = brokerError(e); LOBBY.err = true; changed(); return; }
+  send({ t: 'hello', v: PROTOCOL, name: myName() });
+}
+export function leaveRoom() { document.body.classList.remove('net'); if (NET.client) send({ t: 'bye' }); else broadcast({ t: 'closed' }); reset(); LOBBY.players = []; LOBBY.started = false; LOBBY.msg = ''; for (const c of chars) c.remote = null; changed(); }
+const lobbyMsg = () => ({ t: 'lobby', players: LOBBY.players, teams: LOBBY.teams, bots: LOBBY.bots, mode: MODE_ID, map: MAP_ID, diff: S.diff });
+export function setOption(k, v) { LOBBY[k] = v; broadcast(lobbyMsg()); changed(); }
+// a friend whose game has another map or mode loaded reloads into the host's, then rejoins by itself
+const rejoinKey = 'vanguard-rejoin';
+export function autoJoin() {
+  const url = new URLSearchParams(location.search).get('join'), saved = sessionStorage.getItem(rejoinKey);
+  sessionStorage.removeItem(rejoinKey);
+  const code = (saved || url || '').toUpperCase(); if (code) joinRoom(code);
+}
+
+// ---------- the host's match: roster, start ----------
+function buildRoster() { // humans first (host = 0), then bots filling each side to 6 (FFA: 12 in all)
+  const coop = LOBBY.teams === 'coop' && !FFA, roster = [];
+  LOBBY.players.forEach((p, i) => roster.push({ nid: i, name: p.name, team: FFA ? 0 : coop ? 0 : i % 2, pid: p.pid, bot: false }));
+  const names = ['Atlas', 'Birch', 'Cobalt', 'Drift', 'Ember', 'Flint', 'Gale', 'Harbor', 'Iris', 'Jett', 'Kestrel', 'Lynx', 'Moss', 'Nomad', 'Onyx', 'Pike'].sort(() => Math.random() - .5);
+  const fill = (team, n) => { for (let k = 0; k < n; k++) roster.push({ nid: roster.length, name: names.pop(), team, pid: null, bot: true, wid: pick(['ar', 'ar', 'br', 'smg', 'smg', 'smg2', 'lmg', 'dmr', 'sr', 'sg']) }); };
+  if (FFA) { if (LOBBY.bots) fill(1, Math.max(0, 12 - roster.length)); }
+  else for (const t of [0, 1]) { const have = roster.filter(r => r.team === t).length; if (LOBBY.bots || coop) fill(t, Math.max(0, (coop && t === 1 ? RULES.teamSize : LOBBY.bots ? RULES.teamSize : 0) - have)); }
+  return roster;
+}
+function applyRoster(roster, mine) { // both sides: the soldiers of this match, the local player at its slot
+  for (const c of chars) if (c !== player && c.mesh) { c.mesh.visible = false; c.mesh.userData.gun.visible = false; }
+  const pool = chars.filter(c => c !== player); chars.length = 0;
+  for (const r of roster) {
+    let c;
+    if (r.pid === mine) { c = player; c.name = 'You'; } else { c = pool.shift() || makeChar(r.name, r.team, false); c.name = r.name; c.isPlayer = false; }
+    Object.assign(c, { nid: r.nid, team: r.team, bot: r.bot, remote: !r.bot && r.pid !== mine ? r.pid : null, wid: r.wid || c.wid || 'ar', aimHold: !r.bot });
+    if (c !== player) { c.G = stats(c.wid); c.mag = c.G.mag; if (!c.mesh) { c.mesh = makeSoldier(c.team); c.mesh.visible = false; } setGun(c, c.wid); c.net = { tgt: new V3(), have: false }; }
+    chars.push(c);
+  }
+  document.body.classList.add('net'); // (the HUD hides what online play leaves out)
+}
+function setGun(c, wid) { const u = c.mesh?.userData; if (!u || u.gunId === wid) return; scene.remove(u.gun); u.gun = botRifle(wid); u.gun.visible = false; scene.add(u.gun); u.gunId = wid; c.wid = wid; c.G = stats(wid); }
+export function hostStart() { // the host's Deploy: everyone into the match
+  if (!NET.host) return false;
+  const roster = buildRoster(); applyRoster(roster, 'host');
+  for (const p of LOBBY.players) if (p.pid !== 'host') send({ t: 'start', roster, you: p.pid, mode: MODE_ID, map: MAP_ID, diff: S.diff }, p.pid);
+  LOBBY.started = true; changed(); deployFlow(); return true;
+}
+
+// ---------- per-step work (called from game/sim.js) ----------
+let sendT = 0; const Q = []; // the host's event queue, flushed with each snapshot
+export const queue = ev => { if (NET.host) Q.push(ev); };
+export function netRemote(c, h) { // host: a friend's soldier between their reports (their own game moves it)
+  if (match.time - c.hurtT > RULES.regenDelay && c.hp < 100) c.hp = Math.min(100, c.hp + RULES.regenRate * h);
+  if (c.protectT > 0 && c.spawnPos && c.pos.distanceTo(c.spawnPos) > 2) c.protectT = 0;
+  follow(c, h);
+}
+export function netFollow(c, h) { follow(c, h); } // friend: everyone else, from the host's snapshots
+function follow(c, h) { if (!c.net?.have || !c.alive) return; const k = 1 - Math.exp(-h * 16); c.pos.lerp(c.net.tgt, k); if (c.pos.distanceTo(c.net.tgt) > 4) c.pos.copy(c.net.tgt); } // smooth, snap after a teleport
+export function netTick(h) {
+  if (!NET.on || !LOBBY.started) return;
+  sendT -= h; if (sendT > 0) return;
+  if (NET.client) { sendT = 1 / 30; const P = player;
+    send({ t: 'st', p: [P.pos.x, P.pos.y, P.pos.z].map(r3), v: [P.vel.x, P.vel.z].map(r3), yaw: r3(P.yaw), pitch: r3(P.pitch), h: r3(P.h), wid: myWid(), sp: P.sprinting ? 1 : 0 }); return; }
+  sendT = 1 / 20;
+  broadcast({ t: 'snap', st: match.state, tl: Math.round(match.timeLeft), sc: match.score, fl: FLAGS.map(f => [f.owner, f.capTeam, r3(f.prog)]),
+    ch: chars.map(c => [c.nid, r3(c.pos.x), r3(c.pos.y), r3(c.pos.z), r3(c.yaw), r3(c.pitch), r3(c.h), c.alive ? 1 : 0, Math.round(c.hp), r3(c.vel.x), r3(c.vel.z), c.isPlayer ? myWid() : c.wid, c.sprinting ? 1 : 0, c.kills, c.deaths, c.assists]),
+    ev: Q.splice(0) });
+}
+const r3 = x => Math.round(x * 1000) / 1000;
+const myWid = () => classWeapon(CLASSES[S.cls] || CLASSES[0]);
+
+// ---------- hooks the game calls ----------
+export function netHit(t, amount, head, src) { send({ t: 'hit', v: t.nid, a: Math.round(amount), h: head ? 1 : 0, s: src || 0 }); } // friend: a claim; the host referees
+export function netShot(c, end) { // a shot was fired here: everyone else draws its muzzle flash, tracer and sound
+  if (!NET.on || !LOBBY.started) return; const e = [r3(end.x), r3(end.y), r3(end.z)];
+  if (NET.client) send({ t: 'fx', e }); else queue({ t: 'shot', c: c.nid, e });
+}
+export function netNade(o, v) { if (!NET.on || !LOBBY.started) return; const m = { t: 'nade', o: o.toArray().map(r3), v: v.toArray().map(r3), by: player.nid }; if (NET.client) send(m); else queue(m); }
+function shotFx(c, end) { // someone else's shot, drawn here (like a bot's: render only)
+  if (!c || !c.alive) return; const u = c.mesh?.userData, G2 = c.G || WEAPONS.ar, gf = GFX[G2.id] || GFX.ar;
+  const o = new V3(c.pos.x, c.pos.y + c.h - .12, c.pos.z), e = new V3(...end), dir = e.clone().sub(o).normalize();
+  if (u) { u.kick = 1; u.flashT = .05; u.flashK = gf.flash; u.flashQ = false; }
+  const m = u && u.gun.visible ? u.gun.position.clone().addScaledVector(dir, u.gun.userData.len - .08) : o.clone().addScaledVector(dir, .9);
+  if (gf.tracer && Math.random() < 1 / (gf.tracer + 1)) tracer(m, e);
+  puff(m, 0xc9c4bb, { size: .05, grow: 4, life: .8, rise: .3, alpha: .12, v: dir.clone().multiplyScalar(.6) });
+  SND.farShot(o, G2.id); c.firedT = match.time; c.protectT = 0;
+}
+
+// ---------- messages ----------
+NET.onMessage = (m, from) => { if (NET.host) hostMsg(m, from); else clientMsg(m); };
+NET.onPeerLeft = pid => { // host: a friend closed their game; mid-match their soldier carries on as a bot
+  LOBBY.players = LOBBY.players.filter(p => p.pid !== pid); broadcast(lobbyMsg());
+  const c = chars.find(x => x.remote === pid); if (c) { c.remote = null; c.bot = true; c.aimHold = false; c.name += ' (bot)'; }
+  changed();
+};
+NET.onHostLost = () => { document.body.classList.remove('net'); LOBBY.players = []; LOBBY.started = false; LOBBY.msg = 'The host left, so the match ended.'; LOBBY.err = true; for (const c of chars) c.remote = null; changed(); hostGone(); };
+let hostGone = () => {}; export const setHostGone = f => { hostGone = f; };
+
+function hostMsg(m, pid) {
+  const c = chars.find(x => x.remote === pid);
+  if (m.t === 'hello') {
+    if (m.v !== PROTOCOL) return send({ t: 'bad', why: 'Your game is a different version from the host’s. Both reload the page and try again.' }, pid);
+    if (LOBBY.started) return send({ t: 'bad', why: 'That match has already started. Ask the host to let you in after it ends.' }, pid);
+    if (LOBBY.players.length >= MAX_PLAYERS) return send({ t: 'bad', why: `The room is full (${MAX_PLAYERS} players).` }, pid);
+    LOBBY.players.push({ pid, name: String(m.name || 'Player').slice(0, 16) }); broadcast(lobbyMsg()); changed();
+  } else if (m.t === 'bye') { NET.conns.get(pid)?.close(); }
+  else if (m.t === 'st' && c) { // their own game moves them; the host keeps the latest
+    c.net.tgt.set(...m.p); c.net.have = true; c.vel.set(m.v[0], 0, m.v[1]); c.yaw = m.yaw; c.pitch = m.pitch; c.h = m.h; c.sprinting = !!m.sp; c.aimHold = !m.sp;
+    if (m.wid && WEAPONS[m.wid] && m.wid !== c.wid) setGun(c, m.wid);
+  } else if (m.t === 'fx' && c) { shotFx(c, m.e); queue({ t: 'shot', c: c.nid, e: m.e }); }
+  else if (m.t === 'nade' && c) { addNade(new V3(...m.o), new V3(...m.v), c, true); queue({ ...m, by: c.nid }); }
+  else if (m.t === 'hit' && c) { // a friend says they hit someone: check it makes sense, then it counts
+    const t = byNid(m.v), dmg = clamp(+m.a || 0, 0, 300);
+    if (!t || !t.alive || !c.alive || t === c || !dmg) return;
+    if (t.pos.distanceTo(c.pos) > 160) return; // (no shot reaches past the map)
+    damage(t, dmg, c, !!m.h, m.s || undefined);
+  }
+}
+
+function clientMsg(m) {
+  if (m.t === 'bad') { LOBBY.msg = m.why; LOBBY.err = true; reset(); changed(); }
+  else if (m.t === 'closed') { reset(); LOBBY.players = []; LOBBY.started = false; LOBBY.msg = 'The host closed the room.'; LOBBY.err = true; changed(); hostGone(); }
+  else if (m.t === 'lobby') {
+    Object.assign(LOBBY, { players: m.players, teams: m.teams, bots: m.bots, msg: '', err: false });
+    if (m.mode !== MODE_ID || m.map !== MAP_ID) { S.mode = m.mode; S.map = m.map; S.diff = m.diff; localStorage.setItem('vanguard-settings', JSON.stringify(S)); sessionStorage.setItem(rejoinKey, NET.code); reset(); location.reload(); return; } // load the host's map and mode, then rejoin
+    S.diff = m.diff; changed();
+  } else if (m.t === 'start') { applyRoster(m.roster, m.you); LOBBY.started = true; changed(); deployFlow(); }
+  else if (m.t === 'snap') applySnap(m);
+}
+function applySnap(m) {
+  if (m.st && match.state !== m.st && !(m.st === 'live' && match.state === 'countdown')) { if (m.st === 'ending' && match.state === 'live') endMatch(); else if (m.st === 'live') match.state = 'live'; }
+  match.timeLeft = m.tl; match.score = m.sc;
+  m.fl?.forEach(([o, ct, p], i) => FLAGS[i] && setFlag(FLAGS[i], o, ct, p));
+  for (const ev of m.ev || []) event(ev);
+  for (const [nid, x, y, z, yaw, pitch, h, alive, hp, vx, vz, wid, sp, k, d, a] of m.ch) {
+    const c = byNid(nid); if (!c) continue;
+    Object.assign(c, { kills: k, deaths: d, assists: a });
+    if (c === player) { if (player.alive) player.hp = hp; continue; } // your own position is yours; your health is the host's
+    c.net.tgt.set(x, y, z); if (!c.net.have) c.pos.set(x, y, z); c.net.have = true;
+    Object.assign(c, { yaw, pitch, h, hp, sprinting: !!sp, aimHold: !sp }); c.vel.set(vx, 0, vz);
+    if (wid && wid !== c.wid) setGun(c, wid);
+    if (alive && !c.alive) showAlive(c, x, y, z);
+  }
+}
+function showAlive(c, x, y, z) { c.alive = true; c.pos.set(x, y, z); c.net.tgt.set(x, y, z); if (c.mesh) { c.mesh.visible = true; c.mesh.userData.deadT = 0; c.mesh.userData.gun.visible = true; } }
+function event(ev) { // host events, replayed on a friend's game
+  const v = byNid(ev.v), k = byNid(ev.k);
+  if (ev.t === 'hurt' && v) {
+    if (v === player) { player.hp = ev.hp; hurtFeedback(player, ev.a, k || player, ev.at ? new V3(...ev.at) : null, ev.s); }
+    else { v.hp = ev.hp; if (v.mesh) { v.flashT = .1; v.mesh.userData.hitT = .18; } if (k) hitReact(v, v.pos.clone().sub(k.pos).normalize(), ev.h ? 'head' : 'body', ev.a / 35); }
+  } else if (ev.t === 'kill' && v && k) { if (v.alive) kill(v, k, !!ev.h, ev.s || undefined); }
+  else if (ev.t === 'spawn' && v) {
+    if (v === player) { if (match.state === 'loading') pending = ev; else spawnMe(ev); } // (it can beat this game's own match start: held until then)
+    else showAlive(v, ...ev.p);
+  } else if (ev.t === 'shot') { const c = byNid(ev.c); if (c && c !== player) shotFx(c, ev.e); }
+  else if (ev.t === 'nade') { const by = byNid(ev.by); if (by !== player) addNade(new V3(...ev.o), new V3(...ev.v), by, true); }
+}
+let pending = null;
+function spawnMe(ev) { spawn(player); player.pos.set(...ev.p); player.yaw = ev.y; player.pitch = 0; player.protectT = ev.pr; player.spawnPos = player.pos.clone(); }
+export function clientStarted() { if (pending) { spawnMe(pending); pending = null; } } // game/match.js startMatch(), on a friend's game
+export function hostSpawned(c, protect) { if (NET.host && LOBBY.started) queue({ t: 'spawn', v: c.nid, p: [c.pos.x, c.pos.y, c.pos.z].map(r3), y: r3(c.yaw), pr: protect }); }
+export function hostHurt(t, by, amount, head, at, src) { if (NET.host && LOBBY.started) queue({ t: 'hurt', v: t.nid, k: by.nid, a: Math.round(amount), hp: Math.round(t.hp), h: head ? 1 : 0, at: at ? [at.x, at.y, at.z].map(r3) : 0, s: src || 0 }); }
+export function hostKill(v, k, head, src) { if (NET.host && LOBBY.started) queue({ t: 'kill', v: v.nid, k: k.nid, h: head ? 1 : 0, s: src || 0 }); }
+export const online = () => NET.on && LOBBY.started;

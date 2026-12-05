@@ -15,6 +15,7 @@ import { range, targetHit } from './targets.js';
 import { camera, flashLight } from '../render/scene.js';
 import { flash, popFlash, vmCam, vmFlashLight } from '../render/viewmodel.js';
 import { coneDir, fromAngles, resolveShot } from '../world/collision.js';
+import { netShot } from '../net/sync.js';
 
 // =====================================================================
 // PLAYER WEAPON
@@ -41,6 +42,7 @@ export function playerFire() {
     else if (hit.normal) { decal(hit.point, hit.normal); burst(hit.point, hit.normal, hit.surf, dir); if (i === 0) SND.impact(hit.surf, hit.point); }
   }
   for (const [t, e] of hitsOn) { if (t.protectT > 0) continue; /* spawn-protected: no fake hitmarker */ const dmg = Math.round(e.dmg), k = damage(t, dmg, P, e.head); hitReact(t, e.dir, e.head ? 'head' : e.part, dmg / 35); hitmarker(k ? 'kill' : e.head ? 'head' : 'body'); dmgNumber(e.point, dmg, e.head, k); }
+  netShot(P, first.point); // online: the others draw this shot
   const bu = view.tp && P.mesh?.userData, mz = bu ? bu.gun.position.clone().addScaledVector(aimDir, bu.gun.userData.len - .08) : muzzleWorld();
   if (bu) { bu.kick = 1; bu.flashT = G.quiet ? .02 : .05; bu.flashK = gf.flash; bu.flashQ = G.quiet; }
   if (gf.tracer && W.shots % gf.tracer === 0) tracer(mz, first.point); for (const q of pel) tracer(mz, q); // the shotgun: a few pellets' streaks

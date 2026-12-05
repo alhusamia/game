@@ -13,7 +13,9 @@ import { startMatch } from '../game/match.js';
 import { ffaPlace, playerWon } from '../game/modes.js';
 import { lock } from '../input/input.js';
 import { A } from '../render/scene.js';
+import { LOBBY, NET, hostStart, setDeployFlow, setHostGone } from '../net/sync.js';
 import { renderClasses } from './loadout-editor.js';
+import { renderOnline } from './online.js';
 import { MAP, MAPS, MAP_ID } from '../world/maps.js';
 
 // =====================================================================
@@ -34,20 +36,23 @@ export function toDeploy() {
   for (const b of $('diff').children) b.onclick = () => { S.diff = +b.dataset.i; saveS(); SND.click(); toDeploy(); };
   $('mapSel').innerHTML = Object.entries(MAPS).filter(([id, m]) => !m.practice || id === MAP_ID).map(([id, m], k) => `<button class="frame" aria-pressed="${id === MAP_ID}" data-id="${id}" title="${m.desc}">
     <span class="edge">${k + 1}A</span><span class="shot">${m.practice ? '' : `<img src="${A[`ui/maps/${id}.jpg`]}" alt="" loading="lazy">`}</span><span class="name">${m.name}</span>${id === MAP_ID ? MARK : ''}</button>`).join('');
-  for (const b of $('mapSel').children) b.onclick = () => { if (b.dataset.id === MAP_ID) return; S.map = b.dataset.id; saveS(); SND.click(); location.reload(); }; // maps are built at load, so switching reloads
+  for (const b of $('mapSel').children) b.onclick = () => { if (b.dataset.id === MAP_ID) return; if (NET.on) { LOBBY.msg = 'Leave the room to change map or mode.'; LOBBY.err = true; return renderOnline(); } S.map = b.dataset.id; saveS(); SND.click(); location.reload(); }; // maps are built at load, so switching reloads
   $('modeSel').innerHTML = Object.entries(MODES).map(([id, m], k) => `<button class="frame" aria-pressed="${id === MODE_ID}" data-id="${id}"><span class="edge">${k + 1}</span>
     <span class="shot"><b>${m.name}</b><span>${m.desc}</span></span>${id === MODE_ID ? MARK : ''}</button>`).join('');
-  for (const b of $('modeSel').children) b.onclick = () => { if (b.dataset.id === MODE_ID) return; S.mode = b.dataset.id; saveS(); SND.click(); location.reload(); };
+  for (const b of $('modeSel').children) b.onclick = () => { if (b.dataset.id === MODE_ID) return; if (NET.on) { LOBBY.msg = 'Leave the room to change map or mode.'; LOBBY.err = true; return renderOnline(); } S.mode = b.dataset.id; saveS(); SND.click(); location.reload(); };
   $('goSum').textContent = `${MODE.name} · ${MAP.name}${MODE.practice ? '' : ` · ${DIFF[S.diff].name} bots`}`;
-  wireSounds();
+  renderOnline(); wireSounds();
 }
 const TIPS = ['Hold Tab for the scoreboard', 'Shift to sprint — you cannot fire while sprinting', 'Crouch while sprinting to slide', 'Recoil follows a pattern: learn it and pull against it', 'Right-click to aim down sights for tighter spread', 'Health regenerates after 5 seconds out of combat'];
-$('deployBtn').onclick = () => {
+$('deployBtn').onclick = () => { if (NET.client) return; if (NET.host && hostStart()) return; deploy(); }; // online: the host's Deploy starts everyone (net/sync.js)
+function deploy() {
   SND.click(); lock(); setScreen('loading'); match.state = 'loading';
   $('tip').textContent = pick(TIPS); const bar = $('loadBar'); bar.style.transition = 'none'; bar.style.width = '0';
   requestAnimationFrame(() => { bar.style.transition = 'width 1.2s cubic-bezier(.16,1,.3,1)'; bar.style.width = '100%'; });
   setTimeout(() => { setScreen('hud'); startMatch(); }, 1300);
-};
+}
+setDeployFlow(deploy);
+setHostGone(() => { if (match.state !== 'deploy') toDeploy(); }); // the host left: back to the sheet (the panel says why)
 export function showDeath(k, head, src) {
   $('death').classList.remove('hidden'); $('killer').innerHTML = `<span class="tb">${k.name}</span><span class="bot">BOT</span>`;
   $('killerWep').textContent = (src === 'knife' ? 'Combat knife' : src === 'frag' ? 'Frag grenade' : src ? STREAKS[src].name : (k.G || WEAPONS.ar).full) + (head ? ' · headshot' : ''); W.firing = W.adsHeld = false;
@@ -57,7 +62,7 @@ export function showDeath(k, head, src) {
 
 export function boardHTML() {
   const obj = c => MODE_ID === 'dom' ? `<td class="mono">${c.caps}</td>` : MODE_ID === 'kc' ? `<td class="mono">${c.tags}/${c.denies}</td>` : '', objH = MODE_ID === 'dom' ? '<th>Caps</th>' : MODE_ID === 'kc' ? '<th>Conf/Den</th>' : '', gap = objH ? '<th></th>' : '';
-  const row = c => `<tr class="${c.isPlayer ? 'me' : ''}"><td><span class="${c.team ? 'tb' : 'ta'}">${c.name}</span>${c.isPlayer ? '' : '<span class="bot">BOT</span>'}</td><td class="mono">${c.kills}</td><td class="mono">${c.deaths}</td><td class="mono">${c.assists}</td>${obj(c)}<td class="mono">${c.kills * 100 + c.assists * 50}</td></tr>`;
+  const row = c => `<tr class="${c.isPlayer ? 'me' : ''}"><td><span class="${c.team ? 'tb' : 'ta'}">${c.name}</span>${c.bot ? '<span class="bot">BOT</span>' : ''}</td><td class="mono">${c.kills}</td><td class="mono">${c.deaths}</td><td class="mono">${c.assists}</td>${obj(c)}<td class="mono">${c.kills * 100 + c.assists * 50}</td></tr>`;
   if (FFA) return `<table><tr><th>Free-for-all · first to ${MODE.limit}</th><th>K</th><th>D</th><th>A</th><th>Score</th></tr>${[...chars].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths).map(row).join('')}</table>`;
   const team = t => chars.filter(c => c.team === t).sort((a, b) => (b.kills * 100 + b.assists * 50) - (a.kills * 100 + a.assists * 50)).map(row).join('');
   return `<table><tr><th>Team A · <span class="ta mono">${match.score[0]}</span></th><th>K</th><th>D</th><th>A</th>${objH}<th>Score</th></tr>${team(0)}
@@ -69,6 +74,7 @@ export function showResults() {
   $('rWord').textContent = win ? 'VICTORY' : 'DEFEAT'; $('rWord').style.color = win ? 'var(--accent)' : 'var(--danger)';
   $('rScore').innerHTML = FFA ? `${ffaPlace()}${['st', 'nd', 'rd'][ffaPlace() - 1] || 'th'} of ${chars.length} · <span class="ta">${P.kills}</span> kills` : `<span class="ta">${match.score[0]}</span> — <span class="tb">${match.score[1]}</span>`;
   $('rTable').innerHTML = boardHTML();
+  $('again').disabled = NET.client; $('again').textContent = NET.client ? 'WAITING FOR HOST' : 'PLAY AGAIN';
   const rows = [['Kills', P.kills * XP.kill], ['Headshots', P.headshots * XP.headshot], ['Assists', P.assists * XP.assist], [win ? 'Match win' : 'Match loss', win ? XP.win : XP.loss],
     ['Match completion', XP.completion], ['First blood', match.firstKill === P ? XP.firstKill : 0], ['5-kill streak', P.best >= 5 ? XP.streak5 : 0], ['Flag captures', P.caps * XP.cap], ['Kills confirmed', P.tags * XP.tag], ['Kills denied', P.denies * XP.deny]].filter(r => r[1] > 0);
   const total = rows.reduce((s, r) => s + r[1], 0);
@@ -90,6 +96,6 @@ export function showResults() {
   })();
   wireSounds();
 }
-$('again').onclick = () => { SND.click(); $('deployBtn').onclick(); };
+$('again').onclick = () => { if (NET.client) return; SND.click(); $('deployBtn').onclick(); }; // (online, only the host starts the next match)
 $('toMenu').onclick = () => { SND.click(); toDeploy(); };
 export function wireSounds() { for (const b of document.querySelectorAll('.btn,.seg button')) if (!b.dataset.snd) { b.dataset.snd = 1; b.addEventListener('mouseenter', SND.hover); } }

@@ -54,6 +54,7 @@ export function poseSoldier(c, dt) {
   const m = c.mesh, u = m.userData, B = u.B;
   const fwd = new V3(-Math.sin(c.yaw), 0, -Math.cos(c.yaw)), right = new V3(Math.cos(c.yaw), 0, -Math.sin(c.yaw)), up = new V3(0, 1, 0);
   if (!c.alive) { // ---- death: knees buckle, body slumps, arms go loose, then topple in the direction of the hit ----
+    if (!u.snap) { m.visible = false; u.gun.visible = false; return; } // dead without a recorded fall (online, before the host's first word): not drawn
     u.deadT += dt; const t = u.deadT;
     u.bones.forEach((b, i) => b.quaternion.copy(u.snap[i]));
     const K = u.hitK || 1, d = u.hitDir; // headshot: the body drops at once; heavy rounds knock it down faster and shove it back along the shot

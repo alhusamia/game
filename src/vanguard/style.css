@@ -304,6 +304,31 @@ tr.me td{background:var(--accent-soft)}
 .credits a{color:inherit;text-underline-offset:2px}
 .credits a:hover{color:var(--pencil)}
 
+/* play with friends: the lobby, written on the sheet */
+.online{display:grid;gap:10px}
+.words{display:flex;flex-wrap:wrap;gap:4px 16px}
+.words button{position:relative;background:none;border:0;padding:5px 3px;cursor:pointer;color:var(--ink);font:650 17px/1.1 var(--sheet);font-stretch:78%;opacity:.72;
+  text-decoration:underline 2px transparent;text-underline-offset:6px;transition:text-decoration-color 160ms}
+.words button:hover{opacity:1;text-decoration-color:rgba(181,47,37,.55)}
+.words button[aria-pressed="true"]{opacity:1;text-decoration:none}
+.words .gp{left:-6px;top:-4px;width:calc(100% + 12px);height:calc(100% + 8px)}
+body.net #streak{display:none} /* killstreaks are offline-only for now */
+.online .roll-h{margin:0}
+.net-row,.net-room{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.net-k{font:700 12px/1 var(--sheet);font-stretch:80%;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.net-in{background:transparent;border:0;border-bottom:2px solid var(--ink);border-radius:0;padding:2px 2px 3px;color:var(--ink);font:650 17px/1.2 var(--sheet);font-stretch:80%;width:12ch;caret-color:var(--pencil)}
+.net-in.code{width:7ch;letter-spacing:.18em;text-transform:uppercase;font-weight:800}
+.net-in::placeholder{color:var(--ink-3)}
+.net-in:focus-visible{outline:3px solid var(--pencil);outline-offset:4px}
+.net-or{font:500 14px/1 var(--sheet);color:var(--ink-2)}
+.pen:disabled{color:var(--ink-3);cursor:not-allowed;text-decoration:none}
+.net-code{font:800 34px/1 var(--sheet);font-stretch:62%;letter-spacing:.14em;color:var(--ink);font-variant-numeric:tabular-nums}
+.net-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;font:600 15px/1.35 var(--sheet)}
+.net-list em{font-style:normal;font:700 11px/1 var(--sheet);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);margin-left:4px}
+.net-n{display:inline-block;width:1.6em;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.net-cap,.net-msg{margin:0;font:500 13px/1.4 var(--sheet);color:var(--ink-2)}
+.net-msg.err{color:var(--ink);font-weight:650;text-decoration:underline 2px var(--pencil);text-underline-offset:4px}
+
 /* the grease pencil: a red box drawn round whatever is chosen (visible by default; the drawing is the motion; reduced motion leaves it drawn) */
 .gp{position:absolute;left:-8px;top:-6px;width:calc(100% + 16px);height:calc(100% + 12px);overflow:visible;pointer-events:none}
 .gp path{fill:none;stroke:var(--pencil);stroke-width:3.2px;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;

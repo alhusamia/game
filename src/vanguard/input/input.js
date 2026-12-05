@@ -7,6 +7,7 @@ import { KS, resetStreaks } from '../game/killstreaks.js';
 import { W } from '../game/loadout.js';
 import { toDeploy } from '../ui/screens.js';
 import { openSettings } from '../ui/settings.js';
+import { NET, leaveRoom } from '../net/sync.js';
 
 export const keys = new Set(), tapped = new Set();
 export const k = (...c) => c.some(x => keys.has(x)), tap = c => tapped.has(c);
@@ -46,5 +47,5 @@ let resuming = false; // unpause only once the mouse is actually captured (brows
 const unpause = () => { resuming = false; match.paused = false; $('pause').classList.add('hidden'); };
 $('resume').onclick = () => { if (locked()) return unpause(); resuming = true; lock(); };
 document.addEventListener('pointerlockchange', () => { if (locked() && resuming) unpause(); });
-$('quit').onclick = () => { $('pause').classList.add('hidden'); match.paused = false; resetStreaks(); if (view.playerBody) view.playerBody.visible = false; player.mesh = null; toDeploy(); };
+$('quit').onclick = () => { if (NET.on) leaveRoom(); $('pause').classList.add('hidden'); match.paused = false; resetStreaks(); if (view.playerBody) view.playerBody.visible = false; player.mesh = null; toDeploy(); };
 $('pSet').onclick = () => openSettings();

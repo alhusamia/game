@@ -7,6 +7,8 @@ import { gunsReady } from './render/gun-models.js';
 import { armsReady } from './render/arms.js';
 import { makeSoldier } from './render/soldiers.js';
 import { MARK, toDeploy } from './ui/screens.js';
+import { autoJoin } from './net/sync.js';
+import './ui/online.js';
 import './config/weapons.js';
 import './config/tuning.js';
 import './core/settings.js';
@@ -47,4 +49,5 @@ Promise.all([assetsReady, gunsReady, armsReady, mapModelReady]).then(() => { // 
   for (const c of chars) if (!c.isPlayer) { c.mesh = makeSoldier(c.team); c.mesh.visible = false; }
   view.playerBody = makeSoldier(0); view.playerBody.visible = false; view.playerBody.userData.gun.visible = false;
   $('deployBtn').disabled = false; $('deployBtn').innerHTML = 'DEPLOY' + MARK; // (the red grease-pencil box: ui/screens.js)
+  autoJoin(); // an invite link (?join=CODE) or a rejoin after loading the host's map
 }).catch(e => { $('deployBtn').textContent = 'ASSETS MISSING'; console.error('Vanguard assets failed to load — are the files in public/assets?', e); });

@@ -10,7 +10,7 @@ const NAMES = ['Atlas', 'Birch', 'Cobalt', 'Drift', 'Ember', 'Flint', 'Gale', 'H
 export function makeChar(name, team, isPlayer) {
   return { name, team, isPlayer, pos: new V3(), vel: new V3(), vy: 0, yaw: 0, pitch: 0, h: MOVE.stand, onGround: true, alive: false, hp: 100,
     kills: 0, deaths: 0, assists: 0, headshots: 0, streak: 0, best: 0, dmg: new Map(), respawnT: 0, protectT: 0, hurtT: -99, hurtBy: null,
-    lastSpawn: null, phase: 0, flashT: 0, firedT: -99, mesh: null, // soldier model is attached once assets load
+    lastSpawn: null, phase: 0, flashT: 0, firedT: -99, mesh: null, bot: !isPlayer, // soldier model is attached once assets load; bot: false for people (you, friends online)
     // bot brain
     think: 0, target: null, react: 0, track: 0, burst: 0, pauseT: 0, fireCd: 0, mag: 30, reloadT: 0, path: [], pathT: 0,
     strafe: 0, strafeT: 0, errY: 0, errP: 0, stuckT: 0, lastPos: new V3(), lastSeen: null, lastSeenT: -99 };

@@ -13,12 +13,17 @@ import { camera, scene } from '../render/scene.js';
 import { makeGrenade } from '../render/viewmodel.js';
 import { boxes } from '../world/builder.js';
 import { fromAngles, los } from '../world/collision.js';
+import { netNade } from '../net/sync.js';
 
 export const nades = [];
 const R = .06; // collision radius of the grenade body
 export function startThrow() {
   if (W.gren <= 0 || W.grenT > 0 || W.switchT > 0 || W.meleeT > 0 || !player.alive) return;
   W.grenT = GRENADE.time; W.grenPin = W.grenOut = false; W.reloadT = 0; W.firing = false;
+}
+export function addNade(o, vel, by, visual = false) { // visual: someone else's throw shown here; its damage is decided by the thrower's game and the host
+  const mesh = makeGrenade(); mesh.position.copy(o); mesh.castShadow = true; scene.add(mesh);
+  nades.push({ pos: o.clone(), vel: vel.clone(), spin: new V3(rnd(-12, 12), rnd(-6, 6), rnd(-12, 12)), fuse: GRENADE.fuse, by, mesh, quiet: 0, visual });
 }
 const inside = p => p.y < R || boxes.some(b => p.x > b.min.x - R && p.x < b.max.x + R && p.y > b.min.y - R && p.y < b.max.y + R && p.z > b.min.z - R && p.z < b.max.z + R);
 export function grenadeStep(h) {
@@ -27,8 +32,8 @@ export function grenadeStep(h) {
     if (!W.grenPin && pr >= .22) { W.grenPin = true; SND.grenade?.('pin'); }
     if (!W.grenOut && pr >= GRENADE.releaseAt) {
       W.grenOut = true; W.gren--; const P = player, d = fromAngles(P.yaw, P.pitch), right = new V3(Math.cos(P.yaw), 0, -Math.sin(P.yaw)), o = eye(P).addScaledVector(d, .45).addScaledVector(right, .18).add(new V3(0, .05, 0));
-      const mesh = makeGrenade(); mesh.position.copy(o); mesh.castShadow = true; scene.add(mesh);
-      nades.push({ pos: o, vel: d.clone().multiplyScalar(GRENADE.speed).add(new V3(0, GRENADE.up, 0)).add(P.vel.clone().multiplyScalar(.5)), spin: new V3(rnd(-12, 12), rnd(-6, 6), rnd(-12, 12)), fuse: GRENADE.fuse, by: P, mesh, quiet: 0 });
+      const vel = d.clone().multiplyScalar(GRENADE.speed).add(new V3(0, GRENADE.up, 0)).add(P.vel.clone().multiplyScalar(.5));
+      addNade(o, vel, P); netNade(o, vel); // online: the others see the same throw
       SND.grenade?.('spoon');
     }
   }
@@ -48,7 +53,7 @@ export function grenadeStep(h) {
 }
 function blast(n) {
   const at = n.pos.clone().setY(Math.max(.08, n.pos.y)); explosion(at, .8); SND.grenade?.('boom', at);
-  for (const c of chars) {
+  for (const c of n.visual ? [] : chars) {
     if (!c.alive) continue; const d = chest(c).distanceTo(at); if (d > GRENADE.radius) continue;
     if (!los(at.clone().setY(at.y + .3), chest(c)) && !los(at.clone().setY(at.y + .3), eye(c))) continue; // a wall between you and the grenade saves you
     damage(c, Math.round(GRENADE.damage * Math.pow(1 - Math.max(0, d - GRENADE.kill) / (GRENADE.radius - GRENADE.kill), 1.2)), n.by, false, 'frag', at); // lethal close in, wounding out to the radius
