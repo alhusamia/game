@@ -7,6 +7,7 @@ import { chars } from './characters.js';
 import { streakStep } from './killstreaks.js';
 import { endMatch } from './match.js';
 import { modeStep, tied } from './modes.js';
+import { timeUp } from '../config/match-rules.js';
 import { playerStep } from './player.js';
 import { targetsStep } from './targets.js';
 import { grenadeStep } from './grenades.js';
@@ -28,7 +29,7 @@ export function step(h) {
     if (match.countdown <= 0) match.state = 'live';
   } else if (match.state === 'live' && !NET.client) { // (online, a friend's clock and score come from the host)
     match.timeLeft -= h;
-    if (match.timeLeft <= 0) { match.timeLeft = 0; if (tied()) match.overtime = true; else endMatch(); }
+    if (match.timeLeft <= 0) { match.timeLeft = 0; const t = timeUp(tied(), match.overtime); if (t === 'overtime') match.overtime = true; else if (t === 'end') endMatch(); }
   } else if (match.state === 'ending') { if ((match.endT -= h) <= 0) showResults(); }
   if ((match.state === 'live' || match.state === 'ending') && !NET.on) streakStep(h); // (killstreaks are offline-only for now)
   if (match.state === 'live') { if (!NET.client) { modeStep(h); targetsStep(h); } grenadeStep(h); }

@@ -63,3 +63,37 @@ test('progression and match rules', () => {
   assert.equal(xpToNext(3), 2000);
   assert.ok(RULES.teamSize === 6 && RULES.timeLimit > 0);
 });
+
+// ---------- end of match (config/match-rules.js) ----------
+import { tied, isOver, timeUp, won } from '../src/vanguard/config/match-rules.js';
+const tdm = (score, overtime = false) => ({ ffa: false, mode: 'tdm', limit: 75, score, kills: [], overtime });
+
+test('time up: a tie goes to overtime, a lead ends it, overtime keeps going', () => {
+  assert.equal(timeUp(true, false), 'overtime');
+  assert.equal(timeUp(false, false), 'end');
+  assert.equal(timeUp(false, true), null); // 61-60 in overtime: the clock must not end it, the win-by-2 rule does
+});
+
+test('overtime: Team Deathmatch is won by 2, other modes by 1', () => {
+  assert.equal(isOver(tdm([61, 60], true)), false);
+  assert.equal(isOver(tdm([62, 60], true)), true);
+  assert.equal(isOver({ ...tdm([61, 60], true), mode: 'dom', limit: 150 }), true);
+  assert.equal(isOver(tdm([74, 70])), false);
+  assert.equal(isOver(tdm([75, 70])), true);
+});
+
+test('free-for-all: first to the limit, overtime until someone leads', () => {
+  const ffa = (kills, overtime = false) => ({ ffa: true, mode: 'ffa', limit: 25, score: [0, 0], kills, overtime });
+  assert.equal(isOver(ffa([25, 3, 1])), true);
+  assert.equal(isOver(ffa([10, 10, 2], true)), false);
+  assert.equal(isOver(ffa([11, 10, 2], true)), true);
+  assert.equal(tied(true, [0, 0], [10, 10, 2]), true);
+});
+
+test('the winner is judged from your own team (online, friends play on team 1 too)', () => {
+  assert.equal(won(false, [40, 75], 1), true);
+  assert.equal(won(false, [40, 75], 0), false);
+  assert.equal(won(false, [75, 40], 0), true);
+  assert.equal(won(true, null, 0, 1), true); // free-for-all: first place wins
+  assert.equal(won(true, null, 0, 2), false);
+});

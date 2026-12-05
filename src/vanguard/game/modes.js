@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { SND } from '../audio/sound.js';
 import { FFA, MODE, MODE_ID } from '../config/modes.js';
+import { isOver, tied as isTied, won } from '../config/match-rules.js';
 import { match } from '../core/state.js';
 import { V3, rnd } from '../core/util.js';
 import { chars, player } from './characters.js';
@@ -16,13 +17,10 @@ import { MAP } from '../world/maps.js';
 
 export const TEAMCOL = ['#4F9DFF', '#F5A623'];
 export const ffaPlace = () => 1 + chars.filter(c => c !== player && c.kills > player.kills).length;
-export function tied() { if (FFA) { const k = chars.map(c => c.kills).sort((a, b) => b - a); return k[0] === k[1]; } return match.score[0] === match.score[1]; }
-export const playerWon = () => FFA ? ffaPlace() === 1 : match.score[0] > match.score[1];
+export const tied = () => isTied(FFA, match.score, chars.map(c => c.kills));
+export const playerWon = () => won(FFA, match.score, player.team, ffaPlace());
 export function checkEnd() {
-  if (match.state !== 'live') return;
-  const done = FFA ? Math.max(...chars.map(c => c.kills)) >= MODE.limit || (match.overtime && !tied())
-    : Math.max(match.score[0], match.score[1]) >= MODE.limit || (match.overtime && Math.abs(match.score[0] - match.score[1]) >= (MODE_ID === 'tdm' ? 2 : 1));
-  if (done) endMatch();
+  if (match.state === 'live' && isOver({ ffa: FFA, mode: MODE_ID, limit: MODE.limit, score: match.score, kills: chars.map(c => c.kills), overtime: match.overtime })) endMatch();
 }
 // --- Domination: 3 flags on the centre line (same spots on every map: open ground, point-symmetric) ---
 const DOM = { radius: 4.5, capTime: 5, tick: 2.5 };
