@@ -73,8 +73,9 @@ for (const { x, z, w, d, h, surf, y0 } of dressList) {
 // island_tree_02 leaf scans (CC0): single real leaves (colour + alpha) laid along twigs. Card normals point out of the crown so it shades as one mass.
 const LEAVES = [[15, 20, 135, 400], [168, 22, 177, 378], [368, 30, 127, 340], [528, 50, 137, 320], [710, 20, 125, 402], [15, 645, 172, 355], [220, 593, 142, 427], [432, 617, 143, 393]]; // x, y, w, h in the 1k atlas, stem at the bottom
 const leafMat = new THREE.MeshStandardMaterial({ alphaTest: .45, side: THREE.DoubleSide, roughness: .75, vertexColors: true }), leafDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaTest: .45 });
-const loadImg = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = src; });
+const loadImg = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
 Promise.all([loadImg(A['tex/olive_leaves_color.jpg']), loadImg(A['tex/olive_leaves_alpha.jpg'])]).then(([col, alp]) => {
+  if (!col || !alp) { leafMat.visible = leafDepth.visible = false; console.error('olive leaf texture failed to load: trees drawn without crowns'); return; } // (untextured, the leaf cards would show as squares)
   const N = 1024, atlas = document.createElement('canvas'); atlas.width = atlas.height = N; const ag = atlas.getContext('2d', { willReadFrequently: true }); ag.drawImage(alp, 0, 0, N, N);
   const mask = ag.getImageData(0, 0, N, N).data; ag.drawImage(col, 0, 0, N, N); const px = ag.getImageData(0, 0, N, N); for (let i = 0; i < mask.length; i += 4) px.data[i + 3] = mask[i]; ag.putImageData(px, 0, 0); // RGBA leaves
   const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');

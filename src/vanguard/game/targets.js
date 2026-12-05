@@ -17,6 +17,7 @@ const paperTex = canvasTex(256, 512, (g, w, h) => { // cardboard silhouette: hea
   g.strokeStyle = 'rgba(40,30,20,.75)'; g.lineWidth = 3; g.strokeRect(84, 190, 88, 150); g.strokeRect(58, 165, 140, 230); g.strokeRect(100, 40, 56, 60); g.font = 'bold 22px sans-serif'; g.fillStyle = 'rgba(40,30,20,.75)'; g.textAlign = 'center'; g.fillText('A', 128, 270); g.fillText('C', 76, 380); g.fillText('A', 128, 78);
   for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(80,60,30,${rnd(.03, .08)})`; g.fillRect(rnd(0, w), rnd(0, h), 2, 2); } });
 const holeTex = canvasTex(32, 32, g => { const r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(10,8,6,1)'); r.addColorStop(.35, 'rgba(20,14,10,.95)'); r.addColorStop(.5, 'rgba(60,40,20,.5)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); });
+const holeGeo = new THREE.PlaneGeometry(.035, .035); // every bullet hole shares it
 const MAT = { paper: new THREE.MeshStandardMaterial({ map: paperTex, alphaTest: .5, side: THREE.DoubleSide, roughness: .95 }), wood: new THREE.MeshStandardMaterial({ color: 0x8a6a48, roughness: .9 }),
   steel: new THREE.MeshStandardMaterial({ color: 0xe8e4da, metalness: .3, roughness: .5 }), frame: new THREE.MeshStandardMaterial({ color: 0x3a3c3f, metalness: .6, roughness: .5 }), hole: new THREE.MeshBasicMaterial({ map: holeTex, transparent: true, depthWrite: false }) };
 const mesh = (geo, mat, x, y, z, parent) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
@@ -42,7 +43,7 @@ export function targetHit(t, p, dist, dir) { // a round hit target t at world po
   const head = t.kind !== 'steel' && p.y > 1.55, dmg = Math.round(partDmg(G, head ? 'head' : 'body') * falloff(dist, G));
   range.hits++; range.last = `${dist.toFixed(1)} m · ${dmg} dmg${head ? ' · head' : ''}`; dmgNumber(p, dmg, head, false);
   if (t.kind === 'steel') { t.sv += 7 * Math.sign(dir.x || 1); SND.impact('metal', p); spark(p, .3); hitmarker('body'); return; }
-  const local = t.face.worldToLocal(p.clone()), h = new THREE.Mesh(new THREE.PlaneGeometry(.035, .035), MAT.hole); h.position.set(local.x, local.y, .002); t.face.add(h); t.holes.push(h);
+  const local = t.face.worldToLocal(p.clone()), h = new THREE.Mesh(holeGeo, MAT.hole); h.position.set(local.x, local.y, .002); t.face.add(h); t.holes.push(h);
   t.hp -= dmg; SND.impact('wood', p);
   if (t.hp <= 0) { t.down = 2.5; placeBox(t); hitmarker('kill'); } else hitmarker(head ? 'head' : 'body');
 }

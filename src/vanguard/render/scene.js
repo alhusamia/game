@@ -48,8 +48,7 @@ export const std = (color, extra = {}) => new THREE.MeshStandardMaterial({ color
 export const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const gtao = new GTAOPass(scene, camera, innerWidth, innerHeight); gtao.updateGtaoMaterial({ radius: .6, distanceExponent: 1.2, thickness: 1.5, scale: 1 }); composer.addPass(gtao);
-{ const hide = gtao.overrideVisibility.bind(gtao); gtao.overrideVisibility = () => { hide(); scene.traverse(o => { if (o.userData.noAO) o.visible = false; }); }; } // alpha-cut foliage / decals: AO would see whole quads (dark squares)
-{ const hide = gtao.overrideVisibility.bind(gtao); // AO must ignore effects (smoke, fire, tracers, decals): drawn as solid quads they leave black squares
-  gtao.overrideVisibility = () => { hide(); scene.traverse(o => { if (o.isSprite || (o.material && o.material.transparent && !o.material.depthWrite)) o.visible = false; }); }; }
+gtao.overrideVisibility = function () { // GTAO's own pass (three 0.170) in one walk: remember visibility, hide what AO must ignore — lines / points, alpha-cut foliage and decals (noAO), effects (smoke, fire, tracers); drawn as solid quads they leave dark squares
+  const cache = this._visibilityCache; scene.traverse(o => { cache.set(o, o.visible); if (o.isPoints || o.isLine || o.userData.noAO || o.isSprite || (o.material && o.material.transparent && !o.material.depthWrite)) o.visible = false; }); };
 composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .3, .5, 1.6)); // only very bright things glow: flashes, lamps
 composer.addPass(new OutputPass());

@@ -6,7 +6,7 @@ import { GRENADE } from '../config/tuning.js';
 import { WEAPONS, stats } from '../config/weapons.js';
 import { S, prof } from '../core/settings.js';
 import { $, V3 } from '../core/util.js';
-import { buildViewmodel, vm } from '../render/viewmodel.js';
+import { attachFlash, buildViewmodel, vm } from '../render/viewmodel.js';
 
 export let G = stats('ar'); // the player's equipped weapon (composited stats)
 export const SLOT = [{ G: stats('ar'), mag: 30, reserve: 120 }, { G: stats('pistol'), mag: 12, reserve: 48 }]; export let cur = 0;
@@ -21,10 +21,13 @@ export const streakCost = id => STREAKS[id].kills - (has('hard') ? 1 : 0);
 export const unlocked = wid => prof.level >= WEAPONS[wid].unlock;
 export const classWeapon = c => unlocked(c.primary) ? c.primary : 'ar'; // a class whose gun is still locked plays with the AR-15
 export let rifle = new THREE.Group(), POSE = { hip: [0, 0, 0], ads: [0, 0, 0], sprint: [0, 0, 0] }; vm.add(rifle);
+const BUILT = new Map();
 export function equip(i) { // swap to slot i: stats, ammo and viewmodel
   SLOT[cur].mag = W.mag; SLOT[cur].reserve = W.reserve;
   cur = i; G = SLOT[i].G; W.mag = SLOT[i].mag; W.reserve = SLOT[i].reserve;
-  vm.remove(rifle); rifle = buildViewmodel(G); vm.add(rifle); POSE = rifle.userData.pose;
+  const key = G.id + JSON.stringify(G.att || {}); vm.remove(rifle); rifle = BUILT.get(key); // built once per gun + attachments: rebuilding on every spawn / swap leaked GPU memory
+  if (rifle) attachFlash(rifle); else BUILT.set(key, rifle = buildViewmodel(G));
+  vm.add(rifle); POSE = rifle.userData.pose;
   W.bloom = 0; W.shots = 0; W.burstPitch = 0; $('wname').textContent = G.full;
 }
 export function resetWeapon() {

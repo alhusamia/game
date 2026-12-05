@@ -19,6 +19,7 @@ import { scene, std } from '../render/scene.js';
 import { botRifle } from '../render/soldiers.js';
 import { showDeath } from '../ui/screens.js';
 import { NET, clientStarted, hostHurt, hostKill, netHit } from '../net/sync.js';
+const DROP = { geo: new THREE.BoxGeometry(.4, .25, .3), mat: null }; // Scavenger ammo drops share one shape and material
 
 export function startMatch() {
   match.time = 0; match.timeLeft = MODE.practice ? Infinity : RULES.timeLimit; match.score = [0, 0]; match.overtime = false; match.firstKill = null; match.deathsLog = []; match.paused = false;
@@ -68,7 +69,7 @@ export function kill(v, k, head, src) {
     if (k.isPlayer && !NET.on) { for (const id of MYSTREAKS) if (k.streak === streakCost(id)) { KS.inv[id] = (KS.inv[id] || 0) + 1; banner(`${STREAKS[id].name.toUpperCase()} READY · PRESS ${4 + MYSTREAKS.indexOf(id)}`); SND.ready(); } }
     else if (!FFA && !NET.on) { if (k.streak === 3) callUAV(k.team, k); else if (k.streak === 5) botAirstrike(k, 'mortar'); else if (k.streak === 7) botAirstrike(k); } // no shared radar in FFA
   }
-  if (k.isPlayer && has('scav') && !src) { const d = new THREE.Mesh(new THREE.BoxGeometry(.4, .25, .3), std(0x3d4a2e, { emissive: 0x2a3a10, emissiveIntensity: .8 })); d.position.copy(v.pos).setY(v.pos.y + .15); d.castShadow = true; scene.add(d); KS.drops.push(d); }
+  if (k.isPlayer && has('scav') && !src) { const d = new THREE.Mesh(DROP.geo, DROP.mat ??= std(0x3d4a2e, { emissive: 0x2a3a10, emissiveIntensity: .8 })); d.position.copy(v.pos).setY(v.pos.y + .15); d.castShadow = true; scene.add(d); KS.drops.push(d); }
   if (!match.firstKill) match.firstKill = k;
   for (const [a, t] of v.dmg) if (a !== k && foe(a, v) && match.time - t < RULES.assistWindow) a.assists++;
   if (match.state === 'live' && !NET.client) { if (MODE_ID === 'tdm') match.score[k.team]++; else if (MODE_ID === 'kc') dropTag(v); } // a late airstrike can't flip the result

@@ -40,7 +40,7 @@ import './game/bots.js';
 import './ui/settings.js';
 import './ui/loadout-editor.js';
 import './ui/hud.js';
-import './dev/self-test.js';
+if (import.meta.env.DEV) import('./dev/self-test.js'); // startup self-checks: development only (they build every gun and path-find every spawn)
 import './dev/debug.js';
 
 toDeploy();

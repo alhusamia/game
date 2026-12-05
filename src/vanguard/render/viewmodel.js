@@ -75,10 +75,11 @@ export const vmFlashLight = new THREE.PointLight(0xffb060, 0, 1.4, 2); vmScene.a
 // frag grenade (M67-style): olive egg-shaped body, fuse head, spoon down the side, pin ring (first person only)
 const nadeBody = new THREE.MeshStandardMaterial({ color: 0x4a5236, roughness: .62, metalness: .2, bumpMap: STIPPLE, bumpScale: .4 }), nadeMetal = new THREE.MeshStandardMaterial({ color: 0x8d8f8a, metalness: .85, roughness: .35 });
 const nadeGeo = new THREE.LatheGeometry([[0, -.045], [.022, -.043], [.031, -.03], [.033, -.005], [.031, .018], [.024, .032], [.012, .038], [0, .038]].map(([x, y]) => new THREE.Vector2(x, y)), 20);
+const nadeGeo2 = { fuze: new THREE.CylinderGeometry(.009, .011, .022, 12), spoon: new THREE.BoxGeometry(.012, .078, .004), ring: new THREE.TorusGeometry(.013, .0022, 6, 18) }; // shared by every grenade thrown
 export function makeGrenade(withPin = false) {
   const g = new THREE.Group(), m = (geo, mat, x, y, z, rx = 0, ry = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.set(rx, ry, 0); o.castShadow = true; g.add(o); return o; };
-  m(nadeGeo, nadeBody, 0, 0, 0); m(new THREE.CylinderGeometry(.009, .011, .022, 12), nadeMetal, 0, .047, 0); m(new THREE.BoxGeometry(.012, .078, .004), nadeMetal, 0, .02, .031, -.22);
-  if (withPin) g.userData.ring = m(new THREE.TorusGeometry(.013, .0022, 6, 18), nadeMetal, .024, .052, 0, 0, Math.PI / 2);
+  m(nadeGeo, nadeBody, 0, 0, 0); m(nadeGeo2.fuze, nadeMetal, 0, .047, 0); m(nadeGeo2.spoon, nadeMetal, 0, .02, .031, -.22);
+  if (withPin) g.userData.ring = m(nadeGeo2.ring, nadeMetal, .024, .052, 0, 0, Math.PI / 2);
   return g;
 }
 const RB = (w, h, d) => new RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * .45);
@@ -103,12 +104,13 @@ export const knifeArm = (() => {
   for (const o of a.children) o.userData.item = true; a.userData.holdAt = [0, 0, .025]; fist(a); // held near the pommel // the fist wrapped round the grip, wrist, forearm
   a.visible = false; vm.add(a); return a;
 })();
+export function attachFlash(w) { flash.position.copy(w.userData.muzzle); flash.position.z -= .01; w.add(flash); } // the one muzzle flash, moved onto whichever gun is out
 export function buildViewmodel(g) { // the equipped gun + gloved hands + muzzle flash
   const w = makeWeapon(g.id, g.att);
   w.userData.glove.forEach((p, i) => { const h = makeHand(i === 1, p, g.id); h.userData.hand = true; w.add(h); if (i) { w.userData.lhand = h; h.visible = g.id !== 'pistol'; } if (arms.root) h.traverse(o => { if (o.isMesh) o.visible = false; }); }); // real arms (render/arms.js): the code-built hands only mark where the hands go // support hand: its own object, it does the reloads (the pistol's only shows up to reload)
   if (g.id === 'sg') { const s = new THREE.Mesh(new THREE.CylinderGeometry(.0105, .0105, .066, 14), new THREE.MeshStandardMaterial({ color: 0x9a2020, roughness: .6 })); // a shell in the fingers while loading
     s.rotation.x = Math.PI / 2; s.position.set(.0, .032, -.01); s.visible = false; w.userData.lhand.add(s); w.userData.handShell = s; }
-  flash.position.copy(w.userData.muzzle); flash.position.z -= .01; w.add(flash); flash.userData.keep = true;
+  attachFlash(w); flash.userData.keep = true;
   if (wearReal(w, g.id)) return w; // a real model (render/gun-models.js): nothing left to merge
   // one draw per material for every part that doesn't move on its own (~70 draws → ~15); the magazine / pump, bolt / slide stay separate
   const keep = new Set([w.userData.mag, w.userData.ch, flash, w.userData.lhand].filter(Boolean)), byMat = new Map(), parts = [];

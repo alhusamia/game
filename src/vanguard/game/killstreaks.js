@@ -44,10 +44,11 @@ export function activateStreak(id) {
   else if (id === 'chopper') startChopper();
   if (!PICK[id]) KS.inv[id]--; // map-aimed streaks are spent only once a target is chosen
 }
+const crateGeo = { box: new THREE.BoxGeometry(1.1, .8, 1.1), strap: new THREE.BoxGeometry(1.14, .82, .08) }; let crateMat = null; // shared by every crate (one per drop leaked GPU memory)
 function dropCrate(pos) {
-  const m = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ ...TEX.wood, color: 0x9a8a6a, roughness: 1 });
-  const b = new THREE.Mesh(new THREE.BoxGeometry(1.1, .8, 1.1), wood); b.position.y = .4; b.castShadow = true; m.add(b);
-  for (const z of [-.3, .3]) { const st = new THREE.Mesh(new THREE.BoxGeometry(1.14, .82, .08), std(0xc9a227, { emissive: 0x3a2a00 })); st.position.set(0, .4, z); m.add(st); }
+  crateMat ??= { wood: new THREE.MeshStandardMaterial({ ...TEX.wood, color: 0x9a8a6a, roughness: 1 }), strap: std(0xc9a227, { emissive: 0x3a2a00 }) }; // (made on first use: the wood texture is loaded by then)
+  const m = new THREE.Group(), b = new THREE.Mesh(crateGeo.box, crateMat.wood); b.position.y = .4; b.castShadow = true; m.add(b);
+  for (const z of [-.3, .3]) { const st = new THREE.Mesh(crateGeo.strap, crateMat.strap); st.position.set(0, .4, z); m.add(st); }
   if (blocked(new V3(pos.x, 0, pos.z), 1)) pos = player.pos.clone(); // never inside a wall (out of reach)
   m.position.set(clamp(pos.x, -38, 38), 25, clamp(pos.z, -28, 28)); scene.add(m);
   KS.crates.push({ mesh: m, t: KSR.careDelay, landed: false, y: Math.max(0, pos.y) });
@@ -99,16 +100,17 @@ function explode(pos, by, { r = KSR.airRadius, dmg = KSR.airDamage, k = 1.2, src
   const dist = pos.distanceTo(camera.position); SND.boom(dist); if (S.shake) view.shake = Math.max(view.shake, clamp(3.2 * k - dist / 12, 0, 3));
 }
 // ---------- sentry gun: tripod turret placed in front of you, tracks and shoots enemies it can see ----------
-const sentryMat = { body: std(0x3a3e3a, { metalness: .4, roughness: .55 }), dark: std(0x1c1d1f, { metalness: .6, roughness: .4 }), lamp: new THREE.MeshBasicMaterial({ color: 0x4f9dff }) };
+const sentryMat = { body: std(0x3a3e3a, { metalness: .4, roughness: .55 }), dark: std(0x1c1d1f, { metalness: .6, roughness: .4 }), lamp: new THREE.MeshBasicMaterial({ color: 0x4f9dff }), flash: new THREE.SpriteMaterial({ map: flashTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }) };
+const sentryGeo = { leg: new THREE.CylinderGeometry(.025, .02, .9), post: new THREE.CylinderGeometry(.05, .05, .25), body: new THREE.BoxGeometry(.3, .24, .42), ammo: new THREE.BoxGeometry(.2, .14, .2), barrel: new THREE.CylinderGeometry(.03, .03, .55, 10), shield: new THREE.BoxGeometry(.34, .3, .03), lamp: new THREE.BoxGeometry(.04, .04, .04) }; // shared by every sentry
 function placeSentry() {
   const f = new V3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)); let pos = player.pos.clone().addScaledVector(f, 1.6); if (blocked(pos, 1.2)) pos = player.pos.clone(); pos.y = player.pos.y;
   const m = new THREE.Group(), head = new THREE.Group(), add = (par, geo, mat, x, y, z, rx = 0, rz = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.set(rx, 0, rz); o.castShadow = true; par.add(o); return o; };
-  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2, leg = add(m, new THREE.CylinderGeometry(.025, .02, .9), sentryMat.dark, Math.cos(a) * .28, .4, Math.sin(a) * .28); leg.lookAt(0, 1.2, 0); leg.rotateX(Math.PI / 2); }
-  add(m, new THREE.CylinderGeometry(.05, .05, .25), sentryMat.dark, 0, .82, 0); head.position.y = .98; m.add(head);
-  add(head, new THREE.BoxGeometry(.3, .24, .42), sentryMat.body, 0, 0, 0); add(head, new THREE.BoxGeometry(.2, .14, .2), sentryMat.body, .2, -.05, .05);          // receiver, ammo box
-  add(head, new THREE.CylinderGeometry(.03, .03, .55, 10), sentryMat.dark, 0, .02, -.45, Math.PI / 2); add(head, new THREE.BoxGeometry(.34, .3, .03), sentryMat.dark, 0, .02, -.16); // barrel, shield
-  add(head, new THREE.BoxGeometry(.04, .04, .04), sentryMat.lamp, 0, .14, .1);
-  const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: flashTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); fl.position.set(0, .02, -.75); fl.scale.setScalar(.4); fl.visible = false; head.add(fl);
+  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2, leg = add(m, sentryGeo.leg, sentryMat.dark, Math.cos(a) * .28, .4, Math.sin(a) * .28); leg.lookAt(0, 1.2, 0); leg.rotateX(Math.PI / 2); }
+  add(m, sentryGeo.post, sentryMat.dark, 0, .82, 0); head.position.y = .98; m.add(head);
+  add(head, sentryGeo.body, sentryMat.body, 0, 0, 0); add(head, sentryGeo.ammo, sentryMat.body, .2, -.05, .05);          // receiver, ammo box
+  add(head, sentryGeo.barrel, sentryMat.dark, 0, .02, -.45, Math.PI / 2); add(head, sentryGeo.shield, sentryMat.dark, 0, .02, -.16); // barrel, shield
+  add(head, sentryGeo.lamp, sentryMat.lamp, 0, .14, .1);
+  const fl = new THREE.Sprite(sentryMat.flash); fl.position.set(0, .02, -.75); fl.scale.setScalar(.4); fl.visible = false; head.add(fl);
   m.position.copy(pos); head.rotation.y = player.yaw; scene.add(m);
   KS.sentries.push({ mesh: m, head, fl, t: KSR.sentryTime, cd: 0, aim: player.yaw, by: player }); banner('SENTRY GUN DEPLOYED'); tone(500, .08, { type: 'square', vol: .06 }); tone(800, .1, { type: 'square', vol: .06, delay: .1 });
 }
