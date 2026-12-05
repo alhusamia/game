@@ -2,3 +2,6 @@ node_modules/
 dist/
 .DS_Store
 weapon-preview/
+.impeccable/review/
+.impeccable/questions/
+.impeccable/direction-round.json

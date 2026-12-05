@@ -10,38 +10,43 @@
 <canvas id="game"></canvas>
 
 <!-- ============ DEPLOY ============ -->
-<div id="deploy" class="screen">
-  <header>
-    <div class="logo"><div class="h1">VANGUARD</div><div class="label">Tactical FPS · Offline</div></div>
-    <div style="display:flex;gap:12px;align-items:center">
-      <div class="chip"><div class="lv" id="pLv">1</div><div><div class="label" style="color:var(--text-primary)">Operator</div><div class="xpbar"><i id="pXp"></i></div></div></div>
-    </div>
+<div id="deploy" class="screen sheet">
+  <header class="sheet-head">
+    <div class="mast"><h1 class="wordmark">VANGUARD</h1><p class="tagline">Tactical shooter · free in your browser, no install</p><p class="device-note">Vanguard is played with a keyboard and mouse: open this page on a computer to deploy.</p></div>
+    <div class="record" aria-label="Your record"><div class="stats" id="stats"></div><div class="lvbar" aria-hidden="true"><i id="pXp"></i></div><span id="pLv" hidden>1</span></div>
+    <nav class="sheet-nav" aria-label="Menu"><button class="pen" id="editBtn">Loadouts</button><button class="pen" id="setBtn">Settings</button></nav>
   </header>
-  <div class="deck">
-    <div class="classes" id="classes" role="group" aria-label="Choose a class"></div>
-    <div class="card mode">
-      <div><div class="h3" id="modeName">Team Deathmatch</div><div class="sm" id="modeSub">6v6 vs bots · first to 75 · 10 min</div><div class="seg" id="modeSel" role="group" aria-label="Game mode" style="margin-top:10px"></div><br><div class="seg" id="mapSel" role="group" aria-label="Map" style="margin-top:8px"></div></div>
-      <div class="seg" id="diff" role="group" aria-label="Bot difficulty"></div>
-    </div>
-    <button class="btn lg primary" id="deployBtn">DEPLOY</button>
-    <div class="stats" id="stats"></div>
-    <div class="row"><button class="btn secondary" id="editBtn">Edit loadouts</button><button class="btn ghost" id="setBtn">Settings</button></div>
-    <div class="keys"><b>WASD</b> move · <b>Shift</b> sprint · <b>C</b> crouch / slide · <b>Space</b> jump · <b>Mouse</b> aim &amp; fire · <b>Right-click</b> aim down sights · <b>R</b> reload · <b>F</b> knife · <b>G</b> grenade · <b>Q</b> / <b>1</b> <b>2</b> swap weapon · <b>4</b> <b>5</b> <b>6</b> killstreaks · <b>V</b> camera view · <b>Tab</b> scoreboard · <b>Esc</b> pause</div>
-    <div class="credits" style="margin-top:10px;font-size:11px;opacity:.6;line-height:1.5">3D models (Sketchfab, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a>):
-      <a href="https://sketchfab.com/3d-models/slum-area-village-lowpoly-b6877a2e54b844c5b96bc5eab80f2512" target="_blank" rel="noopener" style="color:inherit">Slum Area Village Lowpoly</a> by 00amza ·
-      <a href="https://sketchfab.com/3d-models/low-poly-city-v2-9c06dab22dfa4292b5d6390a5148dda4" target="_blank" rel="noopener" style="color:inherit">Low_poly City v2</a> by Riyan ·
-      <a href="https://sketchfab.com/3d-models/modern-tactical-soldier-ab88f581b1ba46f2a0bd33de06040533" target="_blank" rel="noopener" style="color:inherit">Modern Tactical Soldier</a> by ItsKrish7 ·
-      <a href="https://sketchfab.com/3d-models/ar-15-style-rifle-50d33435445e439c95e3b36e9d4bd798" target="_blank" rel="noopener" style="color:inherit">AR-15 style rifle</a> by Mateusz Woliński ·
-      <a href="https://sketchfab.com/3d-models/fn-scar-17-2de2a57a36c74b448bea0c5c2302d2e9" target="_blank" rel="noopener" style="color:inherit">FN Scar 17</a> by TristanGybels ·
-      <a href="https://sketchfab.com/3d-models/mp5-submachinegun-2a9ce66fe96643fc8f20927401e5054c" target="_blank" rel="noopener" style="color:inherit">MP5 submachinegun</a> by Michael Karel ·
-      <a href="https://sketchfab.com/3d-models/krsv-vector-609166faf8e5416f957c88e0af657e09" target="_blank" rel="noopener" style="color:inherit">KRSV VECTOR</a> by h1ggs ·
-      <a href="https://sketchfab.com/3d-models/m249-machine-gun-bf0105376a2d4c37926f3ce95316460d" target="_blank" rel="noopener" style="color:inherit">M249 Machine Gun</a> by Kendrick Russell ·
-      <a href="https://sketchfab.com/3d-models/low-poly-sr-25-81976c51d61543a288cf135fd7485951" target="_blank" rel="noopener" style="color:inherit">Low-Poly SR-25</a> by TastyTony ·
-      <a href="https://sketchfab.com/3d-models/l115a3-b3a829d236004a769c0b3ac07cc3a9ad" target="_blank" rel="noopener" style="color:inherit">L115A3</a> by FREEZLER ·
-      <a href="https://sketchfab.com/3d-models/remington-870-shotgun-6db0ad4764d14eee8f063eea3600071b" target="_blank" rel="noopener" style="color:inherit">Remington 870 Shotgun</a> by Milin Andrei ·
-      <a href="https://sketchfab.com/3d-models/colt-m1911-26adfd631730494ab0fc80c806eada77" target="_blank" rel="noopener" style="color:inherit">Colt M1911</a> by Ole Gunnar Isager ·
-      <a href="https://sketchfab.com/3d-models/first-person-hands-rigged-547a45535f0c4fe787948f7a7a6a88db" target="_blank" rel="noopener" style="color:inherit">First Person hands rigged</a> by DavidFischer — fitted, retextured and re-posed for the game.</div>
-  </div>
+  <main class="sheet-body">
+    <section class="print-col" aria-label="Your operator">
+      <figure class="print"><div id="printWin" class="print-win"><div id="scaleBar" class="scalebar" hidden><span></span></div></div>
+        <figcaption><div class="cap"><span id="capClass" class="cap-class">Assault</span><span id="capGun" class="cap-gun"></span><span id="goSum" class="cap-sum"></span></div>
+          <button class="deploy" id="deployBtn">DEPLOY</button></figcaption></figure>
+      <div class="strip classes" id="classes" role="group" aria-label="Choose a class"></div>
+    </section>
+    <section class="roll" aria-label="Match">
+      <div class="roll-group"><h2 class="roll-h">Mode</h2>
+        <div class="strip modes"><div class="mode-frames" id="modeSel" role="group" aria-label="Game mode"></div>
+          <div class="rebate" role="group" aria-label="Bot difficulty"><span class="rebate-k">Bots</span><span class="rebate-v" id="diff"></span></div></div></div>
+      <div class="roll-group"><h2 class="roll-h">Map</h2><div class="strip maps" id="mapSel" role="group" aria-label="Map"></div></div>
+    </section>
+  </main>
+  <footer class="sheet-foot">
+    <p class="keys"><b>WASD</b> move · <b>Shift</b> sprint · <b>C</b> crouch / slide · <b>Space</b> jump · <b>Mouse</b> aim &amp; fire · <b>Right-click</b> aim down sights · <b>R</b> reload · <b>F</b> knife · <b>G</b> grenade · <b>Q</b> / <b>1</b> <b>2</b> swap weapon · <b>4</b> <b>5</b> <b>6</b> killstreaks · <b>V</b> camera view · <b>Tab</b> scoreboard · <b>Esc</b> pause</p>
+    <p class="credits">3D models (Sketchfab, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>):
+      <a href="https://sketchfab.com/3d-models/slum-area-village-lowpoly-b6877a2e54b844c5b96bc5eab80f2512" target="_blank" rel="noopener">Slum Area Village Lowpoly</a> by 00amza ·
+      <a href="https://sketchfab.com/3d-models/low-poly-city-v2-9c06dab22dfa4292b5d6390a5148dda4" target="_blank" rel="noopener">Low_poly City v2</a> by Riyan ·
+      <a href="https://sketchfab.com/3d-models/modern-tactical-soldier-ab88f581b1ba46f2a0bd33de06040533" target="_blank" rel="noopener">Modern Tactical Soldier</a> by ItsKrish7 ·
+      <a href="https://sketchfab.com/3d-models/ar-15-style-rifle-50d33435445e439c95e3b36e9d4bd798" target="_blank" rel="noopener">AR-15 style rifle</a> by Mateusz Woliński ·
+      <a href="https://sketchfab.com/3d-models/fn-scar-17-2de2a57a36c74b448bea0c5c2302d2e9" target="_blank" rel="noopener">FN Scar 17</a> by TristanGybels ·
+      <a href="https://sketchfab.com/3d-models/mp5-submachinegun-2a9ce66fe96643fc8f20927401e5054c" target="_blank" rel="noopener">MP5 submachinegun</a> by Michael Karel ·
+      <a href="https://sketchfab.com/3d-models/krsv-vector-609166faf8e5416f957c88e0af657e09" target="_blank" rel="noopener">KRSV VECTOR</a> by h1ggs ·
+      <a href="https://sketchfab.com/3d-models/m249-machine-gun-bf0105376a2d4c37926f3ce95316460d" target="_blank" rel="noopener">M249 Machine Gun</a> by Kendrick Russell ·
+      <a href="https://sketchfab.com/3d-models/low-poly-sr-25-81976c51d61543a288cf135fd7485951" target="_blank" rel="noopener">Low-Poly SR-25</a> by TastyTony ·
+      <a href="https://sketchfab.com/3d-models/l115a3-b3a829d236004a769c0b3ac07cc3a9ad" target="_blank" rel="noopener">L115A3</a> by FREEZLER ·
+      <a href="https://sketchfab.com/3d-models/remington-870-shotgun-6db0ad4764d14eee8f063eea3600071b" target="_blank" rel="noopener">Remington 870 Shotgun</a> by Milin Andrei ·
+      <a href="https://sketchfab.com/3d-models/colt-m1911-26adfd631730494ab0fc80c806eada77" target="_blank" rel="noopener">Colt M1911</a> by Ole Gunnar Isager ·
+      <a href="https://sketchfab.com/3d-models/first-person-hands-rigged-547a45535f0c4fe787948f7a7a6a88db" target="_blank" rel="noopener">First Person hands rigged</a> by DavidFischer — fitted, retextured and re-posed for the game.</p>
+  </footer>
 </div>
 
 <!-- ============ LOADING ============ -->
@@ -93,12 +98,12 @@
       <button class="btn secondary" id="pSet">Settings</button>
       <button class="btn ghost" id="quit">Leave match</button></div></div>
 </div>
-<div id="loadout" class="hidden" role="dialog" aria-modal="true" aria-label="Loadout editor"><div class="panel">
+<div id="loadout" class="hidden sleeve" role="dialog" aria-modal="true" aria-label="Loadout editor"><div class="panel">
   <div class="row" style="justify-content:space-between"><div class="h2">Loadouts</div><button class="btn primary" id="loDone">Done</button></div>
   <div class="seg" id="loTabs" style="margin:16px 0" role="tablist"></div>
   <label class="label" for="loName" style="display:block">Class name</label>
   <input id="loName" maxlength="18" style="display:block;width:100%;height:40px;margin:6px 0 16px;background:var(--bg-base);border:1px solid var(--border-default);border-radius:var(--r-md);color:var(--text-primary);font:inherit;padding:0 12px">
-  <div class="label">Primary weapon</div><div class="wgrid" id="loWeapons"></div>
+  <div class="label">Primary weapon</div><div class="strip wgrid" id="loWeapons" role="group" aria-label="Primary weapon"></div>
   <div class="label">Attachments</div><div id="loAtt" style="margin:8px 0 16px"></div>
   <div class="label">Stats <span class="muted" style="text-transform:none;letter-spacing:0">· compared with no attachments</span></div><div id="loStats" style="margin:8px 0 16px"></div>
   <div class="label">Secondary</div><div class="sm" style="margin:6px 0 16px">Pistol-45 “Sparrow” · switch with Q, 1 / 2 or the mouse wheel</div>
@@ -110,7 +115,7 @@
   <canvas id="airCanvas" width="480" height="360"></canvas>
   <div class="sm" id="airHelp">Click a spot. 3 bombs land in a line along the direction you are facing. Esc cancels.</div>
 </div></div>
-<div id="settings" class="modal hidden" role="dialog" aria-modal="true" aria-label="Settings">
+<div id="settings" class="modal hidden sleeve" role="dialog" aria-modal="true" aria-label="Settings">
   <div class="panel"><div class="h2">Settings</div><div id="setRows"></div>
     <div class="row" style="justify-content:space-between;margin-top:16px"><button class="btn ghost" id="setReset">Reset to defaults</button><button class="btn primary" id="setClose">Done</button></div></div>
 </div>

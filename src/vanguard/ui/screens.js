@@ -8,32 +8,37 @@ import { S, prof, saveP, saveS } from '../core/settings.js';
 import { match, view } from '../core/state.js';
 import { $, pick } from '../core/util.js';
 import { chars, player } from '../game/characters.js';
-import { CLASSES, W, classWeapon } from '../game/loadout.js';
+import { W } from '../game/loadout.js';
 import { startMatch } from '../game/match.js';
 import { ffaPlace, playerWon } from '../game/modes.js';
 import { lock } from '../input/input.js';
-import { setHero } from '../render/hero.js';
+import { A } from '../render/scene.js';
 import { renderClasses } from './loadout-editor.js';
 import { MAP, MAPS, MAP_ID } from '../world/maps.js';
 
 // =====================================================================
 // SCREENS
 // =====================================================================
-function setScreen(id) { for (const s of ['deploy', 'loading', 'results']) $(s).classList.toggle('hidden', s !== id); $('hud').classList.toggle('hidden', id !== 'hud'); }
+function setScreen(id) { for (const s of ['deploy', 'loading', 'results']) $(s).classList.toggle('hidden', s !== id); $('hud').classList.toggle('hidden', id !== 'hud'); if (id === 'hud' || id === 'results') $('game').style.filter = ''; } // (the black-and-white print is the menu's only)
+// a red grease-pencil box round whatever is chosen (drawn on: see .gp in style.css)
+export const MARK = '<svg class="gp" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M6 9C31 5 69 4 96 7c2 27 1 59-2 86-30 3-60 2-89-1C3 66 3 37 5 11l10-6"/></svg>';
+export function markPressed(root) { for (const b of root.querySelectorAll('[aria-pressed="true"]')) if (!b.querySelector('.gp')) b.insertAdjacentHTML('beforeend', MARK); } // the pencil circles every current choice
 export function toDeploy() {
-  match.state = 'deploy'; document.exitPointerLock?.(); setScreen('deploy'); $('game').style.filter = ''; // no low-health tint on the menu
+  match.state = 'deploy'; document.exitPointerLock?.(); setScreen('deploy'); $('game').style.filter = 'grayscale(1)'; // the print is a black-and-white enlargement (no low-health tint on the menu)
   for (const c of chars) if (c.mesh) c.mesh.visible = false;
   $('pLv').textContent = prof.level; $('pXp').style.width = (prof.xp / xpToNext(prof.level) * 100) + '%';
   const kd = prof.deaths ? (prof.kills / prof.deaths).toFixed(2) : prof.kills.toFixed(2);
-  $('stats').innerHTML = `<div><b class="mono">${prof.level}</b><span class="label">Level</span></div><div><b class="mono">${prof.matches}</b><span class="label">Matches</span></div><div><b class="mono">${prof.wins}</b><span class="label">Wins</span></div><div><b class="mono">${kd}</b><span class="label">K/D</span></div>`;
-  renderClasses(); setHero(classWeapon(CLASSES[S.cls] || CLASSES[0]), (CLASSES[S.cls] || CLASSES[0]).att);
-  $('diff').innerHTML = DIFF.map((d, i) => `<button aria-pressed="${i === S.diff}" data-i="${i}">${d.name}</button>`).join('');
+  $('stats').innerHTML = [['Level', prof.level], ['Matches', prof.matches], ['Wins', prof.wins], ['K/D', kd]].map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('');
+  renderClasses();
+  $('diff').innerHTML = MODE.practice ? '<span class="rebate-none">none on the range</span>' : DIFF.map((d, i) => `<button aria-pressed="${i === S.diff}" data-i="${i}">${d.name}${i === S.diff ? MARK : ''}</button>`).join('');
   for (const b of $('diff').children) b.onclick = () => { S.diff = +b.dataset.i; saveS(); SND.click(); toDeploy(); };
-  $('mapSel').innerHTML = Object.entries(MAPS).filter(([id, m]) => !m.practice || id === MAP_ID).map(([id, m]) => `<button aria-pressed="${id === MAP_ID}" data-id="${id}" title="${m.desc}">${m.name}</button>`).join('');
+  $('mapSel').innerHTML = Object.entries(MAPS).filter(([id, m]) => !m.practice || id === MAP_ID).map(([id, m], k) => `<button class="frame" aria-pressed="${id === MAP_ID}" data-id="${id}" title="${m.desc}">
+    <span class="edge">${k + 1}A</span><span class="shot">${m.practice ? '' : `<img src="${A[`ui/maps/${id}.jpg`]}" alt="" loading="lazy">`}</span><span class="name">${m.name}</span>${id === MAP_ID ? MARK : ''}</button>`).join('');
   for (const b of $('mapSel').children) b.onclick = () => { if (b.dataset.id === MAP_ID) return; S.map = b.dataset.id; saveS(); SND.click(); location.reload(); }; // maps are built at load, so switching reloads
-  $('modeSel').innerHTML = Object.entries(MODES).map(([id, m]) => `<button aria-pressed="${id === MODE_ID}" data-id="${id}" title="${m.desc}">${m.short}</button>`).join('');
+  $('modeSel').innerHTML = Object.entries(MODES).map(([id, m], k) => `<button class="frame" aria-pressed="${id === MODE_ID}" data-id="${id}"><span class="edge">${k + 1}</span>
+    <span class="shot"><b>${m.name}</b><span>${m.desc}</span></span>${id === MODE_ID ? MARK : ''}</button>`).join('');
   for (const b of $('modeSel').children) b.onclick = () => { if (b.dataset.id === MODE_ID) return; S.mode = b.dataset.id; saveS(); SND.click(); location.reload(); };
-  $('modeName').textContent = MODE.name; $('modeSub').textContent = `${MODE.desc} · ${MAP.desc} · 10 min`;
+  $('goSum').textContent = `${MODE.name} · ${MAP.name}${MODE.practice ? '' : ` · ${DIFF[S.diff].name} bots`}`;
   wireSounds();
 }
 const TIPS = ['Hold Tab for the scoreboard', 'Shift to sprint — you cannot fire while sprinting', 'Crouch while sprinting to slide', 'Recoil follows a pattern: learn it and pull against it', 'Right-click to aim down sights for tighter spread', 'Health regenerates after 5 seconds out of combat'];

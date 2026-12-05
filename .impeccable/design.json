@@ -1,0 +1,434 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-05T09:34:18+00:00",
+  "title": "Design System: Vanguard",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Silver Fibre Paper",
+        "canonical": "#cfcfcd",
+        "tonalRamp": [
+          "oklch(15% 0.003 106)",
+          "oklch(26% 0.003 106)",
+          "oklch(38% 0.003 106)",
+          "oklch(49% 0.003 106)",
+          "oklch(61% 0.003 106)",
+          "oklch(72% 0.003 106)",
+          "oklch(84% 0.003 106)",
+          "oklch(95% 0.003 106)"
+        ]
+      },
+      "paper-hi": {
+        "role": "neutral",
+        "displayName": "Print White",
+        "canonical": "#ecedea",
+        "tonalRamp": [
+          "oklch(15% 0.004 122)",
+          "oklch(26% 0.004 122)",
+          "oklch(38% 0.004 122)",
+          "oklch(49% 0.004 122)",
+          "oklch(61% 0.004 122)",
+          "oklch(72% 0.004 122)",
+          "oklch(84% 0.004 122)",
+          "oklch(95% 0.004 122)"
+        ]
+      },
+      "film": {
+        "role": "neutral",
+        "displayName": "Film Black",
+        "canonical": "#121211",
+        "tonalRamp": [
+          "oklch(15% 0.002 107)",
+          "oklch(26% 0.002 107)",
+          "oklch(38% 0.002 107)",
+          "oklch(49% 0.002 107)",
+          "oklch(61% 0.002 107)",
+          "oklch(72% 0.002 107)",
+          "oklch(84% 0.002 107)",
+          "oklch(95% 0.002 107)"
+        ]
+      },
+      "film-2": {
+        "role": "neutral",
+        "displayName": "Frame Black",
+        "canonical": "#1d1c1a",
+        "tonalRamp": [
+          "oklch(15% 0.004 85)",
+          "oklch(26% 0.004 85)",
+          "oklch(38% 0.004 85)",
+          "oklch(49% 0.004 85)",
+          "oklch(61% 0.004 85)",
+          "oklch(72% 0.004 85)",
+          "oklch(84% 0.004 85)",
+          "oklch(95% 0.004 85)"
+        ]
+      },
+      "film-3": {
+        "role": "neutral",
+        "displayName": "Rebate Line",
+        "canonical": "#34322d",
+        "tonalRamp": [
+          "oklch(15% 0.009 89)",
+          "oklch(26% 0.009 89)",
+          "oklch(38% 0.009 89)",
+          "oklch(49% 0.009 89)",
+          "oklch(61% 0.009 89)",
+          "oklch(72% 0.009 89)",
+          "oklch(84% 0.009 89)",
+          "oklch(95% 0.009 89)"
+        ]
+      },
+      "cream": {
+        "role": "neutral",
+        "displayName": "Emulsion Cream",
+        "canonical": "#ebe4cf",
+        "tonalRamp": [
+          "oklch(15% 0.029 92)",
+          "oklch(26% 0.029 92)",
+          "oklch(38% 0.029 92)",
+          "oklch(49% 0.029 92)",
+          "oklch(61% 0.029 92)",
+          "oklch(72% 0.029 92)",
+          "oklch(84% 0.029 92)",
+          "oklch(95% 0.029 92)"
+        ]
+      },
+      "cream-2": {
+        "role": "neutral",
+        "displayName": "Faded Cream",
+        "canonical": "#c9c2ae",
+        "tonalRamp": [
+          "oklch(15% 0.028 91)",
+          "oklch(26% 0.028 91)",
+          "oklch(38% 0.028 91)",
+          "oklch(49% 0.028 91)",
+          "oklch(61% 0.028 91)",
+          "oklch(72% 0.028 91)",
+          "oklch(84% 0.028 91)",
+          "oklch(95% 0.028 91)"
+        ]
+      },
+      "cream-3": {
+        "role": "neutral",
+        "displayName": "Dim Cream",
+        "canonical": "#9c9684",
+        "tonalRamp": [
+          "oklch(15% 0.027 92)",
+          "oklch(26% 0.027 92)",
+          "oklch(38% 0.027 92)",
+          "oklch(49% 0.027 92)",
+          "oklch(61% 0.027 92)",
+          "oklch(72% 0.027 92)",
+          "oklch(84% 0.027 92)",
+          "oklch(95% 0.027 92)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Carbon Ink",
+        "canonical": "#151515",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(38% 0.000 90)",
+          "oklch(49% 0.000 90)",
+          "oklch(61% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Graphite",
+        "canonical": "#444442",
+        "tonalRamp": [
+          "oklch(15% 0.003 107)",
+          "oklch(26% 0.003 107)",
+          "oklch(38% 0.003 107)",
+          "oklch(49% 0.003 107)",
+          "oklch(61% 0.003 107)",
+          "oklch(72% 0.003 107)",
+          "oklch(84% 0.003 107)",
+          "oklch(95% 0.003 107)"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Soft Graphite",
+        "canonical": "#525250",
+        "tonalRamp": [
+          "oklch(15% 0.003 107)",
+          "oklch(26% 0.003 107)",
+          "oklch(38% 0.003 107)",
+          "oklch(49% 0.003 107)",
+          "oklch(61% 0.003 107)",
+          "oklch(72% 0.003 107)",
+          "oklch(84% 0.003 107)",
+          "oklch(95% 0.003 107)"
+        ]
+      },
+      "pencil": {
+        "role": "primary",
+        "displayName": "Grease-Pencil Red",
+        "canonical": "#b52f25",
+        "tonalRamp": [
+          "oklch(15% 0.172 29)",
+          "oklch(26% 0.172 29)",
+          "oklch(38% 0.172 29)",
+          "oklch(49% 0.172 29)",
+          "oklch(61% 0.172 29)",
+          "oklch(72% 0.172 29)",
+          "oklch(84% 0.172 29)",
+          "oklch(95% 0.172 29)"
+        ]
+      },
+      "pencil-hi": {
+        "role": "primary",
+        "displayName": "Pencil Highlight",
+        "canonical": "#cf3a2e",
+        "tonalRamp": [
+          "oklch(15% 0.188 29)",
+          "oklch(26% 0.188 29)",
+          "oklch(38% 0.188 29)",
+          "oklch(49% 0.188 29)",
+          "oklch(61% 0.188 29)",
+          "oklch(72% 0.188 29)",
+          "oklch(84% 0.188 29)",
+          "oklch(95% 0.188 29)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "VANGUARD only."
+      },
+      "action": {
+        "displayName": "Action",
+        "purpose": "DEPLOY only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Sleeve titles; loading map name at clamp(64px,9vw,128px)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Class name in the print caption."
+      },
+      "frame-title": {
+        "displayName": "Frame title",
+        "purpose": "Class, weapon and (18px) mode names on film."
+      },
+      "stat": {
+        "displayName": "Stat",
+        "purpose": "Player record numbers; 18px in sleeve stat rows."
+      },
+      "nav": {
+        "displayName": "Nav",
+        "purpose": "Sheet pen links; sleeve buttons at 20px."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Tagline and sentences."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Print caption lines, frame descriptions."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Sleeve section labels; roll headings at 13px."
+      },
+      "edge-code": {
+        "displayName": "Edge code",
+        "purpose": "Frame numbers printed on film."
+      }
+    },
+    "shadows": [
+      {
+        "name": "print-on-sheet",
+        "value": "0 1px 2px rgba(21,21,21,.28), 0 26px 44px -28px rgba(21,21,21,.7)",
+        "purpose": "The enlarged print lying on the sheet."
+      },
+      {
+        "name": "sleeve-on-sheet",
+        "value": "0 2px 4px rgba(21,21,21,.2), 0 40px 70px -30px rgba(21,21,21,.65)",
+        "purpose": "Loadouts and Settings panels."
+      },
+      {
+        "name": "sleeve-wash",
+        "value": "rgba(21,21,21,.42)",
+        "purpose": "Ink wash dimming the sheet behind a sleeve (gradient from the right for Loadouts)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "draw",
+        "value": "cubic-bezier(.22,1,.36,1)",
+        "purpose": "The one easing of the front end."
+      },
+      {
+        "name": "pencil-draw",
+        "value": "520ms draw, stroke-dashoffset 1 to 0",
+        "purpose": "The grease-pencil mark drawing itself on; redraws on Deploy hover. Reduced motion: fully drawn, no animation."
+      },
+      {
+        "name": "frame-fade",
+        "value": "opacity 200ms draw",
+        "purpose": "Frames brightening on hover and selection."
+      },
+      {
+        "name": "still-develop",
+        "value": "filter 260ms draw",
+        "purpose": "Map stills going from greyscale to colour."
+      },
+      {
+        "name": "pen-underline",
+        "value": "text-decoration-color 160ms draw",
+        "purpose": "Pen link hover."
+      },
+      {
+        "name": "level-bar",
+        "value": "width 600ms draw",
+        "purpose": "Level progress fill."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "single-column",
+        "value": "max-width: 1100px"
+      },
+      {
+        "name": "short-desktop",
+        "value": "max-height: 780px and min-width: 1101px"
+      },
+      {
+        "name": "phone",
+        "value": "max-width: 640px"
+      },
+      {
+        "name": "touch-note",
+        "value": "pointer: coarse and hover: none"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Deploy",
+      "kind": "button",
+      "refersTo": "deploy",
+      "description": "The one action: condensed caps lettered on the print's caption band, boxed by the grease-pencil mark.",
+      "html": "<div class=\"ds-band\"><button class=\"ds-deploy\">DEPLOY<svg class=\"ds-gp\" viewBox=\"0 0 100 100\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path pathLength=\"1\" d=\"M6 9C31 5 69 4 96 7c2 27 1 59-2 86-30 3-60 2-89-1C3 66 3 37 5 11l10-6\"/></svg></button></div>",
+      "css": ":host{--paper:#cfcfcd;--paper-hi:#ecedea;--film:#121211;--film-2:#1d1c1a;--film-3:#34322d;--cream:#ebe4cf;--cream-2:#c9c2ae;--cream-3:#9c9684;--ink:#151515;--ink-2:#444442;--ink-3:#525250;--pencil:#b52f25;--pencil-hi:#cf3a2e;--sheet:Archivo,system-ui,-apple-system,'Segoe UI',sans-serif;--draw:cubic-bezier(.22,1,.36,1)} .ds-gp{position:absolute;left:-8px;top:-6px;width:calc(100% + 16px);height:calc(100% + 12px);overflow:visible;pointer-events:none}.ds-gp path{fill:none;stroke:var(--pencil);stroke-width:3.2px;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:0;animation:ds-gpDraw 520ms var(--draw) both}@keyframes ds-gpDraw{from{stroke-dashoffset:1}}@media (prefers-reduced-motion:reduce){.ds-gp path{animation:none}} .ds-band{background:var(--paper-hi);padding:14px}.ds-deploy{position:relative;min-width:240px;height:70px;padding:0 26px;background:none;border:0;cursor:pointer;color:var(--ink);font:800 46px/1 var(--sheet);font-stretch:62%;letter-spacing:.1em;transition:color 160ms}.ds-deploy .ds-gp{left:0;top:0;width:100%;height:100%}.ds-deploy .ds-gp path{stroke-width:4.5px}.ds-deploy:hover{color:var(--pencil)}.ds-deploy:hover .ds-gp path{stroke-width:5.5px;animation:ds-gpDraw 520ms var(--draw) both}.ds-deploy:active{transform:translateY(1px)}.ds-deploy:focus-visible{outline:3px solid var(--pencil);outline-offset:4px}"
+    },
+    {
+      "name": "Pen Link",
+      "kind": "nav",
+      "refersTo": "pen-link",
+      "description": "Sheet navigation (LOADOUTS, SETTINGS): bare condensed caps, pencil underline on hover.",
+      "html": "<nav class=\"ds-nav\"><button class=\"ds-pen\">Loadouts</button><button class=\"ds-pen\">Settings</button></nav>",
+      "css": ":host{--paper:#cfcfcd;--paper-hi:#ecedea;--film:#121211;--film-2:#1d1c1a;--film-3:#34322d;--cream:#ebe4cf;--cream-2:#c9c2ae;--cream-3:#9c9684;--ink:#151515;--ink-2:#444442;--ink-3:#525250;--pencil:#b52f25;--pencil-hi:#cf3a2e;--sheet:Archivo,system-ui,-apple-system,'Segoe UI',sans-serif;--draw:cubic-bezier(.22,1,.36,1)} .ds-nav{display:flex;gap:28px;background:var(--paper);padding:16px}.ds-pen{background:none;border:0;padding:0;cursor:pointer;color:var(--ink);font:700 17px/22px var(--sheet);font-stretch:75%;letter-spacing:.06em;text-transform:uppercase;text-decoration:underline 2px transparent;text-underline-offset:7px;transition:text-decoration-color 160ms var(--draw)}.ds-pen:hover{text-decoration-color:var(--pencil)}.ds-pen:focus-visible{outline:3px solid var(--pencil);outline-offset:4px}"
+    },
+    {
+      "name": "Grease-Pencil Mark",
+      "kind": "custom",
+      "description": "The single selection device: a hand-drawn red loop injected into every aria-pressed=true choice; draws itself on.",
+      "html": "<div class=\"ds-wrap\"><span class=\"ds-host\">Regular<svg class=\"ds-gp\" viewBox=\"0 0 100 100\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path pathLength=\"1\" d=\"M6 9C31 5 69 4 96 7c2 27 1 59-2 86-30 3-60 2-89-1C3 66 3 37 5 11l10-6\"/></svg></span></div>",
+      "css": ":host{--paper:#cfcfcd;--paper-hi:#ecedea;--film:#121211;--film-2:#1d1c1a;--film-3:#34322d;--cream:#ebe4cf;--cream-2:#c9c2ae;--cream-3:#9c9684;--ink:#151515;--ink-2:#444442;--ink-3:#525250;--pencil:#b52f25;--pencil-hi:#cf3a2e;--sheet:Archivo,system-ui,-apple-system,'Segoe UI',sans-serif;--draw:cubic-bezier(.22,1,.36,1)} .ds-gp{position:absolute;left:-8px;top:-6px;width:calc(100% + 16px);height:calc(100% + 12px);overflow:visible;pointer-events:none}.ds-gp path{fill:none;stroke:var(--pencil);stroke-width:3.2px;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:0;animation:ds-gpDraw 520ms var(--draw) both}@keyframes ds-gpDraw{from{stroke-dashoffset:1}}@media (prefers-reduced-motion:reduce){.ds-gp path{animation:none}} .ds-wrap{background:var(--paper-hi);padding:24px}.ds-host{position:relative;display:inline-block;padding:5px 4px;color:var(--ink);font:650 16px/1.1 var(--sheet);font-stretch:80%}"
+    },
+    {
+      "name": "Film Strip with Frames",
+      "kind": "card",
+      "refersTo": "film-strip",
+      "description": "Choices on film: sprocketed black strip, numbered frames, unchosen frames dimmed, the pick circled; a locked frame is struck through.",
+      "html": "<div class=\"ds-strip\"><div class=\"ds-frames\"><button class=\"ds-frame\" aria-pressed=\"true\"><span class=\"ds-edge\">1</span><span class=\"ds-shot\"><b>Assault</b><span>AR-15 “Standard Issue”</span></span><svg class=\"ds-gp\" viewBox=\"0 0 100 100\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path pathLength=\"1\" d=\"M6 9C31 5 69 4 96 7c2 27 1 59-2 86-30 3-60 2-89-1C3 66 3 37 5 11l10-6\"/></svg></button><button class=\"ds-frame\" aria-pressed=\"false\"><span class=\"ds-edge\">2</span><span class=\"ds-shot\"><b>Close Quarters</b><span>SMG-9 Wasp</span></span></button><button class=\"ds-frame\" disabled><span class=\"ds-edge\">3</span><span class=\"ds-shot\"><b>LMG-50 Anvil</b><span>Unlocks at level 6</span></span></button></div></div>",
+      "css": ":host{--paper:#cfcfcd;--paper-hi:#ecedea;--film:#121211;--film-2:#1d1c1a;--film-3:#34322d;--cream:#ebe4cf;--cream-2:#c9c2ae;--cream-3:#9c9684;--ink:#151515;--ink-2:#444442;--ink-3:#525250;--pencil:#b52f25;--pencil-hi:#cf3a2e;--sheet:Archivo,system-ui,-apple-system,'Segoe UI',sans-serif;--draw:cubic-bezier(.22,1,.36,1)} .ds-gp{position:absolute;left:-8px;top:-6px;width:calc(100% + 16px);height:calc(100% + 12px);overflow:visible;pointer-events:none}.ds-gp path{fill:none;stroke:var(--pencil);stroke-width:3.2px;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:0;animation:ds-gpDraw 520ms var(--draw) both}@keyframes ds-gpDraw{from{stroke-dashoffset:1}}@media (prefers-reduced-motion:reduce){.ds-gp path{animation:none}} .ds-strip{position:relative;padding:22px 12px;background:repeating-linear-gradient(90deg,var(--paper) 0 9px,transparent 9px 19px) 8px 7px/calc(100% - 16px) 7px no-repeat,repeating-linear-gradient(90deg,var(--paper) 0 9px,transparent 9px 19px) 8px calc(100% - 7px)/calc(100% - 16px) 7px no-repeat,var(--film);font-family:var(--sheet)} .ds-frames{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ds-frame{position:relative;display:flex;flex-direction:column;gap:5px;background:none;border:0;padding:0;text-align:left;color:var(--cream);font:inherit;cursor:pointer;opacity:.58;transition:opacity 200ms var(--draw)}.ds-frame:hover{opacity:.85}.ds-frame[aria-pressed=true]{opacity:1}.ds-frame:focus-visible{outline:3px solid var(--pencil);outline-offset:4px}.ds-edge{font:600 11px/1 var(--sheet);font-stretch:80%;letter-spacing:.12em;color:var(--cream-2);font-variant-numeric:tabular-nums}.ds-shot{display:flex;flex-direction:column;gap:3px;padding:10px 12px 11px;background:var(--film-2)}.ds-shot b{font:800 21px/1 var(--sheet);font-stretch:65%;letter-spacing:.03em;text-transform:uppercase;color:var(--cream)}.ds-shot span{font:500 13px/1.3 var(--sheet);color:var(--cream-2)}.ds-frame .ds-gp{left:-8px;top:10px;width:calc(100% + 16px);height:calc(100% - 4px)}.ds-frame:disabled{opacity:.82;cursor:not-allowed}.ds-frame:disabled b{color:var(--cream-2);text-decoration:line-through 1.5px rgba(207,58,46,.9)} "
+    },
+    {
+      "name": "Difficulty Rebate",
+      "kind": "chip",
+      "description": "Bot difficulty printed along the Mode strip's lower edge; the pick turns cream and is circled.",
+      "html": "<div class=\"ds-strip\"><div class=\"ds-rebate\"><span class=\"ds-k\">Bots</span><span class=\"ds-v\"><button aria-pressed=\"false\">Recruit</button><button aria-pressed=\"true\">Regular<svg class=\"ds-gp\" viewBox=\"0 0 100 100\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path pathLength=\"1\" d=\"M6 9C31 5 69 4 96 7c2 27 1 59-2 86-30 3-60 2-89-1C3 66 3 37 5 11l10-6\"/></svg></button><button aria-pressed=\"false\">Veteran</button></span></div></div>",
+      "css": ":host{--paper:#cfcfcd;--paper-hi:#ecedea;--film:#121211;--film-2:#1d1c1a;--film-3:#34322d;--cream:#ebe4cf;--cream-2:#c9c2ae;--cream-3:#9c9684;--ink:#151515;--ink-2:#444442;--ink-3:#525250;--pencil:#b52f25;--pencil-hi:#cf3a2e;--sheet:Archivo,system-ui,-apple-system,'Segoe UI',sans-serif;--draw:cubic-bezier(.22,1,.36,1)} .ds-gp{position:absolute;left:-8px;top:-6px;width:calc(100% + 16px);height:calc(100% + 12px);overflow:visible;pointer-events:none}.ds-gp path{fill:none;stroke:var(--pencil);stroke-width:3.2px;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:0;animation:ds-gpDraw 520ms var(--draw) both}@keyframes ds-gpDraw{from{stroke-dashoffset:1}}@media (prefers-reduced-motion:reduce){.ds-gp path{animation:none}} .ds-strip{position:relative;padding:22px 12px;background:repeating-linear-gradient(90deg,var(--paper) 0 9px,transparent 9px 19px) 8px 7px/calc(100% - 16px) 7px no-repeat,repeating-linear-gradient(90deg,var(--paper) 0 9px,transparent 9px 19px) 8px calc(100% - 7px)/calc(100% - 16px) 7px no-repeat,var(--film);font-family:var(--sheet)} .ds-rebate{display:flex;align-items:center;gap:14px;padding-top:9px;border-top:1px solid var(--film-3)}.ds-k{font:600 11px/1 var(--sheet);font-stretch:80%;letter-spacing:.14em;text-transform:uppercase;color:var(--cream-3)}.ds-v{display:flex;gap:10px}.ds-v button{position:relative;background:none;border:0;padding:4px 6px;cursor:pointer;color:var(--cream-2);font:700 13px/1 var(--sheet);font-stretch:78%;letter-spacing:.1em;text-transform:uppercase;opacity:.7}.ds-v button:hover{opacity:1}.ds-v button[aria-pressed=true]{color:var(--cream);opacity:1}.ds-v .ds-gp{left:-5px;top:-5px;width:calc(100% + 10px);height:calc(100% + 10px)}.ds-v button:focus-visible{outline:3px solid var(--pencil);outline-offset:4px}"
+    },
+    {
+      "name": "Enlarged Print",
+      "kind": "card",
+      "refersTo": "print",
+      "description": "Paper-bordered print with a greyscale studio window, a pencil scale bar under the gun, and the caption band.",
+      "html": "<div class=\"ds-sheet\"><figure class=\"ds-print\"><div class=\"ds-win\"><div class=\"ds-scale\"><span>0.90 m</span></div></div><figcaption><div class=\"ds-cap\"><b>Assault</b><span>AR-15 “Standard Issue” · 0.90 m</span><small>Team Deathmatch · Slums · Regular bots</small></div></figcaption></figure></div>",
+      "css": ":host{--paper:#cfcfcd;--paper-hi:#ecedea;--film:#121211;--film-2:#1d1c1a;--film-3:#34322d;--cream:#ebe4cf;--cream-2:#c9c2ae;--cream-3:#9c9684;--ink:#151515;--ink-2:#444442;--ink-3:#525250;--pencil:#b52f25;--pencil-hi:#cf3a2e;--sheet:Archivo,system-ui,-apple-system,'Segoe UI',sans-serif;--draw:cubic-bezier(.22,1,.36,1)} .ds-sheet{background:var(--paper);padding:24px;font-family:var(--sheet)}.ds-print{margin:0;border:12px solid var(--paper-hi);border-bottom:0;box-shadow:0 1px 2px rgba(21,21,21,.28),0 26px 44px -28px rgba(21,21,21,.7)}.ds-win{position:relative;height:200px;background:radial-gradient(circle at 58% 58%,#9a9a97,#6c6c69 55%,#3a3a38)}.ds-scale{position:absolute;left:40%;width:30%;top:62%;height:9px;border:2.5px solid var(--pencil);border-top:0}.ds-scale span{position:absolute;left:50%;top:12px;transform:translateX(-50%);padding:1px 6px;background:var(--paper-hi);color:var(--pencil);font:750 13px/1.2 var(--sheet);font-stretch:80%;font-variant-numeric:tabular-nums;white-space:nowrap}.ds-print figcaption{background:var(--paper-hi);padding:12px 2px}.ds-cap{display:grid;gap:3px;color:var(--ink)}.ds-cap b{font:800 24px/1 var(--sheet);font-stretch:65%;letter-spacing:.03em;text-transform:uppercase}.ds-cap span{font:550 14px/1.2 var(--sheet);color:var(--ink-2);font-variant-numeric:tabular-nums}.ds-cap small{font:500 13px/1.2 var(--sheet);color:var(--ink-2)}"
+    },
+    {
+      "name": "Sleeve Buttons",
+      "kind": "button",
+      "refersTo": "sleeve-button-primary",
+      "description": "Sleeve actions: Done as a pencil-outlined box, ghost as graphite text with a pencil underline on hover.",
+      "html": "<div class=\"ds-panel\"><button class=\"ds-btn ds-primary\">Done</button> <button class=\"ds-btn ds-ghost\">Reset</button></div>",
+      "css": ":host{--paper:#cfcfcd;--paper-hi:#ecedea;--film:#121211;--film-2:#1d1c1a;--film-3:#34322d;--cream:#ebe4cf;--cream-2:#c9c2ae;--cream-3:#9c9684;--ink:#151515;--ink-2:#444442;--ink-3:#525250;--pencil:#b52f25;--pencil-hi:#cf3a2e;--sheet:Archivo,system-ui,-apple-system,'Segoe UI',sans-serif;--draw:cubic-bezier(.22,1,.36,1)} .ds-panel{background:var(--paper-hi);padding:24px;box-shadow:0 2px 4px rgba(21,21,21,.2),0 40px 70px -30px rgba(21,21,21,.65)}.ds-btn{position:relative;height:44px;padding:0 18px;border:0;border-radius:0;background:none;cursor:pointer;font:800 20px/1 var(--sheet);font-stretch:70%;letter-spacing:.08em;text-transform:uppercase}.ds-primary{color:var(--ink);box-shadow:inset 0 0 0 3px var(--pencil)}.ds-primary:hover{color:var(--pencil)}.ds-ghost{color:var(--ink-2);font-size:16px}.ds-ghost:hover{color:var(--ink);text-decoration:underline 2px var(--pencil);text-underline-offset:6px}.ds-btn:focus-visible{outline:3px solid var(--pencil);outline-offset:4px}"
+    },
+    {
+      "name": "Sleeve Options and Field",
+      "kind": "input",
+      "refersTo": "sleeve-option",
+      "description": "Bare condensed options (dimmed until chosen, then circled) and a baseline-only text field with a pencil caret.",
+      "html": "<div class=\"ds-panel\"><div class=\"ds-label\">Class name</div><input class=\"ds-field\" value=\"Assault\"><div class=\"ds-label\">Optic</div><div class=\"ds-seg\"><button aria-pressed=\"true\">Iron sights<svg class=\"ds-gp\" viewBox=\"0 0 100 100\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path pathLength=\"1\" d=\"M6 9C31 5 69 4 96 7c2 27 1 59-2 86-30 3-60 2-89-1C3 66 3 37 5 11l10-6\"/></svg></button><button aria-pressed=\"false\">Red dot</button><button aria-pressed=\"false\">Holographic</button></div></div>",
+      "css": ":host{--paper:#cfcfcd;--paper-hi:#ecedea;--film:#121211;--film-2:#1d1c1a;--film-3:#34322d;--cream:#ebe4cf;--cream-2:#c9c2ae;--cream-3:#9c9684;--ink:#151515;--ink-2:#444442;--ink-3:#525250;--pencil:#b52f25;--pencil-hi:#cf3a2e;--sheet:Archivo,system-ui,-apple-system,'Segoe UI',sans-serif;--draw:cubic-bezier(.22,1,.36,1)} .ds-gp{position:absolute;left:-8px;top:-6px;width:calc(100% + 16px);height:calc(100% + 12px);overflow:visible;pointer-events:none}.ds-gp path{fill:none;stroke:var(--pencil);stroke-width:3.2px;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:0;animation:ds-gpDraw 520ms var(--draw) both}@keyframes ds-gpDraw{from{stroke-dashoffset:1}}@media (prefers-reduced-motion:reduce){.ds-gp path{animation:none}} .ds-panel{background:var(--paper-hi);padding:24px;font-family:var(--sheet)}.ds-label{margin:14px 0 6px;font:700 12px/1.3 var(--sheet);font-stretch:80%;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}.ds-field{width:100%;background:transparent;border:0;border-bottom:2px solid var(--ink);border-radius:0;color:var(--ink);font:700 22px var(--sheet);font-stretch:80%;padding:0 2px;caret-color:var(--pencil)}.ds-field:focus-visible{outline:3px solid var(--pencil);outline-offset:4px}.ds-seg{display:flex;flex-wrap:wrap;gap:4px 14px;padding:4px 0}.ds-seg button{position:relative;padding:5px 4px;background:none;border:0;border-radius:0;cursor:pointer;color:var(--ink);font:650 16px/1.1 var(--sheet);font-stretch:80%;opacity:.72}.ds-seg button:hover{opacity:1;text-decoration:underline 2px rgba(181,47,37,.55);text-underline-offset:6px}.ds-seg button[aria-pressed=true]{opacity:1}.ds-seg .ds-gp{left:-6px;top:-4px;width:calc(100% + 12px);height:calc(100% + 8px)}.ds-seg button:focus-visible{outline:3px solid var(--pencil);outline-offset:4px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Contact Sheet",
+    "overview": "The menu is a photojournalist's contact sheet. Every class, mode and map is a frame on a roll of film, and the player circles the one they will play in red grease pencil. The ground is flat silver-grey fibre paper. On it sit an enlarged print (a live 3D render of the real operator holding the real gun, shown in black and white) and black film strips whose frames carry cream edge-code numerals. One red mark does every job selection needs: it circles the current choice, boxes Deploy, draws the gun's scale bar and underlines a hovered link.\n\nThe world is monochrome by construction. The print is greyscale, the map thumbnails are greyscale until picked, and the only hue on the sheet is the pencil. Density is a working proof sheet: hard-edged grids, tight gaps, condensed capitals for everything that names a thing, tabular numerals for everything that counts. Nothing is rounded, nothing glows and nothing floats except the paper itself.\n\nIt rejects the genre's dark dashboard of rounded cards around a centred column with a blue accent, which is exactly the system the in-match HUD still uses.",
+    "keyCharacteristics": [
+      "Grey paper ground, black film strips, cream edge codes, one red grease pencil.",
+      "Real 3D operator and gun as the hero, always in black and white.",
+      "Condensed Archivo capitals for names; tabular numerals for counts.",
+      "Square corners everywhere; depth only from paper lifting off paper.",
+      "Selection is a drawn mark, not a fill or a border colour."
+    ],
+    "rules": [
+      {
+        "name": "The One Pencil Rule",
+        "body": "Red appears only as something drawn by hand: a stroke, an underline, an outline, a struck line. It is never a fill, a background, or a button colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Black-and-White Print Rule",
+        "body": "Imagery on the sheet is greyscale (the hero canvas via `filter: grayscale(1)`, map stills via `grayscale(1) contrast(1.08) brightness(.92)`). Colour returns only to the picked map frame, so being chosen is the one thing that brings a picture to life.",
+        "section": "colors"
+      },
+      {
+        "name": "The Width Axis Rule",
+        "body": "Hierarchy comes from width and weight, not from a second family. Names of things are condensed capitals; sentences are normal width, sentence case.",
+        "section": "typography"
+      },
+      {
+        "name": "The Edge Code Rule",
+        "body": "Every frame on a strip carries a small tabular numeral above it, numbered like a real roll (classes and weapons 1, 2, 3; maps 1A, 2A). They are part of the film, never a decorative kicker on paper.",
+        "section": "typography"
+      },
+      {
+        "name": "The Paper-Only Shadow Rule",
+        "body": "Only a sheet of paper lying on the contact sheet casts a shadow. Film, frames, buttons and marks never do.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** mark every current choice with the grease-pencil loop via `markPressed()`, and nothing else.",
+      "**Do** keep the hero and every photograph on the sheet black and white; let colour return only to a chosen map.",
+      "**Do** set names of things in condensed Archivo capitals (62 to 75% width, 700 to 800) and counts in tabular numerals.",
+      "**Do** put new choices on film as numbered frames with edge codes, or as bare pencil-circled options on a sleeve.",
+      "**Do** keep the WebGL clear colour and `--paper` identical (#cfcfcd) so the sheet and the scene are one surface.",
+      "**Do** let the mark draw itself on (520ms, `cubic-bezier(.22,1,.36,1)`) and leave it fully drawn under reduced motion."
+    ],
+    "donts": [
+      "**Don't** fill buttons or chosen items with red, blue or any colour; selection is a drawn mark.",
+      "**Don't** round corners or add borders to frames, prints or sleeves.",
+      "**Don't** add glow, neon or coloured shadows; only paper casts a soft shadow.",
+      "**Don't** bring the HUD's Inter, blue accent or rounded cards into the front end.",
+      "**Don't** add a second accent hue to the sheet."
+    ]
+  }
+}

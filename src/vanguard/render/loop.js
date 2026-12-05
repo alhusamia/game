@@ -11,7 +11,7 @@ import { KS } from '../game/killstreaks.js';
 import { G, POSE, W, rifle } from '../game/loadout.js';
 import { H, step } from '../game/sim.js';
 import { GFX, decals, parts, puff, shell, shells, updateFx } from './fx.js';
-import { heroCam, heroRifle, heroScene } from './hero.js';
+import { heroCam, renderHero } from './hero.js';
 import { camera, composer, flashLight, hipVfov, renderer, scene } from './scene.js';
 import { botRifle, poseSoldier } from './soldiers.js';
 import { grenadeAnim, meleeAnim, reloadAnim, switchAnim } from './reload-anim.js';
@@ -45,8 +45,7 @@ renderer.setAnimationLoop(() => {
   if (!menu) adaptRes(dt);
   pad.forEach((p, i) => p(menu || match.state === 'results' ? [.035, .02, .025, .01][i] : 0));
   if (menu) {
-    heroRifle.rotation.y += dt * .2; heroRifle.position.y = .52 + Math.sin(clock.elapsedTime * 1.5) * .01;
-    renderer.autoClear = true; renderer.setClearColor(0x08090B); renderer.render(heroScene, heroCam); return;
+    renderHero(); return; // the deploy screen's enlarged print (render/hero.js)
   }
   if (!match.paused && match.state !== 'results') { acc += dt; while (acc >= H) { step(H); acc -= H; } }
   const P = player;
