@@ -50,6 +50,7 @@ tests/           unit tests (node --test, no browser)
 - **A weapon:** add an entry to `WEAPONS` and `PRIMARIES` in `config/weapons.js`, give it proportions in
   `makeWeapon()` (`render/weapon-models.js`), add a test line in `tests/`.
 - **A map:** add an entry to `MAPS` in `world/maps.js` (80 × 60 m, build with `both()` so it stays point-symmetric).
+  A map made from a 3D model (`model:` in its entry, see Slums / City) also needs its collision, spawns and flags baked into `world/mapdata/<id>.json`.
   The startup self-test checks every spawn is reachable by bots.
 - **A game mode:** add it to `MODES` in `config/modes.js`, put its runtime rules in `game/modes.js`
   (`modeStep`, `checkEnd`, `objectiveGoal`).
@@ -63,8 +64,8 @@ first-person pose (`?w=ar,sr` picks guns, `&att=optic:holo,barrel:supp` adds att
 http://localhost:5173/soldier-lab.html does the same for the soldier model (both teams, several angles, game daylight).
 
 ## Credits
-Vanguard's soldiers, guns and first-person arms are third-party 3D models from Sketchfab under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-(each folder in `public/assets/models/` keeps its `LICENSE.txt`): Modern Tactical Soldier (ItsKrish7; simplified and rigged here), AR-15 style rifle (Mateusz Woliński), FN Scar 17 (TristanGybels),
+Vanguard's soldiers, guns, first-person arms and the Slums / City maps are third-party 3D models from Sketchfab under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+(each folder in `public/assets/models/` keeps its `LICENSE.txt`): Modern Tactical Soldier (ItsKrish7; simplified and rigged here), Slum Area Village Lowpoly (00amza), Low_poly City v2 (Riyan), AR-15 style rifle (Mateusz Woliński), FN Scar 17 (TristanGybels),
 MP5 submachinegun (Michael Karel), KRSV VECTOR (h1ggs), M249 Machine Gun (Kendrick Russell), Low-Poly SR-25 (TastyTony), L115A3 (FREEZLER), Remington 870 Shotgun
 (Milin Andrei), Colt M1911 (Ole Gunnar Isager), First Person hands rigged (DavidFischer). Textures were downsized, the models fitted to the game's rig.
 Sounds and textures elsewhere are CC0 (Freesound, Poly Haven); their sources are noted in the code next to where they are used.

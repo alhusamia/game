@@ -1,4 +1,4 @@
-// Bot navigation: one 2 m grid per floor level (BFS + string pulling), joined by links (stairs, ladders). Built once the world exists.
+// Bot navigation: one grid per floor level (2 m cells, or MAP.navCell) (BFS + string pulling), joined by links (stairs, ladders). Built once the world exists.
 import './dressing.js'; // load order: the whole world (incl. dressing) must exist first
 import { V3, clamp } from '../core/util.js';
 import { BOUNDS, boxes } from './builder.js';
@@ -8,7 +8,7 @@ import { MAP } from './maps.js';
 // NAV GRIDS for bots (2 m cells). Level 0 is the ground; MAP.levels adds raised floors (a cell there needs a slab under it).
 // MAP.links joins levels: { a: lower point, b: upper point, ladder?: index into MAP.ladders }. Older maps' `climbs` are stair links.
 // =====================================================================
-const NG = { x0: -BOUNDS.w / 2, z0: -BOUNDS.d / 2, cs: 2, nx: BOUNDS.w / 2, nz: BOUNDS.d / 2 };
+const CS = MAP.navCell || 2, NG = { x0: -BOUNDS.w / 2, z0: -BOUNDS.d / 2, cs: CS, nx: Math.round(BOUNDS.w / CS), nz: Math.round(BOUNDS.d / CS) }; // (tight alleys: a map can ask for 1 m cells)
 export const LEVELS = [0, ...(MAP.levels || (MAP.climbs ? [MAP.climbs[0].top.y] : []))];
 const LINKS = MAP.links || (MAP.climbs || []).map(c => ({ a: c.foot, b: c.top }));
 const free = LEVELS.map(y => {
@@ -16,7 +16,7 @@ const free = LEVELS.map(y => {
   for (let i = 0; i < NG.nx; i++) for (let j = 0; j < NG.nz; j++) {
     const cx = NG.x0 + (i + .5) * NG.cs, cz = NG.z0 + (j + .5) * NG.cs;
     const floor = y === 0 || boxes.some(b => Math.abs(b.max.y - y) < .3 && cx >= b.min.x && cx <= b.max.x && cz >= b.min.z && cz <= b.max.z);
-    const blocked = boxes.some(b => b.min.y < y + 1.8 && b.max.y > y + .3 && cx + 1 > b.min.x && cx - 1 < b.max.x && cz + 1 > b.min.z && cz - 1 < b.max.z);
+    const blocked = boxes.some(b => b.min.y < y + 1.8 && b.max.y > y + .3 && cx + CS / 2 > b.min.x && cx - CS / 2 < b.max.x && cz + CS / 2 > b.min.z && cz - CS / 2 < b.max.z);
     f[i + j * NG.nx] = floor && !blocked ? 1 : 0;
   }
   return f;
@@ -26,7 +26,7 @@ export const cellOf = p => [clamp(Math.floor((p.x - NG.x0) / NG.cs), 0, NG.nx - 
 const isFree = (i, j, l = 0) => i >= 0 && j >= 0 && i < NG.nx && j < NG.nz && free[l][i + j * NG.nx] === 1;
 const cellPos = (i, j, l) => new V3(NG.x0 + (i + .5) * NG.cs, LEVELS[l], NG.z0 + (j + .5) * NG.cs);
 function nearestFree([i, j], l) {
-  for (let r = 0; r < 6; r++) for (let di = -r; di <= r; di++) for (let dj = -r; dj <= r; dj++) if (isFree(i + di, j + dj, l)) return [i + di, j + dj];
+  for (let r = 0; r < 12 / CS; r++) for (let di = -r; di <= r; di++) for (let dj = -r; dj <= r; dj++) if (isFree(i + di, j + dj, l)) return [i + di, j + dj];
   return [i, j];
 }
 function walkable(a, b, l = levelOf(a)) {

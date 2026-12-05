@@ -1,12 +1,17 @@
-// Map layouts (Foundry / Harbor / Plaza), the selected map, spawn points.
+// Map layouts (Foundry / Harbor / Plaza / Depot / Slums / City), the selected map, spawn points.
 import * as THREE from 'three';
 import { MODE } from '../config/modes.js';
 import { S } from '../core/settings.js';
 import { $, V3, rnd } from '../core/util.js';
-import { renderer, scene, sun } from '../render/scene.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { A, renderer, scene, sun } from '../render/scene.js';
+import { fitModel } from './model-maps.js';
+import SLUM from './mapdata/slum.json';
+import CITY from './mapdata/city.json';
 import { BOUNDS, CONC, MET, WALL, WOOD, addBox, perimeter, solid, barrels, bldg, both, deco, lampGeos, propGeos, stall, tint } from './builder.js';
 import { addTarget, rangeSign } from '../game/targets.js';
 
+const modelBoxes = (d, surf) => { for (const [x0, z0, x1, z1, h] of d.boxes) solid((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, h, surf); }; // collision only: the model is the look
 export const MAPS = {
   foundry: { name: 'Foundry', desc: 'Foundry · catwalk flanks', planters: [[-14, -29.2], [24, -29.2]],
     climbs: [-22, 22].flatMap(z => [-1, 1].map(sx => ({ foot: new V3(sx * 12.4, 0, z), top: new V3(sx * 4.6, 2.8, z) }))), // bot routes up each catwalk stairway
@@ -117,6 +122,13 @@ export const MAPS = {
     },
     links: [], // filled below from the stairs and ladders
   },
+  // SLUMS / CITY: made from downloaded models (Sketchfab, CC BY: world/model-maps.js); collision boxes, spawns and flags are baked from the same fitted geometry into world/mapdata/<id>.json
+  slums: { name: 'Slums', desc: 'Slums · shanty village alleys', planters: [], size: [112, 84], navCell: 1, data: SLUM,
+    model: { file: 'slum', k: 1, center: [14, 41.9], hide: ['CHS_plot', 'zataras'] }, // its fences and barricade left out: they sealed the village off
+    floor: { hue: 32, sat: 14, l: 44, n: 3 }, light: { exp: .95, fog: 0xd8ccb6, sun: 0xffdcae, si: 2.5 }, build() { modelBoxes(SLUM, 'wood'); } },
+  city: { name: 'City', desc: 'City · blocks and open streets', planters: [], size: [128, 96], data: CITY,
+    model: { file: 'city', k: 12, center: [.37, .29], squash: [.065, .12] }, // a 17 m diorama scaled ×12; its raised pavements pressed into kerbs
+    floor: { hue: 210, sat: 4, l: 42, n: 2 }, light: { exp: .95, fog: 0xd2d8e0, sun: 0xfff1dc, si: 2.4 }, build() { modelBoxes(CITY, 'concrete'); } },
   // FIRING RANGE (the Range mode only): covered booths on the west firing line, 8 lanes of targets at 10 / 25 / 40 / 60 m, an earth berm behind
   range: { name: 'Firing Range', desc: 'Range · 8 lanes, 10 to 60 m', planters: [[-36, -29.2], [-36, 29.2]], practice: true,
     floor: { hue: 38, sat: 16, l: 54, n: 4 }, light: { exp: 1, fog: 0xe3d8c8, sun: 0xffe2bd, si: 2.6 },
@@ -149,4 +161,5 @@ for (const s of [1, -1]) { // pipe run + wall lamps along both long walls (every
   propGeos.push(tint(new THREE.CylinderGeometry(.1, .1, MW, 10).rotateZ(Math.PI / 2).translate(0, 4.75, (MD / 2 - .2) * s), 0x6d5a3c));
   for (let x = -MW / 2 + 4; x <= MW / 2 - 4; x += 12) lampGeos.push(tint(new THREE.BoxGeometry(.6, .18, .25).translate(x, 5, (MD / 2 - .15) * s), 0xffffff));
 }
-export const SPAWNS = (MAP.spawns || [[-37, 0], [-36, -7], [-36, 7], [-37, -16], [-37, 16], [-36, -25], [-36, 25]]).flatMap(([x, z]) => [new V3(x, 0, z), new V3(-x, 0, -z)]);
+export const mapModelReady = MAP.model ? new GLTFLoader().loadAsync(A[`models/maps/${MAP.model.file}/scene.gltf`]).then(gl => { scene.add(fitModel(gl.scene, MAP.model)); }) : Promise.resolve();
+export const SPAWNS = MAP.data ? MAP.data.spawns.map(([x, z]) => new V3(x, 0, z)) : (MAP.spawns || [[-37, 0], [-36, -7], [-36, 7], [-37, -16], [-37, 16], [-36, -25], [-36, 25]]).flatMap(([x, z]) => [new V3(x, 0, z), new V3(-x, 0, -z)]);

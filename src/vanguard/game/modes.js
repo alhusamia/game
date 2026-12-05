@@ -8,6 +8,7 @@ import { chars, player } from './characters.js';
 import { banner } from './killstreaks.js';
 import { endMatch } from './match.js';
 import { scene } from '../render/scene.js';
+import { MAP } from '../world/maps.js';
 
 // =====================================================================
 // MATCH STATE
@@ -28,7 +29,7 @@ const DOM = { radius: 4.5, capTime: 5, tick: 2.5 };
 const letterTex = n => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
   g.strokeStyle = '#fff'; g.lineWidth = 8; g.beginPath(); g.arc(64, 64, 52, 0, 7); g.stroke(); g.fillStyle = '#fff'; g.font = '700 64px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, 64, 68);
   return new THREE.CanvasTexture(c); };
-export const FLAGS = MODE_ID !== 'dom' ? [] : [['A', -24, 0], ['B', 0, 0], ['C', 24, 0]].map(([n, x, z]) => {
+export const FLAGS = MODE_ID !== 'dom' ? [] : (MAP.data?.flags || [[-24, 0], [0, 0], [24, 0]]).map(([x, z], i) => { const n = 'ABC'[i]; // (model maps bring their own spots)
   const pos = new V3(x, 0, z), ring = new THREE.Mesh(new THREE.RingGeometry(DOM.radius - .2, DOM.radius, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .75, depthWrite: false }));
   const disc = new THREE.Mesh(new THREE.CircleGeometry(DOM.radius - .2, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .1, depthWrite: false }));
   for (const m of [ring, disc]) { m.rotation.x = -Math.PI / 2; m.position.copy(pos).setY(.03); scene.add(m); }

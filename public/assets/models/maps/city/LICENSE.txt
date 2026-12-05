@@ -1,0 +1,11 @@
+Model Information:
+* title:	Low_poly City v2
+* source:	https://sketchfab.com/3d-models/low-poly-city-v2-9c06dab22dfa4292b5d6390a5148dda4
+* author:	Riyan (https://sketchfab.com/Riyan.Afridi)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Low_poly City v2" (https://sketchfab.com/3d-models/low-poly-city-v2-9c06dab22dfa4292b5d6390a5148dda4) by Riyan (https://sketchfab.com/Riyan.Afridi) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

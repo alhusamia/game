@@ -19,7 +19,7 @@ import './render/weapon-models.js';
 import './render/viewmodel.js';
 import './render/hero.js';
 import './world/builder.js';
-import './world/maps.js';
+import { mapModelReady } from './world/maps.js';
 import './world/dressing.js';
 import './world/collision.js';
 import './world/nav.js';
@@ -43,7 +43,7 @@ import './dev/debug.js';
 
 toDeploy();
 $('deployBtn').disabled = true; $('deployBtn').textContent = 'LOADING…';
-Promise.all([assetsReady, gunsReady, armsReady]).then(() => { // (real gun models: render/gun-models.js)
+Promise.all([assetsReady, gunsReady, armsReady, mapModelReady]).then(() => { // (real gun models: render/gun-models.js)
   for (const c of chars) if (!c.isPlayer) { c.mesh = makeSoldier(c.team); c.mesh.visible = false; }
   view.playerBody = makeSoldier(0); view.playerBody.visible = false; view.playerBody.userData.gun.visible = false;
   $('deployBtn').disabled = false; $('deployBtn').textContent = 'DEPLOY';
