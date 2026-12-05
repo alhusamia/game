@@ -4,7 +4,7 @@
 //   host → friends: lobby, start (roster), snapshots ~20/s (every soldier, score, clock, flags, shots), events (hurt, kill, spawn, grenade, end)
 // Friendly fire stays off (config/modes.js foe()). Killstreaks and Kill Confirmed are offline-only for now.
 import { SND } from '../audio/sound.js';
-import { FFA, MODE, MODE_ID } from '../config/modes.js';
+import { FFA, MODE, MODES, MODE_ID } from '../config/modes.js';
 import { RULES } from '../config/tuning.js';
 import { WEAPONS, stats } from '../config/weapons.js';
 import { S } from '../core/settings.js';
@@ -19,7 +19,7 @@ import { addNade } from '../game/grenades.js';
 import { GFX, puff, tracer } from '../render/fx.js';
 import { scene } from '../render/scene.js';
 import { botRifle, hitReact, makeSoldier } from '../render/soldiers.js';
-import { MAP_ID } from '../world/maps.js';
+import { MAPS, MAP_ID } from '../world/maps.js';
 import { MAX_PLAYERS, NET, PROTOCOL, brokerError, broadcast, host, join, reset, send } from './net.js';
 
 export { NET };
@@ -44,7 +44,13 @@ export async function joinRoom(code) {
   try { await join(code); } catch (e) { LOBBY.msg = brokerError(e); LOBBY.err = true; changed(); return; }
   send({ t: 'hello', v: PROTOCOL, name: myName() });
 }
-export function leaveRoom() { document.body.classList.remove('net'); if (NET.client) send({ t: 'bye' }); else broadcast({ t: 'closed' }); reset(); LOBBY.players = []; LOBBY.started = false; LOBBY.msg = ''; for (const c of chars) c.remote = null; changed(); }
+function restoreOffline() { // out of online play: this page's own soldiers, teams and names again
+  document.body.classList.remove('net'); if (!offline) return; hideAll();
+  spare = [...chars, ...spare].filter(c => c !== player && !offline.some(o => o.c === c)); chars.length = 0; // (soldiers made for online play wait for the next room)
+  for (const { c, name, team } of offline) { Object.assign(c, { name, team, remote: null, bot: !c.isPlayer, aimHold: false, nid: undefined }); chars.push(c); }
+  offline = null;
+}
+export function leaveRoom() { if (NET.client) send({ t: 'bye' }); else broadcast({ t: 'closed' }); reset(); LOBBY.players = []; LOBBY.started = false; LOBBY.msg = ''; restoreOffline(); changed(); }
 const lobbyMsg = () => ({ t: 'lobby', players: LOBBY.players, teams: LOBBY.teams, bots: LOBBY.bots, mode: MODE_ID, map: MAP_ID, diff: S.diff });
 export function setOption(k, v) { LOBBY[k] = v; broadcast(lobbyMsg()); changed(); }
 // a friend whose game has another map or mode loaded reloads into the host's, then rejoins by itself
@@ -65,16 +71,19 @@ function buildRoster() { // humans first (host = 0), then bots filling each side
   else for (const t of [0, 1]) { const have = roster.filter(r => r.team === t).length; if (LOBBY.bots || coop) fill(t, Math.max(0, (coop && t === 1 ? RULES.teamSize : LOBBY.bots ? RULES.teamSize : 0) - have)); }
   return roster;
 }
+let offline = null, spare = []; // offline: this page's own roster (put back on leaving); spare: soldiers the last online roster didn't need
+const hideAll = () => { for (const c of chars) if (c !== player && c.mesh) { c.mesh.visible = false; c.mesh.userData.gun.visible = false; } };
 function applyRoster(roster, mine) { // both sides: the soldiers of this match, the local player at its slot
-  for (const c of chars) if (c !== player && c.mesh) { c.mesh.visible = false; c.mesh.userData.gun.visible = false; }
-  const pool = chars.filter(c => c !== player); chars.length = 0;
+  offline ??= chars.map(c => ({ c, name: c.name, team: c.team })); hideAll();
+  const pool = [...chars.filter(c => c !== player), ...spare]; chars.length = 0;
   for (const r of roster) {
     let c;
-    if (r.pid === mine) { c = player; c.name = 'You'; } else { c = pool.shift() || makeChar(r.name, r.team, false); c.name = r.name; c.isPlayer = false; }
+    if (r.pid === mine) { c = player; c.name = 'You'; } else { const i = pool.findIndex(p => p.mesh?.userData.team === r.team); c = i >= 0 ? pool.splice(i, 1)[0] : makeChar(r.name, r.team, false); c.name = r.name; c.isPlayer = false; } // (a soldier's uniform tint is its team's)
     Object.assign(c, { nid: r.nid, team: r.team, bot: r.bot, remote: !r.bot && r.pid !== mine ? r.pid : null, wid: r.wid || c.wid || 'ar', aimHold: !r.bot });
     if (c !== player) { c.G = stats(c.wid); c.mag = c.G.mag; if (!c.mesh) { c.mesh = makeSoldier(c.team); c.mesh.visible = false; } setGun(c, c.wid); c.net = { tgt: new V3(), have: false }; }
     chars.push(c);
   }
+  spare = pool;
   document.body.classList.add('net'); // (the HUD hides what online play leaves out)
 }
 function setGun(c, wid) { const u = c.mesh?.userData; if (!u || u.gunId === wid) return; scene.remove(u.gun); u.gun = botRifle(wid); u.gun.visible = false; scene.add(u.gun); u.gunId = wid; c.wid = wid; c.G = stats(wid); }
@@ -132,7 +141,7 @@ NET.onPeerLeft = pid => { // host: a friend closed their game; mid-match their s
   const c = chars.find(x => x.remote === pid); if (c) { c.remote = null; c.bot = true; c.aimHold = false; c.name += ' (bot)'; }
   changed();
 };
-NET.onHostLost = () => { document.body.classList.remove('net'); LOBBY.players = []; LOBBY.started = false; LOBBY.msg = 'The host left, so the match ended.'; LOBBY.err = true; for (const c of chars) c.remote = null; changed(); hostGone(); };
+NET.onHostLost = () => { LOBBY.players = []; LOBBY.started = false; LOBBY.msg = 'The host left, so the match ended.'; LOBBY.err = true; restoreOffline(); changed(); hostGone(); };
 let hostGone = () => {}; export const setHostGone = f => { hostGone = f; };
 
 function hostMsg(m, pid) {
@@ -152,15 +161,16 @@ function hostMsg(m, pid) {
     const t = byNid(m.v), dmg = clamp(+m.a || 0, 0, 300);
     if (!t || !t.alive || !c.alive || t === c || !dmg) return;
     if (t.pos.distanceTo(c.pos) > 160) return; // (no shot reaches past the map)
-    damage(t, dmg, c, !!m.h, m.s || undefined);
+    damage(t, dmg, c, !!m.h, m.s === 'knife' || m.s === 'frag' ? m.s : undefined); // (anything else would break the kill feed's killstreak lookup)
   }
 }
 
 function clientMsg(m) {
   if (m.t === 'bad') { LOBBY.msg = m.why; LOBBY.err = true; reset(); changed(); }
-  else if (m.t === 'closed') { reset(); LOBBY.players = []; LOBBY.started = false; LOBBY.msg = 'The host closed the room.'; LOBBY.err = true; changed(); hostGone(); }
+  else if (m.t === 'closed') { reset(); LOBBY.players = []; LOBBY.started = false; LOBBY.msg = 'The host closed the room.'; LOBBY.err = true; restoreOffline(); changed(); hostGone(); }
   else if (m.t === 'lobby') {
     Object.assign(LOBBY, { players: m.players, teams: m.teams, bots: m.bots, msg: '', err: false });
+    if (!MAPS[m.map] || !MODES[m.mode]) { LOBBY.msg = 'Your game is a different version from the host’s. Both reload the page, then join again.'; LOBBY.err = true; reset(); restoreOffline(); changed(); return; } // (an old tab can't load a newer map: reloading into it would loop)
     if (m.mode !== MODE_ID || m.map !== MAP_ID) { S.mode = m.mode; S.map = m.map; S.diff = m.diff; localStorage.setItem('vanguard-settings', JSON.stringify(S)); sessionStorage.setItem(rejoinKey, NET.code); reset(); location.reload(); return; } // load the host's map and mode, then rejoin
     S.diff = m.diff; changed();
   } else if (m.t === 'start') { applyRoster(m.roster, m.you); LOBBY.started = true; changed(); deployFlow(); }
@@ -181,7 +191,7 @@ function applySnap(m) {
     if (alive && !c.alive) showAlive(c, x, y, z);
   }
 }
-function showAlive(c, x, y, z) { c.alive = true; c.pos.set(x, y, z); c.net.tgt.set(x, y, z); if (c.mesh) { c.mesh.visible = true; c.mesh.userData.deadT = 0; c.mesh.userData.gun.visible = true; } }
+function showAlive(c, x, y, z) { c.alive = true; c.protectT = 0; c.pos.set(x, y, z); c.net.tgt.set(x, y, z); if (c.mesh) { c.mesh.visible = true; c.mesh.userData.deadT = 0; c.mesh.userData.gun.visible = true; } }
 function event(ev) { // host events, replayed on a friend's game
   const v = byNid(ev.v), k = byNid(ev.k);
   if (ev.t === 'hurt' && v) {

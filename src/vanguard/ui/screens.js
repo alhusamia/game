@@ -6,7 +6,7 @@ import { DIFF, XP, xpToNext } from '../config/tuning.js';
 import { PRIMARIES, WEAPONS } from '../config/weapons.js';
 import { S, prof, saveP, saveS } from '../core/settings.js';
 import { match, view } from '../core/state.js';
-import { $, pick } from '../core/util.js';
+import { $, esc, pick } from '../core/util.js';
 import { chars, player } from '../game/characters.js';
 import { W } from '../game/loadout.js';
 import { startMatch } from '../game/match.js';
@@ -26,7 +26,7 @@ function setScreen(id) { for (const s of ['deploy', 'loading', 'results']) $(s).
 export const MARK = '<svg class="gp" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M6 9C31 5 69 4 96 7c2 27 1 59-2 86-30 3-60 2-89-1C3 66 3 37 5 11l10-6"/></svg>';
 export function markPressed(root) { for (const b of root.querySelectorAll('[aria-pressed="true"]')) if (!b.querySelector('.gp')) b.insertAdjacentHTML('beforeend', MARK); } // the pencil circles every current choice
 export function toDeploy() {
-  match.state = 'deploy'; document.exitPointerLock?.(); setScreen('deploy'); $('game').style.filter = 'grayscale(1)'; // the print is a black-and-white enlargement (no low-health tint on the menu)
+  match.state = 'deploy'; LOBBY.started = false; document.exitPointerLock?.(); setScreen('deploy'); $('game').style.filter = 'grayscale(1)'; // (LOBBY.started off: online, friends can join between matches) // the print is a black-and-white enlargement (no low-health tint on the menu)
   for (const c of chars) if (c.mesh) c.mesh.visible = false;
   $('pLv').textContent = prof.level; $('pXp').style.width = (prof.xp / xpToNext(prof.level) * 100) + '%';
   const kd = prof.deaths ? (prof.kills / prof.deaths).toFixed(2) : prof.kills.toFixed(2);
@@ -54,7 +54,7 @@ function deploy() {
 setDeployFlow(deploy);
 setHostGone(() => { if (match.state !== 'deploy') toDeploy(); }); // the host left: back to the sheet (the panel says why)
 export function showDeath(k, head, src) {
-  $('death').classList.remove('hidden'); $('killer').innerHTML = `<span class="tb">${k.name}</span><span class="bot">BOT</span>`;
+  $('death').classList.remove('hidden'); $('killer').innerHTML = `<span class="tb">${esc(k.name)}</span>${k.bot ? '<span class="bot">BOT</span>' : ''}`;
   $('killerWep').textContent = (src === 'knife' ? 'Combat knife' : src === 'frag' ? 'Frag grenade' : src ? STREAKS[src].name : (k.G || WEAPONS.ar).full) + (head ? ' · headshot' : ''); W.firing = W.adsHeld = false;
   tone(200, .8, { to: 40, type: 'sawtooth', vol: .15 });
   view.deathCam = { from: player.pos.clone().setY(player.pos.y + 1.6), killer: k };
@@ -62,7 +62,7 @@ export function showDeath(k, head, src) {
 
 export function boardHTML() {
   const obj = c => MODE_ID === 'dom' ? `<td class="mono">${c.caps}</td>` : MODE_ID === 'kc' ? `<td class="mono">${c.tags}/${c.denies}</td>` : '', objH = MODE_ID === 'dom' ? '<th>Caps</th>' : MODE_ID === 'kc' ? '<th>Conf/Den</th>' : '', gap = objH ? '<th></th>' : '';
-  const row = c => `<tr class="${c.isPlayer ? 'me' : ''}"><td><span class="${c.team ? 'tb' : 'ta'}">${c.name}</span>${c.bot ? '<span class="bot">BOT</span>' : ''}</td><td class="mono">${c.kills}</td><td class="mono">${c.deaths}</td><td class="mono">${c.assists}</td>${obj(c)}<td class="mono">${c.kills * 100 + c.assists * 50}</td></tr>`;
+  const row = c => `<tr class="${c.isPlayer ? 'me' : ''}"><td><span class="${c.team ? 'tb' : 'ta'}">${esc(c.name)}</span>${c.bot ? '<span class="bot">BOT</span>' : ''}</td><td class="mono">${c.kills}</td><td class="mono">${c.deaths}</td><td class="mono">${c.assists}</td>${obj(c)}<td class="mono">${c.kills * 100 + c.assists * 50}</td></tr>`;
   if (FFA) return `<table><tr><th>Free-for-all · first to ${MODE.limit}</th><th>K</th><th>D</th><th>A</th><th>Score</th></tr>${[...chars].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths).map(row).join('')}</table>`;
   const team = t => chars.filter(c => c.team === t).sort((a, b) => (b.kills * 100 + b.assists * 50) - (a.kills * 100 + a.assists * 50)).map(row).join('');
   return `<table><tr><th>Team A · <span class="ta mono">${match.score[0]}</span></th><th>K</th><th>D</th><th>A</th>${objH}<th>Score</th></tr>${team(0)}

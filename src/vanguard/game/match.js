@@ -7,7 +7,7 @@ import { RULES } from '../config/tuning.js';
 import { WEAPONS, stats } from '../config/weapons.js';
 import { S } from '../core/settings.js';
 import { match, view } from '../core/state.js';
-import { $, angDiff, pick, rnd } from '../core/util.js';
+import { $, angDiff, esc, pick, rnd } from '../core/util.js';
 import { chars } from './characters.js';
 import { KS, banner, botAirstrike, callUAV, closePicker, endChopper, endMissile, remote, resetStreaks } from './killstreaks.js';
 import { G, MYSTREAKS, W, has, streakCost } from './loadout.js';
@@ -26,7 +26,7 @@ export function startMatch() {
   resetMode();
   for (const c of chars) if (!c.isPlayer && !NET.on) { // bots roll a random loadout each match (online: the host's roster sets them)
     c.wid = pick(['ar', 'ar', 'br', 'smg', 'smg', 'smg2', 'lmg', 'dmr', 'sr', 'sg']); c.G = stats(c.wid); c.mag = c.G.mag;
-    if (c.mesh) { const u = c.mesh.userData; scene.remove(u.gun); u.gun = botRifle(c.wid); scene.add(u.gun); }
+    if (c.mesh) { const u = c.mesh.userData; scene.remove(u.gun); u.gun = botRifle(c.wid); u.gunId = c.wid; scene.add(u.gun); }
   }
   resetStreaks(); clearFx(); clearNades(); resetSpawns();
   if (!NET.client) for (const c of chars) spawn(c, true); // (online, a friend's soldiers appear as the host places them)
@@ -78,7 +78,7 @@ export function kill(v, k, head, src) {
 }
 function feed(k, v, head, src) {
   const el = document.createElement('div'); el.className = 'kf';
-  const nm = c => `<span class="${c.team ? 'tb' : 'ta'} ${c.isPlayer ? 'me' : ''}">${c.name}</span>`;
+  const nm = c => `<span class="${c.team ? 'tb' : 'ta'} ${c.isPlayer ? 'me' : ''}">${esc(c.name)}</span>`;
   el.innerHTML = `${nm(k)}<span class="w">${src === 'knife' ? 'Combat knife' : src === 'frag' ? 'Frag grenade' : src ? STREAKS[src].name : (k.isPlayer ? G : k.G || WEAPONS.ar).name}${head ? ' ◎' : ''}</span>${nm(v)}`;
   $('feed').prepend(el); while ($('feed').children.length > 4) $('feed').lastChild.remove();
   setTimeout(() => el.style.opacity = '0', 4600); setTimeout(() => el.remove(), 5000);

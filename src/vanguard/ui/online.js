@@ -2,13 +2,12 @@
 // The host's Deploy starts the match for everyone (ui/screens.js); friends wait for it.
 import { SND } from '../audio/sound.js';
 import { FFA, MODE } from '../config/modes.js';
-import { $ } from '../core/util.js';
+import { $, esc } from '../core/util.js';
 import { MAX_PLAYERS, cleanCode } from '../net/net.js';
 import { LOBBY, NET, ONLINE_MODES, hostRoom, joinRoom, leaveRoom, myName, setName, setOption, watchLobby } from '../net/sync.js';
 import { MODE_ID } from '../config/modes.js';
 import { MARK, markPressed } from './screens.js';
 
-const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 const invite = () => `${location.origin}${location.pathname}?join=${NET.code}`;
 export function renderOnline() {
   const el = $('online'); if (!el) return;

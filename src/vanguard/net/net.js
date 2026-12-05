@@ -58,8 +58,9 @@ export function send(msg, pid) { // host: to one friend; client: to the host
 }
 export function broadcast(msg, except) { if (NET.host) for (const [pid, c] of NET.conns) if (pid !== except && c.open) c.send(msg); }
 export function reset() { // leave: close every connection and the broker registration
-  clearInterval(beat); heard.clear(); try { NET.peer?.destroy(); } catch { /* already gone */ }
-  Object.assign(NET, { on: false, host: false, client: false, code: '', myPid: '', peer: null, hostConn: null }); NET.conns.clear();
+  clearInterval(beat); heard.clear(); const peer = NET.peer;
+  Object.assign(NET, { on: false, host: false, client: false, code: '', myPid: '', peer: null, hostConn: null }); NET.conns.clear(); // flags off first: destroying fires the close handlers, which must see we left on purpose
+  try { peer?.destroy(); } catch { /* already gone */ }
 }
 export function brokerError(e) { // the PeerJS error types worth explaining to a player
   const t = e?.type || e?.message;

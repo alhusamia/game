@@ -132,7 +132,7 @@ export function makeSoldier(team) {
   for (const n of ['Idle', 'Walk', 'Run']) { act[n] = mixer.clipAction(soldierGLTF.animations.find(a => a.name === n)); act[n].play(); act[n].setEffectiveWeight(n === 'Idle' ? 1 : 0); }
   const gun = botRifle(), muzzle = makeFlash(.55); scene.add(gun, muzzle);
   g.rotation.order = 'YXZ';
-  g.userData = { mixer, act, mats, B, bones, gun, muzzle, flashT: 0, flashK: 1, flashQ: false, kick: 0, hitT: 0, aimP: -.5, deadT: 0, death: 'back', snap: null,
+  g.userData = { team, mixer, act, mats, B, bones, gun, muzzle, flashT: 0, flashK: 1, flashQ: false, kick: 0, hitT: 0, aimP: -.5, deadT: 0, death: 'back', snap: null,
     reactT: 0, hitDir: new V3(0, 0, 1), hitK: 1, hitPart: 'body', hitLeg: 'Left', pooled: false };
   scene.add(g); return g;
 }
