@@ -14,7 +14,7 @@ export const GUNS = {
   smg: { file: 'smg', rot: [0, Math.PI, 0], len: .7, hide: ['part_pile', 'Plane'], off: [0, 0, 0], top: .01, grip: [-.1, .25], fore: [-.07, -.01] },
   lmg: { file: 'lmg', rot: [0, Math.PI, 0], len: 1.04, hide: [], off: [0, 0, 0], top: .03, optic: true, grip: [-.1, .12], fore: [-.085, -.4] }, // optic: a magnified sight on the model — aiming looks through it (scope view)
   dmr: { file: 'dmr', rot: [0, Math.PI / 2, 0], len: 1.1, hide: ['Lamp', 'Camera'], mag: 'mag_05', ch: 'charginghandle_01', off: [0, 0, 0], top: .012, keepScope: true, rail: .052, grip: [-.12, 0], fore: [-.025, -.42] }, // no scope on the model: the game's scope stays, the rifle sits under it
-  sr: { file: 'sr', rot: [0, Math.PI / 2, 0], len: 1.3, hide: ['Light', 'Camera'], mag: 'mag_01', ch: 'boltmove_05', off: [0, 0, 0], top: .03, grip: [-.08, .17], fore: [-.005, -.25] },
+  sr: { file: 'sr', rot: [0, Math.PI, 0], len: 1.3, hide: ['night', 'body_silent1_ingame', 'case_ingame', 'case_ingame001', 'case_ingame002', 'case_ingame003', 'case_ingame004', 'case_ingame005', 'bullet_ingame', 'bullet_ingame001', 'bullet_ingame002', 'bullet_ingame003', 'bullet_ingame004', 'bullet_ingame005'], mag: 'body_magazine2_ingame', ch: 'body_stick1_ingame', off: [0, 0, 0], top: .03, grip: [-.08, .05], fore: [-.03, -.33] }, // its suppressor and night-vision clip-on hidden (the game adds its own suppressor)
   sg: { file: 'sg', rot: [0, Math.PI / 2, 0], len: 1.0, hide: [], off: [0, 0, 0], top: .004, grip: [-.065, .14], fore: [-.035, -.2] },
   pistol: { file: 'pistol', rot: [0, -Math.PI / 2, 0], len: .216, hide: [], ch: 'joint_slide_02', off: [0, 0, 0], top: .003 },
 };

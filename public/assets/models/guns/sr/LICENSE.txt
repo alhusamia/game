@@ -1,11 +1,11 @@
 Model Information:
-* title:	Low-Poly L115A3
-* source:	https://sketchfab.com/3d-models/low-poly-l115a3-a795adf5f8dd4a2294210d427cbb0e58
-* author:	TastyTony (https://sketchfab.com/TastyTony)
+* title:	L115A3
+* source:	https://sketchfab.com/3d-models/l115a3-b3a829d236004a769c0b3ac07cc3a9ad
+* author:	FREEZLER (https://sketchfab.com/FREEZLER)
 
 Model License:
 * license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 * requirements:	Author must be credited. Commercial use is allowed.
 
 If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
-This work is based on "Low-Poly L115A3" (https://sketchfab.com/3d-models/low-poly-l115a3-a795adf5f8dd4a2294210d427cbb0e58) by TastyTony (https://sketchfab.com/TastyTony) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+This work is based on "L115A3" (https://sketchfab.com/3d-models/l115a3-b3a829d236004a769c0b3ac07cc3a9ad) by FREEZLER (https://sketchfab.com/FREEZLER) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
