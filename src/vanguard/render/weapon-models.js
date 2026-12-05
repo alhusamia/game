@@ -219,13 +219,14 @@ export function makeWeapon(wid = 'ar', att = {}) {
   if (att.under === 'agrip') tagged('att', () => part(sideProf([[.05, 0], [-.03, 0], [-.04, -.03], [.03, -.012]], .03, [], .005), POLY, 0, -.026, front + P.hg * .5));
   // sights: fixed scope (DMR / sniper), optic, or folding iron sights
   if (WEAPONS[wid].scope) tagged('scope', () => {
-    const sy = .098, so = wid === 'sr' ? .03 : .025;
+    const sy = wid === 'dmr' ? .062 : .098, so = wid === 'sr' ? .03 : .025; // (DMR: low on its real rail, the objective bell just clears it)
     part(C(.0155, .0155, .2, 32), RECV, 0, sy, -.01, ROT); part(C(.0155, so, .065, 32), RECV, 0, sy, -.14, ROT); part(C(.019, .0155, .05, 32), RECV, 0, sy, .115, ROT);
     part(new THREE.TorusGeometry(.0185, .0028, 8, 32), RUBBER, 0, sy, .14);                                                                       // eyepiece
     part(new THREE.CircleGeometry(so - .002, 32), OBJ, 0, sy, -.1735).rotation.y = Math.PI; part(new THREE.CircleGeometry(.016, 32), OBJ, 0, sy, .139);
     for (const [x, y, rz] of [[0, sy + .02, 0], [.02, sy, ROT]]) { const t = part(C(.0085, .0085, .024, 24), RECV, x, y, -.02); t.rotation.z = rz;
       many(GUNDARK, Array.from({ length: 16 }, (_, k) => { const a = k / 16 * Math.PI * 2; return new THREE.BoxGeometry(.0012, .016, .0012).translate(Math.cos(a) * .0086, .002, Math.sin(a) * .0086); }), t); } // knurled turrets
-    for (const zz of [-.06, .045]) { part(C(.019, .019, .014, 32), RECV, 0, sy, zz, ROT); part(B(.014, sy - .05, .014), RECV, 0, (sy + .05) / 2, zz); pin(.018, sy - .012, zz, .0022, .004, GUNDARK); }
+    const base = wid === 'dmr' ? .012 : .05; // ring feet: the DMR's real model has its rail at 1.2 cm (measured), the code-built receivers at 5 cm
+    for (const zz of wid === 'dmr' ? [-.08, 0] : [-.06, .045]) { part(C(.019, .019, .014, 32), RECV, 0, sy, zz, ROT); part(B(.014, sy - base, .014), RECV, 0, (sy + base) / 2, zz); pin(.018, sy - .012, zz, .0022, .004, GUNDARK); } // (DMR: both rings over its rail)
     g.userData.sightY = sy;
   }); else if (att.optic === 'reddot' || att.optic === 'holo') tagged('att', () => addOptic(.05, .01));
   else {

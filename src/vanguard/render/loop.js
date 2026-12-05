@@ -107,7 +107,7 @@ renderer.setAnimationLoop(() => {
   if (G.id === 'sr' && W.reloadT <= 0) { const k = Math.sin(clamp(W.fireCd / (60 / G.rpm), 0, 1) * Math.PI); rifle.userData.ch.position.z = rifle.userData.chZ + k * .055; rifle.userData.ch.rotation.z = k * 1.1; } // work the bolt
   if (G.id === 'sg' && W.reloadT <= 0) { const c = clamp(W.fireCd / (60 / G.rpm), 0, 1); rifle.userData.mag.position.z = rifle.userData.pumpZ + Math.sin(c * Math.PI) * .07; } // pump action
   rifle.rotation.set(rx, ry + R.y, rz + R.r); syncReal(rifle); // real model: magazine / bolt follow the animation
-  vm.updateMatrixWorld(true); poseArms(rifle, { pistol: G.id === 'pistol' && !(W.reloadT > 0), item: W.meleeT > 0 ? knifeArm : W.grenT > 0 ? grenadeArm : null }); // real arms on the gun (the right hand takes the knife / grenade, the left keeps the lowered gun)
+  vm.updateMatrixWorld(true); poseArms(rifle, { pistol: G.id === 'pistol' && !(W.reloadT > 0), near: G.id === 'pistol', item: W.meleeT > 0 ? knifeArm : W.grenT > 0 ? grenadeArm : null }); // real arms on the gun (the right hand takes the knife / grenade, the left keeps the lowered gun)
   view.flashT -= dt; if (view.flashT <= 0) flash.visible = false; else if (view.flashT < .018) flash.scale.setScalar(.55); // second frame: the flash already dying
   flashLight.intensity = Math.max(0, flashLight.intensity - dt * 150);
   if (vmFlashLight.intensity > 0) { flash.getWorldPosition(vmFlashLight.position); vmFlashLight.intensity = Math.max(0, vmFlashLight.intensity - dt * 45); }

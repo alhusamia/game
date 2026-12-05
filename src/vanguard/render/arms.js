@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { A } from './scene.js';
 
-export const arms = { root: null, R: null, L: null }, SHOULDER = new THREE.Vector3(0, -.2, -.2); // (forward of the eye: a viewmodel cheat, they are off screen) // shoulder midpoint in camera space
+export const arms = { root: null, R: null, L: null }, SHOULDER = new THREE.Vector3(0, -.26, -.33); // (forward of and below the eye: a viewmodel cheat, still off screen; far enough forward that the support arm bends to reach a rifle handguard instead of stretching straight past the camera) // shoulder midpoint in camera space
+const SHOULDER_NEAR = new THREE.Vector3(0, -.2, -.2); // the pistol sits 35 cm out: from further forward the support arm would come in from the side instead of wrapping the grip
 const V = (x, y, z) => new THREE.Vector3(x, y, z), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _a = V(), _b = V(), _c = V(), _m = new THREE.Matrix4();
 const bone = (g, n) => { let f = null; g.traverse(o => { if (!f && o.isBone && o.name.startsWith(n)) f = o; }); return f; };
 const wpos = (o, v = V()) => o.getWorldPosition(v);
@@ -47,10 +48,10 @@ function grip(b, f, x, curl, thumb) {
   b.thumb.forEach((o, k) => { o.quaternion.copy(b.rest.get(o)).multiply(_q.setFromAxisAngle(BEND, thumb * (k ? 1 : .5))); });
 }
 // gun: the viewmodel gun (its glove points and the support-hand object), camera-space parent; pistol: right hand only
-export function poseArms(gun, { pistol = false, item = null, curlR = 1.05, curlL = .75 } = {}) { // item: the knife / grenade group the right hand holds instead of the gun
+export function poseArms(gun, { pistol = false, near = pistol, item = null, curlR = 1.05, curlL = .75 } = {}) { // near: a handgun, held close: shoulders further back (SHOULDER_NEAR) // item: the knife / grenade group the right hand holds instead of the gun
   if (!arms.root) return; const u = gun.userData, g = arms.root; g.visible = true;
   if (g.parent !== gun.parent) gun.parent.add(g);
-  g.rotation.set(0, -arms.yaw, 0); g.position.copy(SHOULDER).sub(arms.mid.clone().applyEuler(g.rotation)); g.updateMatrixWorld(true); // shoulders just below and behind the eye
+  g.rotation.set(0, -arms.yaw, 0); g.position.copy(near ? SHOULDER_NEAR : SHOULDER).sub(arms.mid.clone().applyEuler(g.rotation)); g.updateMatrixWorld(true); // shoulders just below and behind the eye
   gun.updateMatrixWorld(true); const gq = gun.getWorldQuaternion(new THREE.Quaternion()), G = v => V(...v).applyQuaternion(gq);
   const tR = gun.localToWorld(V(...u.glove[0])), right = G([1, 0, 0]), down = G([0, -1, 0]), fwd = G([0, 0, -1]);
   const fR = V().copy(fwd).multiplyScalar(.6).addScaledVector(right, -.45).addScaledVector(down, -.45).normalize(); tR.addScaledVector(fR, -.07).addScaledVector(right, .025); // hand along the grip's rake: wrist low and behind, knuckles up-front, palm on the right side of the grip
@@ -67,6 +68,6 @@ export function poseArms(gun, { pistol = false, item = null, curlR = 1.05, curlL
     const tL = lh.getWorldPosition(V()); for (let k = 0; k < 20 && tL.distanceTo(sL) > max; k++) tL.addScaledVector(fwd, -.02); // out of reach: slide back along it
     const fL = V().copy(right).multiplyScalar(.85).addScaledVector(up, .3).addScaledVector(fwd, .3).normalize(), away = u.R && lh.position.distanceTo(u.R.rest) > .02; if (!away) tL.addScaledVector(right, -.04).addScaledVector(down, .1); // (reloading: the hand goes exactly where the mag / shell is) // cupped from below: wrist under the left edge, fingers wrapping up the far side, thumb along the near side
     const k = u.R ? THREE.MathUtils.clamp((lh.position.distanceTo(u.R.rest) - .02) / .06, 0, 1) : 0; // eased over the first 6 cm the hand moves, so the elbow doesn't jump
-    reach(arms.L, tL, V().copy(right).negate().add(down).normalize().lerp(V(-.35, -1, .15).normalize(), k).normalize()); grip(arms.L, fL, V().copy(fwd), curlL + .15, .4); // reloading, the gun is rolled: the elbow drops straight down (camera space), so the arm comes up from below instead of across the view
+    reach(arms.L, tL, V(-.55, -1, .05).normalize().lerp(V(-.35, -1, .15).normalize(), k).normalize()); grip(arms.L, fL, V().copy(fwd), curlL + .15, .4); // elbow low and out (camera space): the forearm rises from the bottom-left instead of lying across the view; reloading (gun rolled) it drops straight down
   } else reach(arms.L, gun.localToWorld(V(-.25, -.45, .1)), down); // support hand off the gun (its stand-in hidden): dropped out of view
 }
