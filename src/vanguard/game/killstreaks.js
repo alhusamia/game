@@ -6,7 +6,7 @@ import { foe } from '../config/modes.js';
 import { S } from '../core/settings.js';
 import { match, view } from '../core/state.js';
 import { $, DEG, V3, clamp, pick, rnd } from '../core/util.js';
-import { chars, chest, eye, player } from './characters.js';
+import { chars, chest, player } from './characters.js';
 import { MYSTREAKS, W } from './loadout.js';
 import { damage } from './match.js';
 import { lock } from '../input/input.js';

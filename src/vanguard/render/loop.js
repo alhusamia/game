@@ -4,7 +4,7 @@ import { pad } from '../audio/sound.js';
 import { MOVE } from '../config/tuning.js';
 import { S } from '../core/settings.js';
 import { match, view } from '../core/state.js';
-import { $, DEG, V3, clamp, lerp, rnd } from '../core/util.js';
+import { $, V3, clamp, lerp, rnd } from '../core/util.js';
 import { chars, chest, eye, player } from '../game/characters.js';
 import { foe } from '../config/modes.js';
 import { KS } from '../game/killstreaks.js';
@@ -16,7 +16,7 @@ import { camera, composer, flashLight, hipVfov, renderer, scene } from './scene.
 import { botRifle, poseSoldier } from './soldiers.js';
 import { grenadeAnim, meleeAnim, reloadAnim, switchAnim } from './reload-anim.js';
 import { realOptic, syncReal } from './gun-models.js';
-import { hideArms, poseArms } from './arms.js';
+import { poseArms } from './arms.js';
 import { fromAngles, los, worldHit } from '../world/collision.js';
 import { flash, grenadeArm, knifeArm, vm, vmCam, vmFlashLight, vmScene } from './viewmodel.js';
 import { updateHUD } from '../ui/hud.js';
@@ -31,7 +31,7 @@ addEventListener('resize', () => {
 // RENDER LOOP
 // =====================================================================
 const clock = new THREE.Clock();
-let acc = 0, bobT = 0, camY = 1.68, lastHud = '';
+let acc = 0, bobT = 0, camY = 1.68;
 // adaptive resolution: if frames get slow (< ~45 fps) render fewer pixels, then creep back up once it is smooth again
 const DYN = { scale: 1, max: Math.min(devicePixelRatio, 1.5), ema: 16, t: 0 };
 function adaptRes(dt) {
