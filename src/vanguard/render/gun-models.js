@@ -49,7 +49,7 @@ export function realGun(id, muzzle, sightY) {
 
 // a code-built gun wearing the real model: its own meshes go, except attachments (suppressor, optics, grips; the DMR's scope), hands and flash;
 // the magazine / bolt groups stay as invisible stand-ins the reload animations move, and syncReal() moves the real parts with them
-const GRIP_AT = [.17, -.21, -.43]; // camera space, hip carry (where the firing hand sits)
+const GRIP_AT = [.17, -.17, -.53], HIP_ROT = [0, .22, -.1]; // camera space, hip carry: the firing hand low right (in view), the gun turned so its side faces you and the stock swings off-screen
 const ghost = o => o.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.visible = false; } });
 export function wearReal(w, id) {
   const u = w.userData, c = GUNS[id]; if (!c || !loaded[id]) return false; // no real model for this gun (yet): keep the code-built one
@@ -58,7 +58,7 @@ export function wearReal(w, id) {
     if (o === u.mag || o === u.ch) ghost(o); else if (!(a === 'att' || (a === 'scope' && c.keepScope) || o.userData.hand || o.userData.keep)) o.removeFromParent(); }
   r.root.userData.real = true; w.add(r.root); w.updateMatrixWorld(true); u.real = r;
   for (const [k, at] of [[0, c.grip], [1, c.fore]]) if (at) { u.glove[k] = [u.glove[k][0], ...at]; const h = w.children.find(o => o.userData.hand && (k ? o === u.lhand : o !== u.lhand)); h?.position.set(...u.glove[k]); } // the hands go where this model's grip and handguard are
-  if (c.grip && id !== 'pistol') u.pose = { ...u.pose, hip: GRIP_AT.map((g, i) => g - u.glove[0][i]) }; // every long gun carried the same way: its pistol grip at one spot low on the right
+  if (c.grip && id !== 'pistol') { u.pose = { ...u.pose, hip: GRIP_AT.map((g, i) => g - u.glove[0][i]) }; u.hipRot = HIP_ROT; } // every long gun carried the same way: its pistol grip at one spot low on the right
   if (c.adsZ) u.pose = { ...u.pose, ads: [u.pose.ads[0], u.pose.ads[1], c.adsZ] }; // aiming: how far ahead of the eye the gun sits (a short gun's stock must end up behind the eye, at the shoulder)
   for (const k of ['mag', 'ch']) if (r[k] && u[k]) r[k + 'Rest'] = { proxy: u[k].position.clone(), part: r[k].position.clone() };
   return true;
