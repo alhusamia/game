@@ -87,8 +87,10 @@ function fist(a) { // gloved fist + wrist + forearm in the sleeve, at the group'
   add(RB(.058, .07, .05), glove, .006, -.004, .002); for (let f = 0; f < 4; f++) add(RB(.022, .018, .052), knuckle, -.024, .022 - f * .016, .002);
   add(RB(.02, .024, .045), glove, .006, .03, -.012, .5, 0, -.4);
   a.add(limb([.012, -.012, .02], [.035, -.045, .1], .034, .04, glove), limb([.028, -.035, .075], [.17, -.27, .52], .046, .056, sleeve));
+  for (const o of a.children) if (!o.userData.item) o.userData.fist = true; // stand-ins: hidden once the real arms hold the item (render/arms.js)
 }
-export const grenadeArm = (() => { const a = new THREE.Group(), n = makeGrenade(true); n.position.set(-.006, .045, -.03); a.add(n); a.userData.nade = n; fist(a); a.visible = false; vm.add(a); return a; })();
+// the frag sits in the palm, fingers loosely round it (render/arms.js holds it)
+export const grenadeArm = (() => { const a = new THREE.Group(), n = makeGrenade(true); n.position.set(-.006, .045, -.03); n.userData.item = true; a.add(n); a.userData.nade = n; a.userData.holdAt = [.022, .03, -.03]; a.userData.curl = .8; fist(a); a.visible = false; vm.add(a); return a; })();
 // combat knife in a gloved fist + forearm, for melee. Camera space: the fist at the group's origin, the blade along -z, edge down
 export const knifeArm = (() => {
   const a = new THREE.Group(), add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); a.add(m); return m; };
@@ -98,7 +100,7 @@ export const knifeArm = (() => {
   add(bg, steel, 0, 0, -.06); add(new THREE.BoxGeometry(.0012, .006, .12), dark, .0026, .006, -.12); // blade + fuller
   add(new THREE.BoxGeometry(.012, .044, .01), dark, 0, -.002, -.055); // guard
   add(RB(.022, .03, .11), grip, 0, -.001, 0); add(RB(.024, .026, .012), dark, 0, -.001, .058); // grip + pommel
-  fist(a); // the fist wrapped round the grip, wrist, forearm
+  for (const o of a.children) o.userData.item = true; a.userData.holdAt = [0, 0, .025]; fist(a); // held near the pommel // the fist wrapped round the grip, wrist, forearm
   a.visible = false; vm.add(a); return a;
 })();
 export function buildViewmodel(g) { // the equipped gun + gloved hands + muzzle flash

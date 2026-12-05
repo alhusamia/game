@@ -97,10 +97,10 @@ export function switchAnim(r, G, W) {
 // Keys: [progress, [x, y, z], [pitch, yaw, roll]] in camera space; the blade lands at MELEE.hitAt.
 const OFF = [[.3, -.5, -.05], [-.4, .3, -.6]];
 const MOVES = {
-  slash: [[0, ...OFF], [.16, [.26, -.1, -.32], [.1, -.95, -1.35]], [.24, [.22, -.1, -.36], [.08, -.8, -1.35]], [MELEE.hitAt + .04, [-.08, -.15, -.44], [0, .55, -1.45]],
-    [.42, [-.2, -.2, -.34], [-.1, .95, -1.5]], [.75, ...OFF]], // wind up at the right with the tip out, sweep flat across to the left
-  stab: [[0, ...OFF], [.17, [.13, -.17, -.22], [.35, .2, -.3]], [.24, [.11, -.16, -.2], [.42, .22, -.3]], [MELEE.hitAt + .03, [.02, -.07, -.55], [.08, .02, -.25]],
-    [.4, [.04, -.08, -.5], [.1, .02, -.25]], [.72, ...OFF]],
+  slash: [[0, ...OFF], [.16, [.26, -.1, -.32], [.1, -.95, -1.35]], [.24, [.22, -.1, -.36], [.08, -.8, -1.35]], [MELEE.hitAt + .04, [-.02, -.15, -.44], [0, .95, -1.45]],
+    [.42, [-.14, -.2, -.36], [-.1, 1.25, -1.5]], [.75, ...OFF]], // wind up at the right with the tip out, sweep flat across to the left
+  stab: [[0, ...OFF], // (thrust from the right with the blade angled in, so it reads beside the fist) [.17, [.13, -.17, -.22], [.35, .2, -.3]], [.24, [.11, -.16, -.2], [.42, .22, -.3]], [MELEE.hitAt + .03, [.1, -.1, -.52], [.12, .38, -.25]],
+    [.4, [.11, -.11, -.48], [.14, .36, -.25]], [.72, ...OFF]],
 };
 export function meleeAnim(W) { // returns the gun's offset; poses the knife arm
   const out = [0, 0, 0, 0, 0, 0]; if (W.meleeT <= 0) { knifeArm.visible = false; return out; }

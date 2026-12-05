@@ -28,6 +28,7 @@ export const armsReady = new GLTFLoader().loadAsync(A['models/guns/hands/scene.g
     o.geometry.setAttribute('color', new THREE.BufferAttribute(col, 3)); o.material = new THREE.MeshStandardMaterial({ vertexColors: true, map: CAMO[0], roughness: .85, metalness: 0 }); }); // camo print on the sleeves (the dark glove colour mutes it on the hands)
   g.scale.setScalar(.024); g.updateMatrixWorld(true); // modelled in centimetres, and slight: scaled to an adult's reach (upper arm ~30 cm)
   arms.root = g; arms.R = side(g, 'R'); arms.L = side(g, 'L'); g.visible = false;
+  for (const b of [arms.R, arms.L]) b.hand.scale.setScalar(.8); // the rig is scaled up for reach (arms ~1.26x): the hands back to real size
   const mid = wpos(arms.R.upper).add(wpos(arms.L.upper)).multiplyScalar(.5), hands = wpos(arms.R.hand).add(wpos(arms.L.hand)).multiplyScalar(.5).sub(mid); // rest pose: where the shoulders are, which way the arms reach
   arms.yaw = Math.atan2(hands.x, hands.z) + Math.PI; arms.mid = mid; // turn so the arms reach along -z (forward), shoulders at SHOULDER
 }).catch(() => {});
@@ -56,14 +57,18 @@ function grip(b, f, x, curl, thumb) {
   b.thumb.forEach((o, k) => { o.quaternion.copy(b.rest.get(o)).multiply(_q.setFromAxisAngle(V(1, 0, 0), thumb * (k ? 1 : .5))); });
 }
 // gun: the viewmodel gun (its glove points and the support-hand object), camera-space parent; pistol: right hand only
-export function poseArms(gun, { pistol = false, free = false, curlR = 1.05, curlL = .75 } = {}) { // free: the support hand is off doing something else (knife, grenade)
+export function poseArms(gun, { pistol = false, free = false, item = null, curlR = 1.05, curlL = .75 } = {}) { // item: the knife / grenade group the right hand holds instead of the gun
   if (!arms.root) return; const u = gun.userData, g = arms.root; g.visible = true;
   if (g.parent !== gun.parent) gun.parent.add(g);
   g.rotation.set(0, -arms.yaw, 0); g.position.copy(SHOULDER).sub(arms.mid.clone().applyEuler(g.rotation)); g.updateMatrixWorld(true); // shoulders just below and behind the eye
   gun.updateMatrixWorld(true); const gq = gun.getWorldQuaternion(new THREE.Quaternion()), G = v => V(...v).applyQuaternion(gq);
   const tR = gun.localToWorld(V(...u.glove[0])), right = G([1, 0, 0]), down = G([0, -1, 0]), fwd = G([0, 0, -1]);
   const fR = V().copy(fwd).multiplyScalar(.6).addScaledVector(right, -.45).addScaledVector(down, -.45).normalize(); tR.addScaledVector(fR, -.07).addScaledVector(right, .025); // hand along the grip's rake: wrist low and behind, knuckles up-front, palm on the right side of the grip
-  reach(arms.R, tR, V().copy(right).add(down).normalize()); grip(arms.R, fR, V().copy(fwd).negate().addScaledVector(down, -1), curlR, .6);
+  if (item) { // the hand wraps what the item holds (knife handle along its z, blade toward -z; the grenade body): fingers round it, index finger toward the blade, wrist on the +x side
+    item.updateMatrixWorld(true); item.traverse(o => { if (o.userData.fist) o.visible = false; });
+    const iq = item.getWorldQuaternion(new THREE.Quaternion()), I = v => V(...v).applyQuaternion(iq), at = item.userData.holdAt || [0, 0, 0];
+    reach(arms.R, item.localToWorld(V(at[0] + .055, at[1] - .02, at[2] + .01)), V().copy(right).add(down).normalize()); grip(arms.R, I([-1, .3, 0]), I(item.userData.holdX || [0, .6, 1]), item.userData.curl ?? 1.35, .9); // (handle diagonal across the palm: the blade rises above the knuckles)
+  } else { reach(arms.R, tR, V().copy(right).add(down).normalize()); grip(arms.R, fR, V().copy(fwd).negate().addScaledVector(down, -1), curlR, .6); }
   const lh = u.lhand, onGun = lh && lh.visible && !pistol && !free, up = G([0, 1, 0]), sL = wpos(arms.L.upper), max = (arms.L.upLen + arms.L.foreLen) * .96;
   if (pistol && !free) { // pistol: two hands — the support hand wraps the firing hand from the left, thumb forward
     const tL = gun.localToWorld(V(...u.glove[0])).addScaledVector(right, -.05).addScaledVector(down, .015);
