@@ -181,7 +181,9 @@ renderer.setAnimationLoop(() => {
   }
   const dp = dust.geometry.attributes.position; for (let i = 0; i < dp.count; i++) dp.setY(i, (dp.getY(i) + dt * .08) % 7.2); dp.needsUpdate = true;
 
-  renderer.autoClear = true; if (S.gfx) composer.render(dt); else { renderer.render(scene, camera); efkDraw(null); }
+  renderer.autoClear = true; renderer.toneMappingExposure = MAP.light.exp; // the world's own exposure (world/maps.js); the gun and menus keep vmExp
+  if (S.gfx) composer.render(dt); else { renderer.render(scene, camera); efkDraw(null); }
+  renderer.toneMappingExposure = MAP.light.vmExp ?? MAP.light.exp;
   if (P.alive && !kcCam && match.state !== 'results' && !scoped && !KS.chopper && !KS.missile && !view.tp) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, vmCam); }
   updateHUD(dt);
 });

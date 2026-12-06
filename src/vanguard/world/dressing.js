@@ -142,8 +142,6 @@ for (const [surf, list] of Object.entries(geoBy)) {
   const cl = new THREE.Mesh(merged(clutterGeos), weather(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7 }), .5)); cl.castShadow = cl.receiveShadow = true; scene.add(cl);
   p.castShadow = p.receiveShadow = true; scene.add(p);
   scene.add(new THREE.Mesh(merged(lampGeos), new THREE.MeshStandardMaterial({ color: 0xfff1d6, emissive: 0xffe2b0, emissiveIntensity: 6 }))); }
-// aerial perspective: the skyline 40-80 m out sits in haze instead of looking pasted on
-scene.fog.near = 40; scene.fog.far = 300;
 // floating dust in the light
 export const dust = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(Float32Array.from({ length: 900 }, (_, i) => i % 3 === 0 ? rnd(-MW / 2, MW / 2) : i % 3 === 1 ? rnd(.2, 7) : rnd(-MD / 2, MD / 2)), 3)),
   new THREE.PointsMaterial({ color: 0xfff2dc, size: .03, transparent: true, opacity: .3, depthWrite: false }));

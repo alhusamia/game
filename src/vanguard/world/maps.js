@@ -14,7 +14,7 @@ import { addTarget, rangeSign } from '../game/targets.js';
 export const MAPS = {
   foundry: { name: 'Foundry', desc: 'Foundry · catwalk flanks', planters: [[-14, -29.2], [24, -29.2]],
     climbs: [-22, 22].flatMap(z => [-1, 1].map(sx => ({ foot: new V3(sx * 12.4, 0, z), top: new V3(sx * 4.6, 2.8, z) }))), // bot routes up each catwalk stairway
-    floor: { hue: 34, sat: 9, l: 50, n: 4 }, light: { exp: .95, fog: 0xd9d4cc, sun: 0xffe4c4, si: 2.4 },
+    floor: { hue: 34, sat: 9, l: 50, n: 4 }, light: { exp: .6, vmExp: .95, bg: .7, env: .85, fogNear: 75, fogFar: 340, fog: 0xd9d4cc, sun: 0xffe4c4, si: 2.4 },
     build() {
       for (const z of [-10, 10]) for (const [a, b] of [[-30, -22], [-17, -3], [3, 17], [22, 30]]) addBox((a + b) / 2, z, b - a, .8, 3.2, 'block', WALL);
       both(-31, 0, .8, 8, 2.4, 'block', WALL); both(-31, 20, .8, 6, 2.4, 'block', WALL); both(-31, -20, .8, 6, 2.4, 'block', WALL);
@@ -35,7 +35,7 @@ export const MAPS = {
     } },
   // HARBOR: container terminal under a gantry crane. Rows of containers (some double-stacked) cut the yard into lanes; overcast light.
   harbor: { name: 'Harbor', desc: 'Harbor · container rows', planters: [],
-    floor: { hue: 210, sat: 4, l: 37, n: 2 }, light: { exp: .92, fog: 0xc9d0d8, sun: 0xf4f1ea, si: 2.1 },
+    floor: { hue: 210, sat: 4, l: 37, n: 2 }, light: { exp: .64, vmExp: .92, bg: .7, env: .85, fogNear: 75, fogFar: 340, fog: 0xc9d0d8, sun: 0xf4f1ea, si: 2.1 },
     paint: [[-18, -9.3, 28, .15, 0xd4ad2a], [-18, 2.7, 28, .15, 0xd4ad2a], [-18, -15, 28, .15, 0xd4ad2a], [-18, 21.3, 28, .15, 0xd4ad2a]],
     build() {
       const RED = 0xb5452f, BLU = 0x2f6db5, GRN = 0x3d8a5a, ORG = 0xd08a2a, WHT = 0xe6e6e6, GRY = 0x7d8590, YEL = 0xd9a520;
@@ -59,7 +59,7 @@ export const MAPS = {
     } },
   // PLAZA: old-town square — a fountain in the middle, market stalls, plaster buildings forming streets and alleys; golden light.
   plaza: { name: 'Plaza', desc: 'Plaza · fountain square + alleys', planters: [[-6, -13], [-28, 4]],
-    floor: { hue: 30, sat: 14, l: 58, n: 16 }, light: { exp: 1, fog: 0xe3d2bd, sun: 0xffcf9a, si: 2.7 },
+    floor: { hue: 30, sat: 14, l: 58, n: 16 }, light: { exp: .73, vmExp: 1, bg: .7, env: .85, fogNear: 75, fogFar: 340, fog: 0xe3d2bd, sun: 0xffcf9a, si: 2.7 },
     build() {
       bldg(-22, -13, 8, 8, 7, 0xd9c7a8); bldg(-22, 13, 8, 8, 7.6, 0xc98f6a);           // corner blocks
       bldg(-8, -22, 10, 6, 7.2, 0xe2d8c4); bldg(8, -22, 10, 6, 6.6, 0xb8a58a);          // north / south blocks (3 m street between)
@@ -76,7 +76,7 @@ export const MAPS = {
   // mezzanines. Level 1 (4.2 m): open-plan offices on both mezzanines, two bridges across the hall. Level 2 (8.4 m): crane platforms + a gantry
   // walkway over the hall, ladders only. Skylights over the hall, lamps everywhere else.
   depot: { name: 'Depot', desc: 'Depot · indoor, 3 levels, ladders', planters: [], size: [120, 90], wallH: 13, indoor: true, levels: [4.2, 8.4],
-    floor: { hue: 30, sat: 5, l: 44, n: 4 }, light: { exp: 1.15, fog: 0x6f6a62, sun: 0xfff0dc, si: 2.4, hemi: 1.5 },
+    floor: { hue: 30, sat: 5, l: 44, n: 4 }, light: { exp: 1.15, fog: 0x6b6b69, sun: 0xfff0dc, si: 2.4, hemi: 1.5 },
     spawns: [[-56, 0], [-56, -4], [-56, 4], [-57, -14], [-57, 16], [-56, -32], [-56, 30]],
     ladders: [[-30, 21.6, 0, 4.2, 0, -1], [30, -21.6, 0, 4.2, 0, 1], [6, 21.6, 0, 4.2, 0, -1], [-6, -21.6, 0, 4.2, 0, 1], // hall → mezzanine
       [-4, 29.1, 4.2, 8.4, 0, -1], [4, -29.1, 4.2, 8.4, 0, 1]],                                                            // mezzanine → crane platform
@@ -124,12 +124,12 @@ export const MAPS = {
   // SLUMS / CITY: made from downloaded models (Sketchfab, CC BY). Their fit (scale, crop, hidden parts) lives in MODEL_MAPS (world/model-maps.js);
   // collision boxes, spawns and flags are baked from the same fitted geometry into world/mapdata/<out>.json (bake-map.html on the dev server)
   slums: { name: 'Slums', desc: 'Slums · shanty village alleys', planters: [], ...MODEL_MAPS.slums, data: SLUM,
-    floor: { hue: 32, sat: 14, l: 44, n: 3 }, light: { exp: .95, fog: 0xd8ccb6, sun: 0xffdcae, si: 2.5 } },
+    floor: { hue: 32, sat: 14, l: 44, n: 3 }, light: { exp: .59, vmExp: .95, bg: .7, env: .85, fogNear: 75, fogFar: 340, fog: 0xd8ccb6, sun: 0xffdcae, si: 2.5 } },
   city: { name: 'City', desc: 'City · blocks and open streets', planters: [], ...MODEL_MAPS.city, data: CITY,
-    floor: { hue: 210, sat: 4, l: 42, n: 2 }, light: { exp: .95, fog: 0xd2d8e0, sun: 0xfff1dc, si: 2.4 } },
+    floor: { hue: 210, sat: 4, l: 42, n: 2 }, light: { exp: .42, vmExp: .95, bg: .7, env: .85, fogNear: 75, fogFar: 340, fog: 0xd2d8e0, sun: 0xfff1dc, si: 2.4 } },
   // FIRING RANGE (the Range mode only): covered booths on the west firing line, 8 lanes of targets at 10 / 25 / 40 / 60 m, an earth berm behind
   range: { name: 'Firing Range', desc: 'Range · 8 lanes, 10 to 60 m', planters: [[-36, -29.2], [-36, 29.2]], practice: true,
-    floor: { hue: 38, sat: 16, l: 54, n: 4 }, light: { exp: 1, fog: 0xe3d8c8, sun: 0xffe2bd, si: 2.6 },
+    floor: { hue: 38, sat: 16, l: 54, n: 4 }, light: { exp: .83, vmExp: 1, bg: .7, env: .85, fogNear: 75, fogFar: 340, fog: 0xe3d8c8, sun: 0xffe2bd, si: 2.6 },
     paint: [[-30, 0, .2, 54, 0xe8e4dc]], // firing line
     build() {
       const LINE = -30, lanes = [-21, -15, -9, -3, 3, 9, 15, 21];
@@ -153,7 +153,12 @@ if (MAP.data) for (const [x0, z0, x1, z1, h] of MAP.data.boxes) solid((x0 + x1) 
 else MAP.build();
 perimeter(MAP.wallH);
 if (MW > 80) { const e = MW * .65; Object.assign(sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e, far: 260 }); sun.shadow.camera.updateProjectionMatrix(); } // shadows cover the whole big map
-renderer.toneMappingExposure = MAP.light.exp; if (MAP.light.hemi) scene.children.find(o => o.isHemisphereLight).intensity = MAP.light.hemi; scene.fog.color.set(MAP.light.fog); sun.color.set(MAP.light.sun); sun.intensity = MAP.light.si;
+// MAP.light: exp, bg, env set so each map's midtone median sits at ~0.53 with no sky clipping (measured from 3 fixed views, the
+// histogram check in docs/plans/2026-12-06-vanguard-aaa.md); fog colour stays each map's own tint
+// vmExp: the exposure everything else is drawn at (gun in hand, menu operator, gunsmith): the old per-map value, so they look as before.
+// render/loop.js switches to exp for the world pass only.
+{ const L = MAP.light; renderer.toneMappingExposure = L.vmExp ?? L.exp; if (L.hemi) scene.children.find(o => o.isHemisphereLight).intensity = L.hemi; scene.fog.color.set(L.fog); sun.color.set(L.sun); sun.intensity = L.si;
+  if (L.fogNear) [scene.fog.near, scene.fog.far] = [L.fogNear, L.fogFar]; if (L.bg != null) scene.backgroundIntensity = L.bg; if (L.env != null) scene.environmentIntensity = L.env; }
 $('mapTitle').textContent = MAP.name.toUpperCase(); $('loadMode').textContent = MODE.name; $('limitLbl').textContent = MODE.practice ? 'No enemies · no time limit' : `First to ${MODE.limit}`;
 for (const s of [1, -1]) { // pipe run + wall lamps along both long walls (every map)
   if (MAP.indoor) break; // (indoor maps light themselves)

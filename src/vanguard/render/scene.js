@@ -19,7 +19,8 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .95;
 export const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xd9d4cc, 110, 420);
+scene.fog = new THREE.Fog(0xd9d4cc, 40, 300); // aerial perspective: the skyline sits in haze instead of looking pasted on (each map's MAP.light can move it)
+scene.environmentIntensity = .7; scene.backgroundIntensity = .85; // defaults; each map's MAP.light overrides
 export const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, .05, 1500);
 camera.rotation.order = 'YXZ';
 export const hipVfov = () => 2 * Math.atan(Math.tan(S.fov * DEG / 2) / camera.aspect) / DEG;
@@ -32,7 +33,7 @@ export let envTex = null;
 export const assetsReady = Promise.all([
   new RGBELoader().setDataType(THREE.FloatType).loadAsync(A['sky/sky_2k.hdr']).then(hdr => {
     hdr.mapping = THREE.EquirectangularReflectionMapping; envTex = hdr;
-    scene.background = hdr; scene.environment = hdr; scene.environmentIntensity = .7; scene.backgroundIntensity = .85;
+    scene.background = hdr; scene.environment = hdr; // (intensities: set per map, world/maps.js)
     const { width: Wd, height: Ht, data } = hdr.image; let best = 0, bi = 0;
     for (let i = 0; i < Wd * Ht; i++) { const l = data[i * 4] + data[i * 4 + 1] + data[i * 4 + 2]; if (l > best) { best = l; bi = i; } }
     const u = (bi % Wd + .5) / Wd, v = 1 - (Math.floor(bi / Wd) + .5) / Ht, lat = (v - .5) * Math.PI, lon = (u - .5) * 2 * Math.PI;
