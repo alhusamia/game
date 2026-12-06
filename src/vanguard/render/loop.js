@@ -96,7 +96,7 @@ renderer.setAnimationLoop(() => {
   view.shake = Math.max(0, view.shake - dt * 4);
   const ads = 1 - Math.pow(1 - W.ads, 2);
   if (!kcCam) camera.fov = lerp(hipVfov(), hipVfov() * G.adsFovRatio, ads) + ((vm.userData.sprint || 0) * 4 + view.slideK * 7) * (1 - ads); camera.updateProjectionMatrix(); // speed widens the view
-  const scoped = (G.scope || realOptic(G.id)) && W.ads > .85 && P.alive && !kcCam; $('scope').style.display = scoped ? 'block' : 'none'; // (a real model with a built-in optic aims through it too)
+  const low = !G.scope && realOptic(G.id), scoped = (G.scope || low) && W.ads > .85 && P.alive && !kcCam; $('scope').style.display = scoped ? 'block' : 'none'; $('scope').classList.toggle('low', low); // a real model's built-in optic (the LMG's) aims through it too: its eyepiece is opaque, so the low-power view
 
   // viewmodel pose: hip/ads/sprint + sway + bob + kick + reload
   const sp = Math.hypot(P.vel.x, P.vel.z);

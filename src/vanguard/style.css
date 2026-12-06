@@ -86,7 +86,7 @@ input:focus-visible{outline:none;box-shadow:var(--glow-focus)}
 #health{position:absolute;left:24px;bottom:24px;width:96px;height:96px}
 #health svg{width:100%;height:100%}
 #hpNum{position:absolute;inset:0;display:grid;place-items:center;font-size:24px;font-weight:700}
-#ammo{position:absolute;right:28px;bottom:28px;text-align:right}
+#ammo{position:absolute;right:18px;bottom:20px;text-align:right;padding:8px 10px;background:rgba(11,13,16,.6);border:1px solid var(--border-subtle);border-radius:var(--r-md);text-shadow:0 1px 2px #000} /* backed: it sits over the support glove */
 #ammoNum{font-size:24px;font-weight:700}
 #ammoNum .sep,#reserve{color:var(--text-tertiary)}
 #mag.low{color:var(--amber)}#mag.crit{color:var(--danger)}
@@ -162,11 +162,13 @@ tr.me td{background:var(--accent-soft)}
 #scope{position:absolute;inset:0;display:none;background:radial-gradient(circle at center,transparent 0,transparent 33vh,#050505 33.4vh)}
 #scope i{position:absolute;background:#050505}
 #scope i:nth-child(1){left:0;right:0;top:50%;height:1px}#scope i:nth-child(2){top:0;bottom:0;left:50%;width:1px}
+#scope.low{background:radial-gradient(circle at center,transparent 0,transparent 44vh,rgba(5,5,5,.7) 46vh,#050505 50vh)} /* low-power optic: a wide eyepiece and a red chevron, no crosshair wires */
+#scope.low i:nth-child(1){left:50%;right:auto;top:50%;width:0;height:0;margin-left:-6px;background:none;border:6px solid transparent;border-top:0;border-bottom:8px solid #ff3b30;filter:drop-shadow(0 0 1px #000)}#scope.low i:nth-child(2){display:none}
 #spawnCard{position:absolute;left:24px;bottom:136px;background:rgba(11,13,16,.75);border:1px solid var(--border-subtle);border-radius:var(--r-md);padding:10px 14px;opacity:0}
 #spawnCard.show{animation:card 1.8s var(--ease-out)}
 @keyframes card{0%{opacity:0;transform:translateY(6px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
 /* killstreaks + perks */
-#streak{left:auto;right:28px;bottom:108px;transform:none;flex-direction:column;align-items:flex-end} /* right edge, stacked above the ammo */
+#streak{left:auto;right:18px;bottom:116px;transform:none;flex-direction:column;align-items:flex-end} /* right edge, stacked above the ammo */
 #streak .ks{width:150px}
 .ks{min-width:96px;background:rgba(11,13,16,.72);border:1px solid var(--border-subtle);border-radius:var(--r-md);padding:6px 24px 6px 10px;text-align:left;font-size:11px;position:relative}
 .ks b{display:block;font-size:12px;font-weight:600;color:var(--text-secondary)}
