@@ -12,11 +12,34 @@ const master = AC.createGain(); master.connect(AC.destination);
 const sfx = AC.createGain(); sfx.connect(master);
 const uiBus = AC.createGain(); uiBus.gain.value = .8; uiBus.connect(master);
 const musicBus = AC.createGain(); musicBus.gain.value = .6; musicBus.connect(master);
-const verb = AC.createConvolver();
-{ const len = AC.sampleRate * .7, b = AC.createBuffer(2, len, AC.sampleRate);
+// Reverb: tails sent to `verb` play through the outdoor or the small-room impulse; indoors, everything on sfx also gets
+// a share of the room (walls close by). setIndoor cross-fades the two in ~0.3 s.
+const verb = AC.createGain(), roomSend = AC.createGain(); roomSend.gain.value = 0; sfx.connect(roomSend);
+const openIR = AC.createConvolver(), roomIR = AC.createConvolver(), openG = AC.createGain(), roomG = AC.createGain(); roomG.gain.value = 0;
+const verbOut = AC.createGain(); verbOut.gain.value = .5; verbOut.connect(master); // (to master, not sfx: sfx feeds roomSend, that would loop)
+verb.connect(openIR).connect(openG).connect(verbOut); verb.connect(roomIR); roomSend.connect(roomIR); roomIR.connect(roomG).connect(verbOut);
+{ const len = AC.sampleRate * .7, b = AC.createBuffer(2, len, AC.sampleRate); // outdoor: a soft 0.7 s wash until the recording loads
   for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
-  verb.buffer = b; }
-const verbOut = AC.createGain(); verbOut.gain.value = .5; verb.connect(verbOut).connect(sfx);
+  openIR.buffer = b; }
+// outdoor impulse: Cthonophonic "Canyon Soundings", Site E Wide (KVR, CC0), folded to stereo and cut to 2 s
+fetch(A['sounds/reverb/ir-canyon.wav']).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { openIR.buffer = b; }).catch(() => {});
+roomIR.buffer = smallRoom(AC.sampleRate);
+export function smallRoom(sr, rt60 = .45) { // generated small-room impulse: a few early reflections off near walls, then a dense tail that loses its highs as it decays
+  const len = Math.floor(sr * rt60 * 1.1), b = AC.createBuffer(2, len, sr);
+  for (let c = 0; c < 2; c++) {
+    const d = b.getChannelData(c); let lp = 0;
+    for (let i = 0; i < len; i++) { const t = i / sr, k = Math.min(.95, .15 + t * 2.2); // one-pole lowpass closing over time
+      lp += (1 - k) * ((Math.random() * 2 - 1) - lp); d[i] = lp * Math.exp(-6.91 * t / rt60) * Math.min(1, t / .006); }
+    for (const [ms, g] of [[2.9, .7], [4.7, .55], [7.3, .45], [11.1, .35], [13.8, .3], [17.6, .22]]) { const i = Math.floor((ms + (c ? 1.3 : 0) * Math.random()) * sr / 1000); d[i] += (c ? -g : g) * (Math.random() < .5 ? -1 : 1); }
+    let p = 0; for (const v of d) p = Math.max(p, Math.abs(v)); for (let i = 0; i < len; i++) d[i] /= p;
+  }
+  return b;
+}
+let indoor = false; const ROOM_SEND = 3; // room ~10 dB under the dry sound (measured on the rifle shot and a footstep)
+export function setIndoor(on) { // listener under a roof / between close walls (render/loop.js asks every frame)
+  if (on === indoor) return; indoor = on; const t = AC.currentTime;
+  openG.gain.setTargetAtTime(on ? 0 : 1, t, .1); roomG.gain.setTargetAtTime(on ? 1 : 0, t, .1); roomSend.gain.setTargetAtTime(on ? ROOM_SEND : 0, t, .1); // τ .1 → ~95 % in 0.3 s
+}
 export const audio = { AC, master, sfx, verb }; // weapon voices (guns.js) and dev recording build on these
 export const applyVolume = () => { master.gain.value = S.volume; };
 applyVolume();

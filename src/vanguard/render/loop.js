@@ -1,6 +1,7 @@
 // Frame loop: fixed-step simulation, camera, viewmodel animation, adaptive resolution, rendering.
 import * as THREE from 'three';
-import { pad } from '../audio/sound.js';
+import { pad, setIndoor } from '../audio/sound.js';
+import { MAP } from '../world/maps.js';
 import { MOVE } from '../config/tuning.js';
 import { S } from '../core/settings.js';
 import { match, view } from '../core/state.js';
@@ -24,6 +25,7 @@ import { updateHUD } from '../ui/hud.js';
 import { killcamCam, killcamScale } from './killcam.js';
 import { dust } from '../world/dressing.js';
 import { NET } from '../net/net.js';
+const SKY = new THREE.Vector3(0, 1, 0);
 
 addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
@@ -128,6 +130,7 @@ renderer.setAnimationLoop(() => {
 
   // world fx
   updateFx(dt); efkUpdate(dt);
+  setIndoor(!!MAP.indoor || !!worldHit(camera.position, SKY, 6)); // reverb: a roof within 6 m overhead = the small room
   for (const p of parts) if (p.visible) { const u = p.userData; u.life -= dt; u.v.y -= 9 * dt; p.position.addScaledVector(u.v, dt); p.scale.multiplyScalar(u.shrink ?? .97);
     if (p.position.y < .03 && u.v.y < 0) { p.position.y = .03; u.v.y *= -.3; u.v.x *= .6; u.v.z *= .6; } if (u.life <= 0) p.visible = false; } // debris bounces
   for (const d of decals) if (d.visible && match.time - d.userData.born > 18) { d.material.opacity = Math.max(0, 1 - (match.time - d.userData.born - 18) / 2); if (d.material.opacity <= 0) d.visible = false; }

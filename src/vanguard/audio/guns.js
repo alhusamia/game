@@ -2,10 +2,10 @@
 // bolt and pump layered on synthetically; enemies firing it are heard quieter, duller and late (sound travels 343 m/s).
 // Guns not recorded yet keep the original synthesised shot.
 import { SND, audio, noise, tone } from './sound.js';
-import { angDiff, clamp, rnd } from '../core/util.js';
+import { V3, angDiff, clamp, rnd } from '../core/util.js';
 import { player } from '../game/characters.js';
 import { A, camera } from '../render/scene.js';
-import { boxes } from '../world/builder.js';
+import { worldHit } from '../world/collision.js';
 
 const { AC, sfx, verb } = audio;
 // mech [Hz, level, clicks] · tail [reverb level, seconds] (distant shots) · brass casing pitch (0 = none) · bolt / pump delay s
@@ -113,13 +113,15 @@ function farShot(pos, id = 'ar') {
   if (d > 35) noise(.45, { freq: 300, to: 80, vol: v * .5, pan, bus: verb });
 }
 // footsteps (Freesound, CC0): conleec 149234 boots walking on pavement, SoftDistortionFX 465299 heavy boots running on concrete,
-// SoftDistortionFX 398937 boots on a metal grate. Each file: 10 single steps in 0.35 s slots, all at the same peak.
-const stepBufs = SND.steps = {}, synthStep = SND.step, synthStepAt = SND.stepAt;
-for (const k of ['walk', 'run', 'metal']) fetch(A[`sounds/steps/steps-${k}.wav`]).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { stepBufs[k] = b; });
-const onMetal = p => p.y > .3 && boxes.some(b => b.surf === 'metal' && Math.abs(b.max.y - p.y) < .2 && p.x > b.min.x && p.x < b.max.x && p.z > b.min.z && p.z < b.max.z);
+// SoftDistortionFX 398937 boots on a metal grate; OpenGameArt (CC0): mikeask "Steps in wood floor" (opengameart.org/node/83765).
+// Each file: single steps in 0.35 s slots, all at the same peak (wood has 7, the others 10). The surface comes from what's underfoot.
+const stepBufs = SND.steps = {}, synthStep = SND.step, synthStepAt = SND.stepAt, STEP_SLOTS = { walk: 10, run: 10, metal: 10, wood: 7 };
+for (const k of Object.keys(STEP_SLOTS)) fetch(A[`sounds/steps/steps-${k}.wav`]).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { stepBufs[k] = b; });
+const _feet = new V3(), DOWN = new V3(0, -1, 0);
+export const underfoot = p => worldHit(_feet.set(p.x, p.y + .3, p.z), DOWN, .6)?.surf; // 'concrete' for the ground
 function footstep(pos, run, vol, opt) { // false while the files load (caller falls back to the synth step)
-  const b = stepBufs[onMetal(pos) ? 'metal' : run ? 'run' : 'walk']; if (!b) return false;
-  sample(b, { vol: vol * (run ? 1.3 : 1), from: (Math.random() * 10 | 0) * .35, dur: .33, rate: run ? 1.05 : 1, ...opt }); return true;
+  const s = underfoot(pos), k = s === 'metal' || s === 'wood' ? s : run ? 'run' : 'walk', b = stepBufs[k]; if (!b) return false;
+  sample(b, { vol: vol * (run ? 1.3 : 1), from: (Math.random() * STEP_SLOTS[k] | 0) * .35, dur: .33, rate: run ? 1.05 : 1, ...opt }); return true;
 }
 SND.step = run => footstep(player.pos, run, .16) || synthStep(run);
 SND.stepAt = (pos, run) => { // an enemy: quieter and duller with distance, panned to where it is
