@@ -16,6 +16,7 @@ import { range, targetHit } from './targets.js';
 import { camera, flashLight } from '../render/scene.js';
 import { flash, popFlash, vmCam, vmFlashLight } from '../render/viewmodel.js';
 import { coneDir, fromAngles, resolveShot } from '../world/collision.js';
+import { shotProp } from '../world/props.js';
 import { netShot } from '../net/sync.js';
 
 // =====================================================================
@@ -40,7 +41,7 @@ export function playerFire() {
       const e = hitsOn.get(hit.target) || { dmg: 0, head: false, point: hit.point, dir, part: hit.part }, d1 = partDmg(G, hit.part) * falloff(hit.t, G); e.dmg += d1; e.head ||= hit.part === 'head';
       hitsOn.set(hit.target, e); if (hit.target.protectT <= 0) blood(hit.point, dir, clamp(d1 / 32, .45, 1.8), hit.part === 'head');
     } else if (hit.box?.target) { targetHit(hit.box.target, hit.point, hit.t, dir); if (i === 0) burst(hit.point, hit.normal, hit.surf, dir); } // firing range
-    else if (hit.normal) { decal(hit.point, hit.normal); burst(hit.point, hit.normal, hit.surf, dir); if (i === 0) SND.impact(hit.surf, hit.point); }
+    else if (hit.normal) { decal(hit.point, hit.normal); burst(hit.point, hit.normal, hit.surf, dir); if (i === 0) SND.impact(hit.surf, hit.point); shotProp(hit.box, hit.point, dir, G.body); }
   }
   let kcHit = null; // a headshot kill: the bullet cam starts once the muzzle position is known
   for (const [t, e] of hitsOn) { if (t.protectT > 0) continue; /* spawn-protected: no fake hitmarker */ const dmg = Math.round(e.dmg), k = damage(t, dmg, P, e.head); hitReact(t, e.dir, e.head ? 'head' : e.part, dmg / 35); hitmarker(k ? 'kill' : e.head ? 'head' : 'body'); dmgNumber(e.point, dmg, e.head, k); if (k && e.head) kcHit = [e.point, t]; }

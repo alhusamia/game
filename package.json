@@ -9,6 +9,7 @@
     "test": "node --test tests/*.test.js"
   },
   "dependencies": {
+    "jolt-physics": "^1.1.2",
     "peerjs": "^1.5.5",
     "three": "0.170.0"
   },

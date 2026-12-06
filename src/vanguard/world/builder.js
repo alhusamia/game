@@ -29,10 +29,10 @@ export const both = (x, z, ...rest) => { addBox(x, z, ...rest); addBox(-x, -z, .
 export const WALL = 0xa49e92, CONC = 0x7d7f82, WOOD = 0x7a5a3a, MET = 0x3f474f;
 export const propGeos = [], lampGeos = [];
 export const tint = (g, color) => { const c = new THREE.Color(color), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+export const barrelList = []; // oil drums: drawn and moved by world/props.js (knocked about by shots and blasts offline); the box is what you bump into
 function barrel(x, z, color) {
-  boxes.push({ min: new V3(x - .32, 0, z - .32), max: new V3(x + .32, .92, z + .32), surf: 'metal' });
-  propGeos.push(tint(new THREE.CylinderGeometry(.3, .3, .9, 18).translate(x, .45, z), color));
-  for (const y of [.3, .62]) propGeos.push(tint(new THREE.TorusGeometry(.305, .018, 6, 18).rotateX(Math.PI / 2).translate(x, y, z), color));
+  const box = { min: new V3(x - .32, 0, z - .32), max: new V3(x + .32, .92, z + .32), surf: 'metal' };
+  boxes.push(box); barrelList.push(box.prop = { x, z, color, box });
 }
 export const deco = (x, y, z, w, h, d, surf, color) => addBox(x, z, w, d, h, surf, color, y, false); // visual only: no collision, no bot-nav effect
 export const barrels = list => { for (const s of [1, -1]) for (const [x, z, c] of list) barrel(x * s, z * s, c); };

@@ -8,6 +8,7 @@ import { rifle } from '../game/loadout.js';
 import { scene, std } from './scene.js';
 import { flashTex, vmScene } from './viewmodel.js';
 import { worldHit } from '../world/collision.js';
+import { blastProps } from '../world/props.js';
 
 // =====================================================================
 // FX: tracers, decals, particles, shells, damage numbers, hitmarkers
@@ -89,7 +90,7 @@ export function explosion(at, k = 1) {
     puff(g.clone().add(new V3(rnd(-1, 1) * k, rnd(.4, 2.6) * k, rnd(-1, 1) * k)), c, { size: rnd(1, 1.6) * k, grow: 2.6, life: rnd(3.5, 6.5), rise: rnd(.9, 1.9) * k, alpha: .78, v: new V3(rnd(-.6, .6), 0, rnd(-.6, .6)) }); }]);
   for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, d = new V3(Math.cos(a), 0, Math.sin(a)); // dust ring rolling outward along the ground
     puff(g.clone().addScaledVector(d, .9 * k).setY(.3), 0x9d968a, { size: .7 * k, grow: 3, life: rnd(1.3, 2.2), rise: .25, alpha: .5, v: d.multiplyScalar(rnd(6, 9) * k) }); }
-  for (let i = 0; i < 26; i++) { const m = parts[partI++ % parts.length], u = m.userData, ember = i >= 18; // debris chunks + glowing embers
+  for (let i = blastProps(g, k) ? 12 : 0; i < 26; i++) { const m = parts[partI++ % parts.length], u = m.userData, ember = i >= 18; // debris chunks (fewer when real rubble flies) + glowing embers
     m.material = ember ? emberMat : debrisMat; m.position.copy(g).y += .3; m.scale.setScalar(ember ? .8 : rnd(2, 4.5) * k); m.rotation.set(rnd(0, 6), rnd(0, 6), 0);
     u.v.set(rnd(-1, 1), rnd(.6, 1.6), rnd(-1, 1)).normalize().multiplyScalar(rnd(6, 13) * k); u.life = u.max = ember ? rnd(.8, 1.6) : rnd(1.8, 3); u.shrink = ember ? .985 : .999; m.visible = true; }
   const r = rings[ringI++ % rings.length]; r.position.copy(g).setY(.08); r.userData.life = .4; r.userData.k = k; r.visible = true;

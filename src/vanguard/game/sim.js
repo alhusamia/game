@@ -11,6 +11,7 @@ import { timeUp } from '../config/match-rules.js';
 import { playerStep } from './player.js';
 import { targetsStep } from './targets.js';
 import { grenadeStep } from './grenades.js';
+import { propsStep } from '../world/props.js';
 import { spawn } from './spawns.js';
 import { tapped } from '../input/input.js';
 import { showResults } from '../ui/screens.js';
@@ -39,6 +40,6 @@ export function step(h) {
     c.protectT -= h;
     c.isPlayer ? playerStep(h) : c.remote ? netRemote(c, h) : botStep(c, h);
   }
-  netTick(h);
+  propsStep(h); netTick(h);
   tapped.clear();
 }

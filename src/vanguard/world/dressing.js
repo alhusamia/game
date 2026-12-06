@@ -7,6 +7,7 @@ import { A, scene } from '../render/scene.js';
 import { SURF, addBox, boxes, deco, dressList, geoBy, lampGeos, propGeos, tint } from './builder.js';
 import { floorGrime, groundGrime, weather } from './weathering.js';
 import { MAP, MAP_ID, MD, MW } from './maps.js';
+import { buildDrums } from './props.js';
 import './ladders.js'; // ladder rails / rungs join the prop mesh below
 
 // ---------- set dressing: architecture trim, container ribs, crate frames, windows, planters, trees, skyline ----------
@@ -173,3 +174,4 @@ scene.add(dust);
       const m = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(w, d), Math.min(w, d)), new THREE.MeshStandardMaterial({ map: t, roughness: .55, polygonOffset: true, polygonOffsetFactor: -2 }));
       m.rotation.x = -Math.PI / 2; if (d > w) m.rotation.z = Math.PI / 2; m.position.set(x, .007, z); m.receiveShadow = true; scene.add(m); } }
 }
+buildDrums();
