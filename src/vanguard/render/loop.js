@@ -33,7 +33,11 @@ addEventListener('resize', () => {
 // RENDER LOOP
 // =====================================================================
 const clock = new THREE.Clock();
-let acc = 0, bobT = 0, camY = 1.68;
+let acc = 0, camY = 1.68;
+// critically damped spring toward `to` (x'' = ω²(to − x) − 2ωx'): no overshoot, ~90 % there in 3.9/ω s; sub-stepped so a long frame stays stable
+function spring(o, k, to, w, dt) { const n = Math.ceil(dt / .004), h = dt / n; for (let i = 0; i < n; i++) { o[k + 'V'] = (o[k + 'V'] || 0) + (w * w * (to - o[k]) - 2 * w * (o[k + 'V'] || 0)) * h; o[k] += o[k + 'V'] * h; } }
+const CLIP = { Walk: 1.7, Run: 4.4 }; // ground speed of each soldier clip at 1× (m/s), measured from the planted feet
+const LONG_SPRINT = [-.15, .35, .55], PISTOL_SPRINT = [.3, .1, .2]; // sprint carry (pitch, yaw, roll): long guns canted, muzzle dipped down-left; the pistol held up, close
 // adaptive resolution: if frames get slow (< ~45 fps) render fewer pixels, then creep back up once it is smooth again
 const DYN = { scale: 1, max: Math.min(devicePixelRatio, 1.5), ema: 16, t: 0 };
 function adaptRes(dt) {
@@ -50,6 +54,7 @@ renderer.setAnimationLoop(() => {
     renderHero(); return; // the deploy screen's enlarged print (render/hero.js)
   }
   if ((!match.paused || NET.on) && match.state !== 'results') { acc += dt; while (acc >= H) { step(H); acc -= H; } } // (an online match keeps running while you're in the pause menu)
+  const bobT = W.prevBobT + (W.bobT - W.prevBobT) * (acc / H), mo = (S.motion ?? 100) / 100; // step phase, interpolated between sim steps (smooth at 120 / 144 Hz) · camera motion setting
   const P = player;
   // camera
   const kcCam = killcamCam(raw); // headshot bullet cam owns the camera
@@ -62,15 +67,16 @@ renderer.setAnimationLoop(() => {
   } else if (P.alive) {
     view.deathCam = null; camY = lerp(camY, P.h - .12, Math.min(1, dt * 14));
     // feel: landing dip, head bob + roll while moving, lean into strafes and slides, roll punch when hit
-    if (P.onGround && !view.wasGround) view.land = clamp(-view.fallV / 9, 0, 1); view.wasGround = P.onGround; if (!P.onGround) view.fallV = P.vy;
+    if (P.onGround && !view.wasGround) { view.land = clamp(-view.fallV / 9, 0, 1); if (view.land > .1) view.dipV = -(.02 + .04 * view.land) * 19.4 * Math.E; } view.wasGround = P.onGround; if (!P.onGround) view.fallV = P.vy; // landing: a 2–6 cm dip by fall speed (an impulse into the spring below: peak = v/(ωe))
+    spring(view, 'dip', 0, 19.4, dt);
     view.land = Math.max(0, view.land - dt * 3); view.punch *= Math.pow(.004, dt); const kd = Math.pow(.0003, dt); view.kickP *= kd; view.kickY *= kd; // hit kick settles in ~250 ms
-    const spd = Math.hypot(P.vel.x, P.vel.z), adsK = 1 - Math.pow(1 - W.ads, 2), sprintK = vm.userData.sprint || 0;
+    const spd = Math.hypot(P.vel.x, P.vel.z), adsK = 1 - Math.pow(1 - W.ads, 2);
     view.bobA = lerp(view.bobA, P.onGround && spd > .5 && W.slideT <= 0 ? (1 - adsK * .8) * Math.min(spd / MOVE.walk, 1.6) : 0, Math.min(1, dt * 8));
     view.slideK = lerp(view.slideK, W.slideT > 0 ? 1 : 0, Math.min(1, dt * 10));
     const latV = (P.vel.x * Math.cos(P.yaw) - P.vel.z * Math.sin(P.yaw)) / MOVE.sprint;
-    view.lean = lerp(view.lean, -latV * .03 - view.slideK * .1, Math.min(1, dt * 7));
-    const bobY = -Math.abs(Math.sin(bobT)) * .03 * view.bobA, roll = Math.sin(bobT) * (.004 + sprintK * .007) * view.bobA + view.lean + view.punch;
-    const eyeP = new V3(P.pos.x, P.pos.y + camY + bobY - view.land * .13, P.pos.z), shx = view.shake ? rnd(-1, 1) * view.shake * .003 : 0, shy = view.shake ? rnd(-1, 1) * view.shake * .003 : 0;
+    view.lean = lerp(view.lean, (clamp(-latV * .03, -.0105, .0105) - view.slideK * .1) * mo, Math.min(1, dt * 7)); // strafe lean at most 0.6°
+    const bobY = -Math.abs(Math.sin(bobT)) * .006 * view.bobA * mo, roll = view.lean + view.punch; // the head barely moves (the gun carries the stride), and never rolls with it
+    const eyeP = new V3(P.pos.x, P.pos.y + camY + bobY + view.dip * mo, P.pos.z), shx = view.shake ? rnd(-1, 1) * view.shake * .003 : 0, shy = view.shake ? rnd(-1, 1) * view.shake * .003 : 0;
     view.tp = S.cam !== 'fp' && !(G.scope && W.ads > .5); // scoped weapons always aim through the scope
     if (view.tp) { // over-the-shoulder (right side, pulls in when aiming) or chase camera, pulled in front of walls
       const chase = S.cam === 'chase', f = fromAngles(P.yaw, P.pitch), r = new V3(Math.cos(P.yaw), 0, -Math.sin(P.yaw));
@@ -90,19 +96,20 @@ renderer.setAnimationLoop(() => {
   const scoped = (G.scope || realOptic(G.id)) && W.ads > .85 && P.alive && !kcCam; $('scope').style.display = scoped ? 'block' : 'none'; // (a real model with a built-in optic aims through it too)
 
   // viewmodel pose: hip/ads/sprint + sway + bob + kick + reload
-  const sp = Math.hypot(P.vel.x, P.vel.z); bobT += dt * (sp > .5 && P.onGround ? 8 * (sp / MOVE.walk) * .8 : 0);
+  const sp = Math.hypot(P.vel.x, P.vel.z);
   view.swayX *= Math.pow(.0001, dt * 1.6); view.swayY *= Math.pow(.0001, dt * 1.6);
-  const sprintK = P.sprinting ? 1 : 0; vm.userData.sprint = lerp(vm.userData.sprint || 0, sprintK, dt * 10);
-  const s = vm.userData.sprint, amp = (1 - ads * .85) * Math.min(sp / MOVE.walk, 1.5) * .012;
+  const vu = vm.userData, sprintK = P.sprinting ? 1 : 0; vu.sprint = vu.sprint || 0; spring(vu, 'sprint', sprintK, sprintK > vu.sprint ? 21.6 : 19.4, dt); // in 0.18 s, out 0.2 s
+  const s = clamp(vu.sprint, 0, 1), amp = (1 - ads * .85) * Math.min(sp / MOVE.walk, 1) * lerp(.009, .016, s), sb = Math.sin(bobT); // figure-8: down at every footfall, side to side once per stride
   const pose = [0, 1, 2].map(i => lerp(lerp(POSE.hip[i], POSE.ads[i], ads), POSE.sprint[i], s));
   W.kick = Math.max(0, W.kick - dt / .09);
   const R = view.rec, n = Math.ceil(dt / .01); // recoil spring (slightly under-damped: a snap back with a hint of settle), sub-stepped to stay stable
   for (let i = 0; i < n; i++) for (const [x, v] of [['z', 'vz'], ['x', 'vx'], ['y', 'vy'], ['r', 'vr']]) { R[v] += (-420 * R[x] - 30 * R[v]) * dt / n; R[x] += R[v] * dt / n; }
   if (W.ejectAt && match.time >= W.ejectAt) { W.ejectAt = 0; shell(GFX[G.id]); } // bolt / pump worked: out comes the case
-  rifle.position.set(pose[0] + view.swayX + Math.sin(bobT) * amp - view.slideK * .02, pose[1] + view.swayY - Math.abs(Math.cos(bobT)) * amp + clamp(-P.vy * .004, -.03, .03) * (1 - ads) - view.land * .05 - view.slideK * .03 + R.x * .06, pose[2] + R.z);
+  rifle.position.set(pose[0] + view.swayX + sb * amp / 2 - view.slideK * .02, pose[1] + view.swayY - Math.abs(sb) * amp + clamp(-P.vy * .004, -.03, .03) * (1 - ads) - view.land * .05 - view.slideK * .03 + R.x * .06, pose[2] + R.z);
   const hr = rifle.userData.hipRot || [0, 0, 0], hk = (1 - ads) * (1 - s), lat = (P.vel.x * Math.cos(P.yaw) - P.vel.z * Math.sin(P.yaw)) / MOVE.sprint, inert = 1 - ads * .8;
   rifle.position.x -= lat * .016 * inert; // the gun lags against a strafe (diagonal runs read as a body moving, not a camera sliding)
-  let rx = R.x + hr[0] * hk + view.swayY * 1.2 * inert, rz = s * .44 + hr[2] * hk - lat * .06 * inert + view.swayX * .8 * inert + view.slideK * .35 + Math.cos(bobT * 2) * .035 * s, ry = s * .6 + hr[1] * hk + view.swayX * 1.5 * inert + Math.sin(bobT) * .07 * s; // sprint: the gun swings with the stride // canted at the hip, lags behind turns, leans into strafes
+  const sr = G.id === 'pistol' ? PISTOL_SPRINT : LONG_SPRINT;
+  let rx = R.x + hr[0] * hk + view.swayY * 1.2 * inert + s * sr[0], rz = s * sr[2] + hr[2] * hk - lat * .06 * inert + view.swayX * .8 * inert + view.slideK * .35 + sb * (amp / 3 + .02 * s), ry = s * sr[1] + hr[1] * hk + view.swayX * 1.5 * inert + sb * .03 * s; // sprint: the gun swings with the stride // canted at the hip, lags behind turns, leans into strafes
   const ra = reloadAnim(rifle, G, W); // magazine, action and support hand (render/reload-anim.js)
   const sa = switchAnim(rifle, G, W); // putting one gun away, bringing the next up
   const ia = inspectAnim(rifle, G, W); // T: turning the gun over to look at it
@@ -110,6 +117,7 @@ renderer.setAnimationLoop(() => {
   for (const a of [ra, sa, ia, ma, ga]) { rifle.position.x += a[0]; rifle.position.y += a[1]; rifle.position.z += a[2]; rx += a[3]; ry += a[4]; rz += a[5]; }
   if (G.id === 'sr' && W.reloadT <= 0) { const k = Math.sin(clamp(W.fireCd / (60 / G.rpm), 0, 1) * Math.PI); rifle.userData.ch.position.z = rifle.userData.chZ + k * .055; rifle.userData.ch.rotation.z = k * 1.1; } // work the bolt
   if (G.id === 'sg' && W.reloadT <= 0) { const c = clamp(W.fireCd / (60 / G.rpm), 0, 1); rifle.userData.mag.position.z = rifle.userData.pumpZ + Math.sin(c * Math.PI) * .07; } // pump action
+  vm.position.x = (rifle.userData.stockX || 0) * (vmCam.aspect / 1.6 - 1) * (1 - ads) * (1 - s); // other screen shapes: the whole hold (gun, arms, shoulders) slides so the butt stays where it is at 16:10; gone when aiming (sights stay centred) and sprinting
   rifle.rotation.set(rx, ry + R.y, rz + R.r); syncReal(rifle); // real model: magazine / bolt follow the animation
   vm.updateMatrixWorld(true); poseArms(rifle, { pistol: G.id === 'pistol' && !(W.reloadT > 0), near: G.id === 'pistol', item: W.meleeT > 0 ? knifeArm : W.grenT > 0 ? grenadeArm : null }); // real arms on the gun (the right hand takes the knife / grenade, the left keeps the lowered gun)
   view.flashT -= dt; if (view.flashT <= 0) flash.visible = false; else if (view.flashT < .018) flash.scale.setScalar(.55); // second frame: the flash already dying
@@ -137,12 +145,19 @@ renderer.setAnimationLoop(() => {
     const u = m.userData;
     if (c.alive) {
       const sk = c.slideK || 0; m.position.copy(c.pos); m.position.y -= .42 * sk; m.rotation.set(0, c.yaw, 0); m.scale.set(1, lerp(c.h / MOVE.stand, 1, sk), 1); // sliding: posed low, not squashed
-      const v = sk > .5 ? 0 : Math.hypot(c.vel.x, c.vel.z), wRun = clamp((v - 3) / 2, 0, 1), wWalk = clamp(v / 1.5, 0, 1) * (1 - wRun);
-      u.act.Idle.setEffectiveWeight(1 - wWalk - wRun); u.act.Walk.setEffectiveWeight(wWalk); u.act.Run.setEffectiveWeight(wRun);
+      const v0 = sk > .5 ? 0 : Math.hypot(c.vel.x, c.vel.z), v = u.spd = lerp(u.spd ?? v0, v0, 1 - Math.exp(-dt / .1)); // (smoothed: a friend's reported speed jitters)
+      // speed bands: each clip plays at the rate that matches its feet to the ground (0.8–1.35×), walk and run cross-fade between their bands
+      const wRun = clamp((v - CLIP.Walk * 1.35) / (CLIP.Run * .8 - CLIP.Walk * 1.35), 0, 1), wWalk = clamp(v / 1.5, 0, 1) * (1 - wRun);
       // directional legs: hips turn toward the actual movement (up to ~65°), backwards plays the cycle in reverse; poseSoldier keeps the torso on the aim
-      const fwdV = -c.vel.x * Math.sin(c.yaw) - c.vel.z * Math.cos(c.yaw), sideV = c.vel.x * Math.cos(c.yaw) - c.vel.z * Math.sin(c.yaw), ang = Math.atan2(sideV, fwdV), back = v > .4 && Math.abs(ang) > 1.9;
+      const fwdV = -c.vel.x * Math.sin(c.yaw) - c.vel.z * Math.cos(c.yaw), sideV = c.vel.x * Math.cos(c.yaw) - c.vel.z * Math.sin(c.yaw), ang = Math.atan2(sideV, fwdV), back = v > .4 && Math.abs(ang) > 1.75; // (past 100°)
       u.legYaw = lerp(u.legYaw || 0, v > .4 ? clamp(back ? ang - Math.sign(ang) * Math.PI : ang, -1.15, 1.15) : 0, Math.min(1, dt * 8));
-      u.act.Walk.timeScale = u.act.Run.timeScale = back ? -1 : 1;
+      u.bk = clamp((u.bk || 0) + (back ? dt : -dt) / .2, 0, 1); // forwards ↔ backwards cross-fades over 0.2 s
+      const A = u.act; A.Idle.setEffectiveWeight(1 - wWalk - wRun); A.Walk.setEffectiveWeight(wWalk * (1 - u.bk)); A.WalkB.setEffectiveWeight(wWalk * u.bk); A.Run.setEffectiveWeight(wRun * (1 - u.bk)); A.RunB.setEffectiveWeight(wRun * u.bk);
+      // sync group: the stronger clip leads at its band rate, the other follows at the same normalised phase
+      const [L, F] = wRun >= wWalk ? ['Run', 'Walk'] : ['Walk', 'Run'], dl = A[L].getClip().duration, df = A[F].getClip().duration;
+      A[L].timeScale = clamp(v / CLIP[L], .8, 1.35); A[F].timeScale = A[L].timeScale * df / dl;
+      const both = wWalk > 0 && wRun > 0; if (both && !u.synced) A[F].time = A[L].time / dl * df; u.synced = both;
+      for (const n of ['Walk', 'Run']) { A[n + 'B'].timeScale = -A[n].timeScale; A[n + 'B'].time = A[n].getClip().duration - A[n].time; } // the reversed copy mirrors the forward phase
       u.mixer.update(dt);
     }
     poseSoldier(c, dt);

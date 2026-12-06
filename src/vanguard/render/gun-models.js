@@ -10,12 +10,12 @@ import { A } from './scene.js';
 // grip / fore: where the firing hand holds the pistol grip and the support hand the handguard, [y, z] gun-local (m), measured off the model's side profile; pitch: tilt that levels the iron sights (rad); top: how far the sight line sits below the model's highest point (m) — the model is placed so that line is the rig's sight line
 export const GUNS = {
   ar: { file: 'ar', rot: [0, 0, 0], len: .9, hide: ['acog', 'gps', 'belt', 'bullets'], mag: 'magazine', ch: 'bolt_carrier', top: .006, pitch: .05, grip: [-.12, -.05], fore: [-.005, -.42] },
-  br: { file: 'br', rot: [0, Math.PI / 2, 0], barrel: 'Barrel_Low', len: .99, hide: ['BulletCapsule_Low', 'BulletTip_Low', 'BulletCapsule_Low001', 'BulletTip_Low001'], mag: 'Magazine_Low', ch: 'Charge_Low', top: .012, grip: [-.14, .14], fore: [-.025, -.27] },
+  br: { file: 'br', rot: [0, Math.PI / 2, 0], barrel: 'Barrel_Low', len: .99, hide: ['BulletCapsule_Low', 'BulletTip_Low', 'BulletCapsule_Low001', 'BulletTip_Low001'], mag: 'Magazine_Low', ch: 'Charge_Low', top: .012, grip: [-.14, .14], fore: [-.025, -.27], nudge: [.015, -.02, -.01] }, // nudge: per-gun hip offset on top of the shared grip spot (its big stock)
   smg: { file: 'smg', rot: [0, Math.PI, 0], len: .7, hide: ['part_pile', 'Plane'], top: .01, grip: [-.1, .25], fore: [-.07, -.01] },
   smg2: { file: 'smg2', rot: [0, Math.PI, 0], len: .63, hide: ['frontGrip_low', 'tape_low', 'cable_low', 'light_low'], mag: 'mag_low', ch: 'handle_low', top: .016, grip: [-.075, .1], fore: [-.04, -.14], adsZ: -.27 }, // Kriss Vector style; its foregrip and weapon light hidden (the game's attachments go on instead)
   lmg: { file: 'lmg', rot: [0, Math.PI, 0], len: 1.04, hide: [], top: .03, optic: true, grip: [-.1, .12], fore: [-.085, -.4] }, // optic: a magnified sight on the model — aiming looks through it (scope view)
   dmr: { file: 'dmr', rot: [0, Math.PI / 2, 0], len: 1.1, hide: ['Lamp', 'Camera'], mag: 'mag_05', ch: 'charginghandle_01', top: .012, keepScope: true, rail: .052, grip: [-.12, 0], fore: [-.025, -.42] }, // no scope on the model: the game's scope stays, the rifle sits under it
-  sr: { file: 'sr', rot: [0, Math.PI, 0], len: 1.3, hide: ['night', 'body_silent1_ingame', 'case_ingame', 'case_ingame001', 'case_ingame002', 'case_ingame003', 'case_ingame004', 'case_ingame005', 'bullet_ingame', 'bullet_ingame001', 'bullet_ingame002', 'bullet_ingame003', 'bullet_ingame004', 'bullet_ingame005'], mag: 'body_magazine2_ingame', ch: 'body_stick1_ingame', top: .03, grip: [-.08, .05], fore: [-.03, -.33] }, // its suppressor and night-vision clip-on hidden (the game adds its own suppressor)
+  sr: { file: 'sr', rot: [0, Math.PI, 0], len: 1.3, hide: ['night', 'body_silent1_ingame', 'case_ingame', 'case_ingame001', 'case_ingame002', 'case_ingame003', 'case_ingame004', 'case_ingame005', 'bullet_ingame', 'bullet_ingame001', 'bullet_ingame002', 'bullet_ingame003', 'bullet_ingame004', 'bullet_ingame005'], mag: 'body_magazine2_ingame', ch: 'body_stick1_ingame', top: .03, grip: [-.08, .05], fore: [-.03, -.33], nudge: [.012, 0, 0] }, // its suppressor and night-vision clip-on hidden (the game adds its own suppressor)
   sg: { file: 'sg', rot: [0, Math.PI / 2, 0], len: 1.0, hide: [], top: .004, grip: [-.065, .14], fore: [-.035, -.2] },
   pistol: { file: 'pistol', rot: [0, -Math.PI / 2, 0], len: .216, hide: [], ch: 'joint_slide_02', top: .003 },
 };
@@ -49,7 +49,18 @@ export function realGun(id, muzzle, sightY) {
 
 // a code-built gun wearing the real model: its own meshes go, except attachments (suppressor, optics, grips; the DMR's scope), hands and flash;
 // the magazine / bolt groups stay as invisible stand-ins the reload animations move, and syncReal() moves the real parts with them
-const GRIP_AT = [.2, -.215, -.55], HIP_ROT = [.05, .17, -.07]; // camera space, hip carry (CS-style): the firing hand tucked in the lower right corner, muzzle tipped up toward the crosshair, the stock swung off-screen
+const GRIP_AT = [.3, -.195, -.43], HIP_ROT = [.05, .17, -.07]; // camera space, hip carry: the firing hand in the lower right corner, close, so the gun shows from the grip forward and the stock is off-screen
+const SPRINT_AT = [.12, -.23, -.52]; // sprint: the grip carried in, lower and further out (both hands stay in view)
+const _inv = new THREE.Matrix4(), _v = new THREE.Vector3();
+export function gunBox(w) { // the gun's box in its own space (muzzle toward −z, the stock's rear is the +z face), from its vertices (some models' stored bounds are far too big); the real model if it wears one
+  const b = new THREE.Box3(); w.updateMatrixWorld(true); _inv.copy(w.matrixWorld).invert();
+  (w.userData.real?.root || w).traverseVisible(o => { if (!o.isMesh || o.material.visible === false) return; const a = o.geometry.attributes.position;
+    for (let i = 0; i < a.count; i += 2) b.expandByPoint(o.getVertexPosition(i, _v).applyMatrix4(o.matrixWorld).applyMatrix4(_inv)); }); // (skinned models: where the vertex is drawn)
+  return b;
+}
+function stockX(w) { // camera-space x of the butt's top rear (on the gun's centreline) at the hip pose
+  const b = gunBox(w), p = new THREE.Vector3(0, b.max.y, b.max.z).applyEuler(new THREE.Euler(...w.userData.hipRot)); return p.x + w.userData.pose.hip[0];
+}
 const ghost = o => o.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.visible = false; } });
 export function wearReal(w, id) {
   const u = w.userData, c = GUNS[id]; if (!c || !loaded[id]) return false; // no real model for this gun (yet): keep the code-built one
@@ -58,7 +69,7 @@ export function wearReal(w, id) {
     if (o === u.mag || o === u.ch) ghost(o); else if (!(a === 'att' || (a === 'scope' && c.keepScope) || o.userData.hand || o.userData.keep)) o.removeFromParent(); }
   r.root.userData.real = true; w.add(r.root); w.updateMatrixWorld(true); u.real = r;
   for (const [k, at] of [[0, c.grip], [1, c.fore]]) if (at) { u.glove[k] = [u.glove[k][0], ...at]; const h = w.children.find(o => o.userData.hand && (k ? o === u.lhand : o !== u.lhand)); h?.position.set(...u.glove[k]); } // the hands go where this model's grip and handguard are
-  if (c.grip && id !== 'pistol') { u.pose = { ...u.pose, hip: GRIP_AT.map((g, i) => g - u.glove[0][i]) }; u.hipRot = HIP_ROT; } // every long gun carried the same way: its pistol grip at one spot low on the right
+  if (c.grip && id !== 'pistol') { u.pose = { ...u.pose, hip: GRIP_AT.map((g, i) => g + (c.nudge?.[i] || 0) - u.glove[0][i]), sprint: SPRINT_AT.map((g, i) => g - u.glove[0][i]) }; u.hipRot = HIP_ROT; u.stockX = stockX(w); } // stockX: where the butt sits across the view (render/loop.js keeps it put at any screen shape) // every long gun carried the same way: its pistol grip at one spot low on the right
   if (c.adsZ) u.pose = { ...u.pose, ads: [u.pose.ads[0], u.pose.ads[1], c.adsZ] }; // aiming: how far ahead of the eye the gun sits (a short gun's stock must end up behind the eye, at the shoulder)
   for (const k of ['mag', 'ch']) if (r[k] && u[k]) r[k + 'Rest'] = { proxy: u[k].position.clone(), part: r[k].position.clone() };
   return true;

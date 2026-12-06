@@ -106,6 +106,7 @@ export function poseSoldier(c, dt) {
   // support hand on the handguard, elbow down and out
   reach(B.LeftArm, B.LeftForeArm, B.LeftHand, new V3().copy(u.gun.position).addScaledVector(aim, u.gun.userData.len * .42).addScaledVector(up, -.035), new V3().addScaledVector(up, -1).addScaledVector(right, -.7));
 }
+const BACK = {}; // the reversed walk / run clips, shared by every soldier
 export function hitReact(t, dir, part, k) { // where and how hard a soldier was hit drives the flinch, and the fall if it killed them
   const u = t.mesh?.userData; if (!u) return;
   u.hitDir.set(dir.x, 0, dir.z).normalize(); u.hitPart = part; u.hitK = clamp(k, .5, 2.2); u.hitLeg = Math.random() < .5 ? 'Left' : 'Right'; u.reactT = .42;
@@ -130,6 +131,7 @@ export function makeSoldier(team) {
   const bones = []; g.traverse(o => { if (o.isBone) bones.push(o); });
   const mixer = new THREE.AnimationMixer(g), act = {};
   for (const n of ['Idle', 'Walk', 'Run']) { act[n] = mixer.clipAction(soldierGLTF.animations.find(a => a.name === n)); act[n].play(); act[n].setEffectiveWeight(n === 'Idle' ? 1 : 0); }
+  for (const n of ['Walk', 'Run']) { act[n + 'B'] = mixer.clipAction(BACK[n] ||= act[n].getClip().clone()); act[n + 'B'].play(); act[n + 'B'].setEffectiveWeight(0); } // walking backwards: the same cycle played in reverse, its own action so it can cross-fade with the forward one
   const gun = botRifle(), muzzle = makeFlash(.55); scene.add(gun, muzzle);
   g.rotation.order = 'YXZ';
   g.userData = { team, mixer, act, mats, B, bones, gun, muzzle, flashT: 0, flashK: 1, flashQ: false, kick: 0, hitT: 0, aimP: -.5, deadT: 0, death: 'back', snap: null,

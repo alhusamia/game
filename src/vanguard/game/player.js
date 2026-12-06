@@ -18,7 +18,7 @@ import { scene } from '../render/scene.js';
 import { blocked, moveChar } from '../world/collision.js';
 
 export function playerStep(h) {
-  const P = player;
+  const P = player; W.prevBobT = W.bobT; // (the render loop interpolates the step phase between the last two steps)
   if (!P.alive) return;
   const live = match.state === 'live';
   if (remote()) { P.vel.set(0, 0, 0); P.vy = 0; return; } // your body stands still while you fly the chopper / missile
@@ -56,7 +56,10 @@ export function playerStep(h) {
     moveChar(P, P.vel.x * h, P.vy * h, P.vel.z * h);
   }
   const moved = Math.hypot(P.pos.x - before.x, P.pos.z - before.z);
-  W.steps += moved; if (W.steps > (sprinting ? 2.6 : 2) && P.onGround) { W.steps = 0; SND.step(sprinting); }
+  if (P.onGround && !P.climbing) { // one step phase drives the bob and the footsteps: 1.28 rad per metre, a footfall at each low point (bobT = π/2 + kπ)
+    const was = Math.floor((W.bobT - Math.PI / 2) / Math.PI); W.bobT += moved * 1.28;
+    if (Math.floor((W.bobT - Math.PI / 2) / Math.PI) > was) SND.step(sprinting);
+  }
   if (P.protectT > 0 && (P.pos.distanceTo(P.spawnPos) > 2)) P.protectT = 0;
   W.sprintT = sprinting ? 0 : W.sprintT + h;
   P.sprinting = sprinting;

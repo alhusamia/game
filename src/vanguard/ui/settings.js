@@ -10,6 +10,7 @@ const SET_ROWS = [
   ['fov', 'Field of view', 'Horizontal field of view in degrees', 70, 110, 1],
   ['volume', 'Master volume', 'Overall game volume', 0, 1, .05],
   ['invert', 'Invert Y', 'Moving the mouse up looks down'],
+  ['motion', 'Camera motion', 'How much the view bobs, leans and dips as you move (%)', 0, 100, 5],
   ['shake', 'Camera shake', 'Small screen shake when firing and taking damage'],
   ['killcam', 'Headshot killcam', 'Slow-motion bullet camera on a headshot kill (offline only)'],
   ['gfx', 'High quality graphics', 'Ambient occlusion and bloom. Turn off if the game stutters'],
