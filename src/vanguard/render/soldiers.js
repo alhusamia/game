@@ -9,6 +9,8 @@ import { makeFlash, popFlash } from './viewmodel.js';
 import { splat } from './fx.js';
 import { makeWeapon } from './weapon-models.js';
 import { hasReal, wearReal } from './gun-models.js';
+import { physWorld } from '../world/props.js';
+import { buildRagdoll, dropRagdoll } from '../world/ragdoll.js';
 
 // third-person rifle: the viewmodel rifle merged into one mesh with just 3 plain materials (tan furniture, dark parts, bare metal):
 // at bot distance the finishes are invisible, and 3 draws per gun instead of ~12 matters with 12 soldiers × several render passes
@@ -52,11 +54,13 @@ function reach(upper, lower, hand, T, pole) {
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export function poseSoldier(c, dt) {
   const m = c.mesh, u = m.userData, B = u.B;
+  if (u.rag && (c.alive || u.deadT < u.ragAt)) endRag(u); // up again (respawn), or the killcam rewound the fall
   const fwd = new V3(-Math.sin(c.yaw), 0, -Math.cos(c.yaw)), right = new V3(Math.cos(c.yaw), 0, -Math.sin(c.yaw)), up = new V3(0, 1, 0);
   if (!c.alive) { // ---- death: knees buckle, body slumps, arms go loose, then topple in the direction of the hit ----
     if (!u.snap) { m.visible = false; u.gun.visible = false; return; } // dead without a recorded fall (online, before the host's first word): not drawn
     u.deadT += dt; const t = u.deadT;
     u.bones.forEach((b, i) => b.quaternion.copy(u.snap[i]));
+    if (u.rag || (t >= .03 && t < 2.8 && physWorld() && startRag(c, u))) { ragPose(c, u, t); return; } // Jolt in: a real ragdoll; until then, the scripted fall below
     const K = u.hitK || 1, d = u.hitDir; // headshot: the body drops at once; heavy rounds knock it down faster and shove it back along the shot
     const pace = u.hitPart === 'head' ? 1.7 : 1 + Math.max(0, K - 1) * .45, tt = t * pace, k1 = smooth(0, .28, tt), k2 = smooth(.18, .75, tt);
     for (const s of ['Left', 'Right']) { rotateBoneWorld(B[s + 'UpLeg'], right, .8 * k1); rotateBoneWorld(B[s + 'Leg'], right, -1.3 * k1); }
@@ -106,6 +110,39 @@ export function poseSoldier(c, dt) {
   // support hand on the handguard, elbow down and out
   reach(B.LeftArm, B.LeftForeArm, B.LeftHand, new V3().copy(u.gun.position).addScaledVector(aim, u.gun.userData.len * .42).addScaledVector(up, -.035), new V3().addScaledVector(up, -1).addScaledVector(right, -.7));
 }
+// ---------- ragdoll deaths (Jolt, world/ragdoll.js): the body built from the pose at the moment of death, pushed along the killing shot,
+// the skeleton's bones following the bodies until the corpse fades ----------
+const DRIVE = [['Hips', 'pelvis'], ['Spine1', 'chest'], ['Head', 'head'], ['LeftArm', 'armL'], ['LeftForeArm', 'foreL'], ['RightArm', 'armR'], ['RightForeArm', 'foreR'],
+  ['LeftUpLeg', 'thighL'], ['LeftLeg', 'shinL'], ['RightUpLeg', 'thighR'], ['RightLeg', 'shinR']]; // parents before children
+const _rp = [], _rq = [], _bq = new THREE.Quaternion(), _wq = new THREE.Quaternion(), _wp = new V3();
+function startRag(c, u) {
+  const w = physWorld(), B = u.B, m = c.mesh; m.position.copy(c.pos); m.rotation.set(0, c.yaw, 0); m.updateMatrixWorld(true);
+  const at = b => b.getWorldPosition(new V3()).toArray(), P = { hips: at(B.Hips), spine: at(B.Spine1), neck: at(B.Neck), head: at(B.Head) };
+  P.top = B.HeadTop_End ? at(B.HeadTop_End) : [P.head[0], P.head[1] + .2, P.head[2]];
+  for (const [s, S] of [['L', 'Left'], ['R', 'Right']]) Object.assign(P, { ['arm' + s]: at(B[S + 'Arm']), ['fore' + s]: at(B[S + 'ForeArm']), ['hand' + s]: at(B[S + 'Hand']),
+    ['up' + s]: at(B[S + 'UpLeg']), ['leg' + s]: at(B[S + 'Leg']), ['foot' + s]: at(B[S + 'Foot']) });
+  const rag = buildRagdoll(w, P, [Math.cos(c.yaw), 0, -Math.sin(c.yaw)]);
+  rag.drive = DRIVE.map(([bn, pn]) => { const bone = B[bn], body = rag.parts[pn]; w.read(body, _rp, _rq); const inv = new THREE.Quaternion().fromArray(_rq).invert();
+    return { bone, body, offQ: inv.clone().multiply(bone.getWorldQuaternion(new THREE.Quaternion())), offP: bone.getWorldPosition(new V3()).sub(new V3().fromArray(_rp)).applyQuaternion(inv) }; });
+  const K = u.hitK || 1, d = u.hitDir, head = u.hitPart === 'head', part = head ? 'head' : u.hitPart === 'limb' ? (Math.random() < .5 ? 'thighL' : 'thighR') : 'chest';
+  const f = (head ? 16 : u.hitPart === 'limb' ? 22 : 38) * K, hit = P[head ? 'head' : part === 'chest' ? 'neck' : 'up' + part.slice(-1)]; // a little high on the chest: the shoulders go first
+  w.push(rag.parts[part], [d.x * f, f * .12, d.z * f], hit);
+  if (c.vel) { const v = [c.vel.x, Math.min(0, c.vel.y ?? 0), c.vel.z]; for (const b of Object.values(rag.parts)) w.nudge(b, v); } // a runner keeps going as they fall
+  u.rag = rag; u.ragAt = u.deadT; return rag;
+}
+function ragPose(c, u, t) {
+  const w = physWorld(), m = c.mesh, rag = u.rag; w.read(rag.parts.pelvis, _rp, _rq);
+  m.position.set(_rp[0], c.pos.y, _rp[2]); m.rotation.set(0, c.yaw, 0); m.updateMatrixWorld(true); // the model follows the pelvis (its culling bounds stay round the body)
+  for (const { bone, body, offQ, offP } of rag.drive) {
+    w.read(body, _rp, _rq); _bq.fromArray(_rq); _wq.copy(_bq).multiply(offQ); _wp.copy(offP).applyQuaternion(_bq).add(_va.fromArray(_rp));
+    bone.quaternion.copy(bone.parent.getWorldQuaternion(_qa).invert().multiply(_wq)); if (bone === u.B.Hips) bone.position.copy(bone.parent.worldToLocal(_wp));
+    bone.updateMatrixWorld(true);
+  }
+  if (t > .7 && !u.pooled) { u.pooled = true; w.read(rag.parts.chest, _rp, _rq); splat(new V3(_rp[0], .01, _rp[2]), new V3(0, 1, 0), rnd(.9, 1.3), { grow: true, keep: 2.2 }); } // blood pooling under the chest
+  u.gun.visible = t < .5; u.muzzle.visible = false; u.flashT = 0;
+  if (t > 2.8) { m.visible = false; u.gun.visible = false; endRag(u); }
+}
+function endRag(u) { const w = physWorld(); if (w) dropRagdoll(w, u.rag); u.rag = null; }
 const BACK = {}; // the reversed walk / run clips, shared by every soldier
 export function hitReact(t, dir, part, k) { // where and how hard a soldier was hit drives the flinch, and the fall if it killed them
   const u = t.mesh?.userData; if (!u) return;
@@ -126,7 +163,7 @@ export function makeSoldier(team) {
     o.material = o.material.clone(); o.material.color.set(team ? 0xf2d3a6 : 0xb4c6b6); mats.push(o.material); }); // team tint (warm sand / cool green) + IFF bands say which side
   const bone = n => g.getObjectByName('mixamorig' + n) || g.getObjectByName('mixamorig:' + n);
   const B = Object.fromEntries(['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'RightArm', 'RightForeArm', 'RightHand', 'LeftArm', 'LeftForeArm', 'LeftHand',
-    'RightUpLeg', 'RightLeg', 'LeftUpLeg', 'LeftLeg'].map(n => [n, bone(n)]));
+    'RightUpLeg', 'RightLeg', 'LeftUpLeg', 'LeftLeg', 'RightFoot', 'LeftFoot', 'HeadTop_End'].map(n => [n, bone(n)]));
   iffPatches(g, team, B);
   const bones = []; g.traverse(o => { if (o.isBone) bones.push(o); });
   const mixer = new THREE.AnimationMixer(g), act = {};

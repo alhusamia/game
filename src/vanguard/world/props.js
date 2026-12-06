@@ -45,6 +45,7 @@ function place() {
   for (const r of rubble) world.remove(r.body); rubble.length = 0; rubbleMesh.count = 0;
 }
 
+export const physWorld = () => world; // (ragdolls: render/soldiers.js)
 export function propsStep(h) {
   if (!world) return;
   for (const c of chars) { // soldiers as kinematic capsules: a rolling drum stops against you (a respawn jumps there instead of sweeping through)
