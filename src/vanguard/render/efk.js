@@ -3,6 +3,7 @@
 // loads when the first match starts, not on the menu; until it's in (or if it fails) render/fx.js plays its sprite versions.
 // Drawn as a composer pass straight after RenderPass, into the scene's colour target with the scene's depth still attached: walls
 // hide what is behind them, and GTAO / bloom come after (so fire glows). Without post-processing it draws after the plain render.
+import { Matrix4, Quaternion, Vector3 } from 'three';
 import { Pass } from 'three/addons/postprocessing/Pass.js';
 import { A, camera, composer, renderer } from './scene.js';
 
@@ -22,9 +23,12 @@ export function loadEfk() {
     .catch(e => console.error('Effekseer failed to load: sprite effects stay', e));
   return loading;
 }
-export function efkPlay(name, at, scale = 1) { // false: not loaded (the caller plays its sprite fallback)
+const _m = new Matrix4(), _q = new Quaternion(), _s = new Vector3(), UP = new Vector3(0, 1, 0);
+export function efkPlay(name, at, scale = 1, normal = null) { // false: not loaded (the caller plays its sprite fallback). normal: the effect's +y turned onto it
   const e = ctx && fx[name]; if (!e) return false;
-  const h = ctx.play(e, at.x, at.y, at.z); if (scale !== 1) h.setScale(scale, scale, scale); return true;
+  const h = ctx.play(e, at.x, at.y, at.z);
+  if (normal) h.setMatrix(_m.compose(at, _q.setFromUnitVectors(UP, normal), _s.setScalar(scale)).elements); else if (scale !== 1) h.setScale(scale, scale, scale);
+  return true;
 }
 export function efkUpdate(dt) { if (ctx && dt > 0) ctx.update(dt * 60); } // world dt: the killcam slows effects too, menus pause them
 export function efkClear() { ctx?.stopAll(); }

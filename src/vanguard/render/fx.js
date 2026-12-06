@@ -10,7 +10,7 @@ import { flashTex, vmScene } from './viewmodel.js';
 import { worldHit } from '../world/collision.js';
 import { blastProps } from '../world/props.js';
 import { EFFECTS, efkClear, efkPlay } from './efk.js';
-EFFECTS.explosion = 'explosion.efk'; // flash, fireball, flames, smoke column, dust ring, shockwave, sparks (tools/fx/make-fx.mjs)
+EFFECTS.explosion = 'explosion.efk'; Object.assign(EFFECTS, { impactConcrete: 'impactConcrete.efk', impactMetal: 'impactMetal.efk', impactWood: 'impactWood.efk' }); // flash, fireball, flames, smoke column, dust ring, shockwave, sparks (tools/fx/make-fx.mjs)
 
 // =====================================================================
 // FX: tracers, decals, particles, shells, damage numbers, hitmarkers
@@ -162,6 +162,7 @@ export function burst(p, n, surf, d) { // d: the bullet's direction (ricochet sp
   const out = n ? n.clone().multiplyScalar(.7) : new V3();
   if (surf === 'flesh') { puff(p, 0x5a0808, { size: .22, grow: 2, life: .35, rise: .1, alpha: .75 }); return; }
   if (d && n && surf !== 'wood' && surf !== 'glass') ricochet(p, n, d, surf === 'metal' ? 7 : Math.random() < .6 ? 3 : 0, surf === 'metal' ? 15 : 10);
+  if (efkPlay(surf === 'metal' ? 'impactMetal' : surf === 'wood' ? 'impactWood' : 'impactConcrete', p, 1, n || _up)) return; // Effekseer: flash, dust / sparks / splinters (the sprite puffs below are the fallback)
   if (surf === 'metal') { spark(p, .35); puff(p, 0x55524e, { size: .12, grow: 2.5, life: .6, rise: .35, alpha: .35, v: out }); return; }
   const dc = surf === 'wood' ? 0x7a6248 : 0xa39c90; spark(p, .14);
   puff(p, dc, { size: .18, grow: 3, life: .9, rise: .25, alpha: .55, v: out }); puff(p.clone().addScaledVector(out, .15), dc, { size: .12, grow: 2.5, life: .6, rise: .15, alpha: .4, v: out.clone().multiplyScalar(1.6) });

@@ -22,13 +22,13 @@ function node(o) { // one particle emitter (a sprite node); every field is optio
   const sheet = o.sheet ? `<UV>2</UV><UVAnimation><Size><X>${o.sheet.size / o.sheet.n}</X><Y>${o.sheet.size / o.sheet.n}</Y></Size>
       <FrameLength>${o.sheet.frame ? r(o.sheet.frame) : '<Infinite>True</Infinite>'}</FrameLength><FrameCountX>${o.sheet.n}</FrameCountX><FrameCountY>${o.sheet.n}</FrameCountY>
       ${o.sheet.random ? `<StartSheet>${r(0, o.sheet.n * o.sheet.n - 1)}</StartSheet>` : ''}<LoopType>${o.sheet.frame ? 0 : 1}</LoopType></UVAnimation>` : '';
-  const loc = o.ease ? `<LocationValues><Type>2</Type><Easing><Start>${v3(...o.ease.from)}</Start><End>${v3(...o.ease.to)}</End><StartSpeed>${o.ease.k ?? 30}</StartSpeed><EndSpeed>${-(o.ease.k ?? 30)}</EndSpeed></Easing></LocationValues>`
-    : `<LocationValues><Type>1</Type><PVA><Location>${v3(...(o.pos || [[0], [0], [0]]))}</Location><Velocity>${v3(...(o.vel || [[0], [0], [0]]))}</Velocity><Acceleration>${v3(...(o.acc || [[0], [0], [0]]))}</Acceleration></PVA></LocationValues>`;
+  const loc = `<LocationValues><Type>1</Type><PVA><Location>${v3(...(o.pos || [[0], [0], [0]]))}</Location><Velocity>${v3(...(o.vel || [[0], [0], [0]]))}</Velocity><Acceleration>${v3(...(o.acc || [[0], [0], [0]]))}</Acceleration></PVA></LocationValues>`;
   const rot = o.flat ? '<RotationValues><Fixed><Rotation><X>90</X></Rotation></Fixed></RotationValues>'
     : `<RotationValues><Type>1</Type><PVA><Rotation><Z>${r(0, 360)}</Z></Rotation><Velocity><Z>${r(...(o.spin || [0]))}</Z></Velocity></PVA></RotationValues>`;
   return `<Node><CommonValues><MaxGeneration><Value>${o.count}</Value></MaxGeneration><Life>${r(...o.life)}</Life>
     <GenerationTime>${r(o.rate ?? 0)}</GenerationTime><GenerationTimeOffset>${r(o.delay ?? 0)}</GenerationTimeOffset>
     <RemoveWhenLifeIsExtinct>True</RemoveWhenLifeIsExtinct></CommonValues>${loc}${rot}
+    ${o.grav ? `<LocationAbsValues><Type>1</Type><Gravity><Gravity><X>0</X><Y>${o.grav}</Y><Z>0</Z></Gravity></Gravity></LocationAbsValues>` : ''}
     <ScalingValues><Type>4</Type><SingleEasing><Start>${r(...o.size[0])}</Start><End>${r(...o.size[1])}</End><StartSpeed>${o.grow ?? 20}</StartSpeed><EndSpeed>${-(o.grow ?? 20)}</EndSpeed></SingleEasing></ScalingValues>
     <RendererCommonValues><ColorTexture>tex/${o.tex}.png</ColorTexture><AlphaBlend>${o.add ? 2 : 1}</AlphaBlend>${sheet}
       ${o.fadeIn ? `<FadeInType>1</FadeInType><FadeIn><Frame>${o.fadeIn}</Frame></FadeIn>` : ''}</RendererCommonValues>
@@ -62,12 +62,26 @@ const explosion = [
     vel: [[ps(-1.5), ps(1.5)], [ps(2.5), ps(6)], [ps(-1.5), ps(1.5)]], size: [[1.2, 1.7], [2, 2.8]], color: [[255, 190, 110, 255], [200, 70, 20, 0]] },
   { name: 'smoke', tex: 'Smoke', sheet: { n: 2, size: 512, random: true }, count: 18, rate: 1.4, delay: 6, life: [240, 400], fadeIn: 14, pos: [[-1, 1], [.4, 2.4], [-1, 1]],
     vel: [[ps(-.6), ps(.6)], [ps(.6), ps(1.6)], [ps(-.6), ps(.6)]], spin: [-.4, .4], size: [[1.4, 2], [4.5, 6]], grow: 30, color: [[45, 42, 40, 225], [78, 74, 70, 0]] },
-  { name: 'dust', tex: 'Smoke', sheet: { n: 2, size: 512, random: true }, count: 18, life: [80, 130], ease: { from: [[0], [.3], [0]], to: [[-5, 5], [.5, 1.2], [-5, 5]], k: 40 },
+  { name: 'dust', tex: 'Smoke', sheet: { n: 2, size: 512, random: true }, count: 18, life: [80, 130], pos: [[0], [.3], [0]], vel: [[-.045, .045], [.004, .01], [-.045, .045]], // (location easing exports but draws nothing in the web runtime: plain velocity)
+   
     spin: [-1, 1], size: [[.8, 1.1], [2.6, 3.6]], color: [[128, 118, 104, 120], [140, 132, 120, 0]] },
   { name: 'sparks', tex: 'SoftGlow', add: true, count: 30, life: [18, 45], pos: [[0], [.5], [0]], vel: [[ps(-9), ps(9)], [ps(3), ps(11)], [ps(-9), ps(9)]], acc: [[0], [ps2(-9.8)], [0]],
     size: [[.12, .2], [.05, .09]], color: [[255, 230, 170, 255], [255, 120, 40, 0]] },
 ];
-const EFFECTS = { explosion: project(explosion, 360) };
+// ---- bullet impacts (render/fx.js burst()): played turned so local +y is the surface normal; gravity is world-space ----
+const G = ps2(-9.8), out = (a, b) => [[ps(-a), ps(a)], [ps(b[0]), ps(b[1])], [ps(-a), ps(a)]]; // a spray out of the surface
+const puffOut = (name, col, n, reach, size) => ({ name, tex: 'Smoke', sheet: { n: 2, size: 512, random: true }, count: n, life: [40, 80], spin: [-1, 1],
+  pos: [[0], [.02], [0]], vel: [[-reach * .4 / 60, reach * .4 / 60], [reach * .5 / 60, reach / 60], [-reach * .4 / 60, reach * .4 / 60]], size: [[size * .3, size * .45], [size, size * 1.4]], color: [col, [...col.slice(0, 3), 0]] });
+const bits = (name, col, n, speed, size, life = [20, 38]) => ({ name, tex: 'SoftGlow', count: n, life, vel: out(speed * .6, [speed * .5, speed]), grav: G, size: [[size, size * 1.5], [size * .6, size]], color: [col, [...col.slice(0, 3), 0]] });
+const flashAt = (name, size, col) => ({ name, tex: 'SoftGlow', add: true, count: 1, life: [3], pos: [[0], [.03], [0]], size: [[size], [size * 1.6]], color: [col, [...col.slice(0, 3), 0]] });
+const impacts = {
+  impactConcrete: [flashAt('flash', .22, [255, 225, 180, 200]), puffOut('dust', [168, 160, 148, 175], 5, .8, .55), puffOut('haze', [176, 170, 160, 90], 2, .4, .9),
+    bits('chips', [70, 66, 60, 255], 8, 3.5, .035)],
+  impactMetal: [flashAt('flash', .4, [255, 230, 150, 255]), { ...bits('sparks', [255, 220, 140, 255], 14, 5.5, .05, [8, 22]), add: true },
+    puffOut('smoke', [70, 68, 66, 110], 2, .5, .45)],
+  impactWood: [puffOut('dust', [126, 100, 74, 165], 4, .7, .5), bits('splinters', [92, 70, 48, 255], 9, 3, .04)],
+};
+const EFFECTS = { explosion: project(explosion, 360), ...Object.fromEntries(Object.entries(impacts).map(([k, v]) => [k, project(v, 90)])) };
 
 mkdirSync(join(OUT, 'tex'), { recursive: true }); cpSync(join(HERE, 'tex'), join(OUT, 'tex'), { recursive: true });
 for (const [name, xml] of Object.entries(EFFECTS)) {
