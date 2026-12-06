@@ -10,7 +10,7 @@ import { match, view } from '../core/state.js';
 import { $, angDiff, esc, pick, rnd } from '../core/util.js';
 import { chars } from './characters.js';
 import { KS, banner, botAirstrike, callUAV, closePicker, endChopper, endMissile, resetStreaks } from './killstreaks.js';
-import { G, MYSTREAKS, W, has, streakCost } from './loadout.js';
+import { G, MYSTREAKS, W, has, resetWeapon, streakCost } from './loadout.js';
 import { checkEnd, dropTag, playerWon, resetMode } from './modes.js';
 import { resetSpawns, spawn } from './spawns.js';
 import { clearFx, showDmgDir } from '../render/fx.js';
@@ -31,7 +31,7 @@ export function startMatch() {
   }
   resetStreaks(); clearFx(); clearNades(); resetSpawns();
   if (!NET.client) for (const c of chars) spawn(c, true); // (online, a friend's soldiers appear as the host places them)
-  else clientStarted();
+  else { resetWeapon(); clientStarted(); } // a friend: the class's gun in hand now (the host's spawn can come after this game's countdown starts; without one the view had no gun to draw)
   $('feed').innerHTML = ''; $('center').innerHTML = ''; $('board').classList.add('hidden');
   match.state = 'countdown'; match.countdown = 3.999; match.lastCount = 4;
 }

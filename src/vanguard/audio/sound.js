@@ -1,11 +1,11 @@
-// Procedural Web Audio: synth helpers + every game sound (no audio files).
+// Procedural Web Audio: synth helpers + every game sound (menu sounds are recordings, with synth fallbacks).
 import { S } from '../core/settings.js';
 import { angDiff, clamp } from '../core/util.js';
 import { player } from '../game/characters.js';
-import { camera } from '../render/scene.js';
+import { A, camera } from '../render/scene.js';
 
 // =====================================================================
-// AUDIO — layered, procedural (no files)
+// AUDIO — layered, procedural (menu clicks recorded)
 // =====================================================================
 const AC = new (window.AudioContext || window.webkitAudioContext)();
 const master = AC.createGain(); master.connect(AC.destination);
@@ -46,11 +46,16 @@ function loop(freq) {
 }
 export const pad = [loop(110), loop(164.81), loop(220), loop(329.6)];
 let hoverT = 0;
+// menu sounds: Kenney "UI Audio" (CC0, public/assets/sounds/ui); the synth versions play until a file has loaded
+const uiBufs = {};
+for (const k of ['hover', 'click', 'confirm', 'back']) fetch(A[`sounds/ui/${k}.wav`]).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { uiBufs[k] = b; });
+function ui(k, vol) { const b = uiBufs[k]; if (!b || AC.state !== 'running') return !!b; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g).connect(uiBus); s.start(); return true; }
 export const SND = {
-  hover() { const n = performance.now(); if (n - hoverT < 80) return; hoverT = n; noise(.012, { freq: 2600, type: 'highpass', vol: .03, bus: uiBus }); },
-  click() { tone(200, .045, { to: 120, vol: .14, bus: uiBus }); noise(.01, { freq: 3000, type: 'highpass', vol: .05, bus: uiBus }); },
-  confirm() { tone(520, .07, { to: 880, type: 'triangle', vol: .1, bus: uiBus }); tone(130, .12, { to: 70, vol: .16, bus: uiBus }); noise(.03, { freq: 1800, type: 'bandpass', vol: .06, bus: uiBus }); }, // a rising chirp over a low thump
-  back() { tone(420, .06, { to: 260, type: 'triangle', vol: .08, bus: uiBus }); noise(.012, { freq: 2400, type: 'highpass', vol: .04, bus: uiBus }); },
+  hover() { const n = performance.now(); if (n - hoverT < 80) return; hoverT = n; if (!ui('hover', .25)) noise(.012, { freq: 2600, type: 'highpass', vol: .03, bus: uiBus }); },
+  click() { if (!ui('click', .45)) { tone(200, .045, { to: 120, vol: .14, bus: uiBus }); noise(.01, { freq: 3000, type: 'highpass', vol: .05, bus: uiBus }); } },
+  confirm() { tone(130, .12, { to: 70, vol: .12, bus: uiBus }); // a low thump under it, for weight
+    if (!ui('confirm', .5)) { tone(520, .07, { to: 880, type: 'triangle', vol: .1, bus: uiBus }); noise(.03, { freq: 1800, type: 'bandpass', vol: .06, bus: uiBus }); } },
+  back() { if (!ui('back', .4)) { tone(420, .06, { to: 260, type: 'triangle', vol: .08, bus: uiBus }); noise(.012, { freq: 2400, type: 'highpass', vol: .04, bus: uiBus }); } },
   stepAt(pos, run) { // an enemy footstep: quieter with distance, panned to where it is
     const d = pos.distanceTo(camera.position), rel = angDiff(Math.atan2(-(pos.x - camera.position.x), -(pos.z - camera.position.z)), player.yaw);
     noise(.05, { freq: run ? 1300 : 950, type: 'bandpass', vol: clamp(1 - d / 22, 0, 1) * (run ? .08 : .05), q: 1.5, pan: -Math.sin(rel) * .8 });

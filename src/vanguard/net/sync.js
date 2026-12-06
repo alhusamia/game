@@ -19,6 +19,7 @@ import { addNade } from '../game/grenades.js';
 import { GFX, hitmarker, puff, tracer } from '../render/fx.js';
 import { scene } from '../render/scene.js';
 import { botRifle, hitReact, makeSoldier } from '../render/soldiers.js';
+import { SKINS, wearSkin } from '../render/gun-models.js';
 import { MAPS, MAP_ID } from '../world/maps.js';
 import { MAX_PLAYERS, NET, PROTOCOL, brokerError, broadcast, host, join, reset, send } from './net.js';
 
@@ -86,7 +87,7 @@ function applyRoster(roster, mine) { // both sides: the soldiers of this match, 
   spare = pool;
   document.body.classList.add('net'); // (the HUD hides what online play leaves out)
 }
-function setGun(c, wid) { const u = c.mesh?.userData; if (!u || u.gunId === wid) return; scene.remove(u.gun); u.gun = botRifle(wid); u.gun.visible = false; scene.add(u.gun); u.gunId = wid; c.wid = wid; c.G = stats(wid); }
+function setGun(c, wid, sk = '') { const u = c.mesh?.userData; sk = SKINS[sk] ? sk : ''; if (!u || u.gunId === wid + sk) return; scene.remove(u.gun); u.gun = wearSkin(botRifle(wid), wid, sk); u.gun.visible = false; scene.add(u.gun); u.gunId = wid + sk; c.wid = wid; c.sk = sk; c.G = stats(wid); } // sk: the player's skin (checked: only known names)
 export function hostStart() { // the host's Deploy: everyone into the match
   if (!NET.host) return false;
   const roster = buildRoster(); applyRoster(roster, 'host');
@@ -108,14 +109,14 @@ export function netTick(h) {
   if (!NET.on || !LOBBY.started) return;
   sendT -= h; if (sendT > 0) return;
   if (NET.client) { sendT = 1 / 30; const P = player;
-    send({ t: 'st', p: [P.pos.x, P.pos.y, P.pos.z].map(r3), v: [P.vel.x, P.vel.z].map(r3), yaw: r3(P.yaw), pitch: r3(P.pitch), h: r3(P.h), wid: myWid(), sp: P.sprinting ? 1 : 0 }); return; }
+    send({ t: 'st', p: [P.pos.x, P.pos.y, P.pos.z].map(r3), v: [P.vel.x, P.vel.z].map(r3), yaw: r3(P.yaw), pitch: r3(P.pitch), h: r3(P.h), wid: myWid(), sk: mySkin(), sp: P.sprinting ? 1 : 0 }); return; }
   sendT = 1 / 20;
   broadcast({ t: 'snap', st: match.state, tl: Math.round(match.timeLeft), sc: match.score, fl: FLAGS.map(f => [f.owner, f.capTeam, r3(f.prog)]),
-    ch: chars.map(c => [c.nid, r3(c.pos.x), r3(c.pos.y), r3(c.pos.z), r3(c.yaw), r3(c.pitch), r3(c.h), c.alive ? 1 : 0, Math.round(c.hp), r3(c.vel.x), r3(c.vel.z), c.isPlayer ? myWid() : c.wid, c.sprinting ? 1 : 0, c.kills, c.deaths, c.assists]),
+    ch: chars.map(c => [c.nid, r3(c.pos.x), r3(c.pos.y), r3(c.pos.z), r3(c.yaw), r3(c.pitch), r3(c.h), c.alive ? 1 : 0, Math.round(c.hp), r3(c.vel.x), r3(c.vel.z), c.isPlayer ? myWid() : c.wid, c.sprinting ? 1 : 0, c.kills, c.deaths, c.assists, c.isPlayer ? mySkin() : c.sk || '']),
     ev: Q.splice(0) });
 }
 const r3 = x => Math.round(x * 1000) / 1000;
-const myWid = () => classWeapon(CLASSES[S.cls] || CLASSES[0]);
+const myWid = () => classWeapon(CLASSES[S.cls] || CLASSES[0]), mySkin = () => (CLASSES[S.cls] || CLASSES[0]).skin || '';
 
 // ---------- hooks the game calls ----------
 export function netHit(t, amount, head, src) { send({ t: 'hit', v: t.nid, a: Math.round(amount), h: head ? 1 : 0, s: src || 0 }); } // friend: a claim; the host referees
@@ -154,7 +155,7 @@ function hostMsg(m, pid) {
   } else if (m.t === 'bye') { NET.conns.get(pid)?.close(); }
   else if (m.t === 'st' && c) { // their own game moves them; the host keeps the latest
     c.net.tgt.set(...m.p); c.net.have = true; c.vel.set(m.v[0], 0, m.v[1]); c.yaw = m.yaw; c.pitch = m.pitch; c.h = m.h; c.sprinting = !!m.sp; c.aimHold = !m.sp;
-    if (m.wid && WEAPONS[m.wid] && m.wid !== c.wid) setGun(c, m.wid);
+    if (m.wid && WEAPONS[m.wid] && (m.wid !== c.wid || (m.sk || '') !== (c.sk || ''))) setGun(c, m.wid, m.sk);
   } else if (m.t === 'fx' && c) { shotFx(c, m.e); queue({ t: 'shot', c: c.nid, e: m.e }); }
   else if (m.t === 'nade' && c) { addNade(new V3(...m.o), new V3(...m.v), c, true); queue({ ...m, by: c.nid }); }
   else if (m.t === 'hit' && c) { // a friend says they hit someone: check it makes sense, then it counts
@@ -181,13 +182,13 @@ function applySnap(m) {
   match.timeLeft = m.tl; match.score = m.sc;
   m.fl?.forEach(([o, ct, p], i) => FLAGS[i] && setFlag(FLAGS[i], o, ct, p));
   for (const ev of m.ev || []) event(ev);
-  for (const [nid, x, y, z, yaw, pitch, h, alive, hp, vx, vz, wid, sp, k, d, a] of m.ch) {
+  for (const [nid, x, y, z, yaw, pitch, h, alive, hp, vx, vz, wid, sp, k, d, a, sk = ''] of m.ch) {
     const c = byNid(nid); if (!c) continue;
     Object.assign(c, { kills: k, deaths: d, assists: a });
     if (c === player) { if (player.alive) player.hp = hp; continue; } // your own position is yours; your health is the host's
     c.net.tgt.set(x, y, z); if (!c.net.have) c.pos.set(x, y, z); c.net.have = true;
     Object.assign(c, { yaw, pitch, h, hp, sprinting: !!sp, aimHold: !sp }); c.vel.set(vx, 0, vz);
-    if (wid && wid !== c.wid) setGun(c, wid);
+    if (wid && WEAPONS[wid] && (wid !== c.wid || sk !== (c.sk || ''))) setGun(c, wid, sk);
     if (alive && !c.alive) showAlive(c, x, y, z);
   }
 }

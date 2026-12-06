@@ -7,7 +7,7 @@ import { $ } from '../core/util.js';
 import { CLASSES, classWeapon, saveC, unlocked } from '../game/loadout.js';
 import { setHero } from '../render/hero.js';
 import { showPanel, toDeploy, wireSounds } from './screens.js';
-import { GUNS, SKINS, hasSkins } from '../render/gun-models.js';
+import { GUNS, SKINS, gunsReady, hasSkins } from '../render/gun-models.js';
 import { requestThumbs, showGun, thumbs, thumbsReady } from '../render/gunsmith.js';
 
 // ---------- class picker + loadout editor ----------
@@ -58,4 +58,5 @@ function renderEditor() {
 $('editBtn').onclick = () => { SND.click(); showPanel(null); editI = S.cls; $('loadout').classList.remove('hidden'); renderEditor(); $('loWeapons').querySelector('[aria-pressed="true"]')?.focus(); };
 $('loDone').onclick = () => { SND.back(); $('loadout').classList.add('hidden'); S.cls = editI; saveS(); toDeploy(); $('editBtn').focus(); };
 addEventListener('keydown', e => { if (e.code === 'Escape' && !$('loadout').classList.contains('hidden')) $('loDone').onclick(); });
+gunsReady.then(renderClasses); // (a skin shows on the class cards once its gun's model is in)
 requestThumbs(PRIMARIES); thumbsReady.then(() => { if (!$('loadout').classList.contains('hidden')) renderEditor(); }); // the weapon cards' pictures (render/gunsmith.js)
