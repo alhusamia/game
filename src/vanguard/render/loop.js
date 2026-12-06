@@ -18,7 +18,7 @@ import { botRifle, poseSoldier } from './soldiers.js';
 import { grenadeAnim, inspectAnim, meleeAnim, reloadAnim, switchAnim } from './reload-anim.js';
 import { realOptic, syncReal, wearSkin } from './gun-models.js';
 import { poseArms } from './arms.js';
-import { fromAngles, los, worldHit } from '../world/collision.js';
+import { fromAngles, los, seen, worldHit } from '../world/collision.js';
 import { flash, grenadeArm, knifeArm, vm, vmCam, vmFlashLight, vmScene } from './viewmodel.js';
 import { updateHUD } from '../ui/hud.js';
 import { killcamCam, killcamScale } from './killcam.js';
@@ -167,7 +167,7 @@ renderer.setAnimationLoop(() => {
     if (!c.isPlayer) {
       let show = true;
       if (view.tp && P.alive && c.alive && foe(c, P)) {
-        if ((u.losT = (u.losT || 0) - dt) <= 0) { u.losT = .1; const e = eye(P); if (los(e, eye(c)) || los(e, chest(c))) u.seenUntil = match.time + .3; }
+        if ((u.losT = (u.losT || 0) - dt) <= 0) { u.losT = .1; const e = eye(P); if (seen(e, eye(c)) || seen(e, chest(c))) u.seenUntil = match.time + .3; }
         show = match.time < (u.seenUntil ?? -1);
       }
       if (u.shown !== show) { u.shown = show; m.traverse(o => o.layers.set(show ? 0 : 1)); }

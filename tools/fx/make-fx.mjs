@@ -31,7 +31,7 @@ function node(o) { // one particle emitter (a sprite node); every field is optio
     ${o.grav ? `<LocationAbsValues><Type>1</Type><Gravity><Gravity><X>0</X><Y>${o.grav}</Y><Z>0</Z></Gravity></Gravity></LocationAbsValues>` : ''}
     <ScalingValues><Type>4</Type><SingleEasing><Start>${r(...o.size[0])}</Start><End>${r(...o.size[1])}</End><StartSpeed>${o.grow ?? 20}</StartSpeed><EndSpeed>${-(o.grow ?? 20)}</EndSpeed></SingleEasing></ScalingValues>
     <RendererCommonValues><ColorTexture>tex/${o.tex}.png</ColorTexture><AlphaBlend>${o.add ? 2 : 1}</AlphaBlend>${sheet}
-      ${o.fadeIn ? `<FadeInType>1</FadeInType><FadeIn><Frame>${o.fadeIn}</Frame></FadeIn>` : ''}</RendererCommonValues>
+      ${o.fadeIn ? `<FadeInType>1</FadeInType><FadeIn><Frame>${o.fadeIn}</Frame></FadeIn>` : ''}${o.fadeOut ? `<FadeOutType>1</FadeOutType><FadeOut><Frame>${o.fadeOut}</Frame></FadeOut>` : ''}</RendererCommonValues>
     <DrawingValues><Type>2</Type><Sprite><Billboard>${o.flat ? 2 : 0}</Billboard><ColorAll>2</ColorAll>
       <ColorAll_Easing><Start>${rgba(o.color[0])}</Start><End>${rgba(o.color[1])}</End></ColorAll_Easing></Sprite></DrawingValues>
     <IsRendered>True</IsRendered><Name>${o.name}</Name><Children /></Node>`;
@@ -81,7 +81,15 @@ const impacts = {
     { ...bits('embers', [255, 150, 60, 255], 6, 2.2, .045, [30, 60]), add: true }, puffOut('smoke', [92, 90, 86, 190], 3, .6, .55)],
   impactWood: [puffOut('dust', [126, 100, 74, 165], 4, .7, .5), bits('splinters', [92, 70, 48, 255], 9, 3, .04)],
 };
-const EFFECTS = { explosion: project(explosion, 360), ...Object.fromEntries(Object.entries(impacts).map(([k, v]) => [k, project(v, 90)])) };
+// ---- smoke grenade (game/grenades.js): ~14 s; a quick billow, then a dense body kept topped up, thinning out at the end.
+// It must hide people inside a ~3.4 m ball (what blocks bot sight), so the body fills that ball rather than drifting away ----
+const smoke = [ // (colour holds, fadeOut thins each puff over its last frames)
+  { name: 'billow', tex: 'Smoke', sheet: { n: 2, size: 512, random: true }, count: 20, rate: .5, life: [380, 480], fadeIn: 6, fadeOut: 140, spin: [-.2, .2], pos: [[-1.2, 1.2], [.4, 1.2], [-1.2, 1.2]],
+    vel: [[-.01, .01], [.002, .005], [-.01, .01]], size: [[1.2, 1.8], [5.5, 6.5]], grow: 60, color: [[176, 176, 170, 245], [176, 176, 170, 245]] },
+  { name: 'body', tex: 'Smoke', sheet: { n: 2, size: 512, random: true }, count: 150, rate: 4, delay: 40, life: [220, 300], fadeIn: 40, fadeOut: 90, spin: [-.15, .15], pos: [[-2.2, 2.2], [.6, 2.6], [-2.2, 2.2]],
+    vel: [[-.002, .002], [.0005, .002], [-.002, .002]], size: [[4.4, 5.2], [5.4, 6.4]], color: [[168, 168, 162, 235], [168, 168, 162, 235]] },
+];
+const EFFECTS = { explosion: project(explosion, 360), smoke: project(smoke, 900), ...Object.fromEntries(Object.entries(impacts).map(([k, v]) => [k, project(v, 90)])) };
 
 mkdirSync(join(OUT, 'tex'), { recursive: true }); cpSync(join(HERE, 'tex'), join(OUT, 'tex'), { recursive: true });
 for (const [name, xml] of Object.entries(EFFECTS)) {

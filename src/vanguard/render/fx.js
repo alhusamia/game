@@ -10,7 +10,7 @@ import { flashTex, vmScene } from './viewmodel.js';
 import { worldHit } from '../world/collision.js';
 import { blastProps } from '../world/props.js';
 import { EFFECTS, efkClear, efkPlay } from './efk.js';
-EFFECTS.explosion = 'explosion.efk'; Object.assign(EFFECTS, { impactConcrete: 'impactConcrete.efk', impactMetal: 'impactMetal.efk', impactWood: 'impactWood.efk' }); // flash, fireball, flames, smoke column, dust ring, shockwave, sparks (tools/fx/make-fx.mjs)
+EFFECTS.explosion = 'explosion.efk'; Object.assign(EFFECTS, { impactConcrete: 'impactConcrete.efk', impactMetal: 'impactMetal.efk', impactWood: 'impactWood.efk', smoke: 'smoke.efk' }); // flash, fireball, flames, smoke column, dust ring, shockwave, sparks (tools/fx/make-fx.mjs)
 
 // =====================================================================
 // FX: tracers, decals, particles, shells, damage numbers, hitmarkers
@@ -100,6 +100,7 @@ export function explosion(at, k = 1) {
     u.v.set(rnd(-1, 1), rnd(.6, 1.6), rnd(-1, 1)).normalize().multiplyScalar(rnd(6, 13) * k); u.life = u.max = ember ? rnd(.8, 1.6) : rnd(1.8, 3); u.shrink = ember ? .985 : .999; m.visible = true; }
   const sc = scorches[scorchI++ % scorches.length]; sc.position.copy(g).setY(.012); sc.scale.setScalar(5.5 * k); sc.rotation.y = rnd(0, 6); sc.material.opacity = 1; sc.userData.born = match.time; sc.visible = true;
 }
+export const smokeCloud = at => efkPlay('smoke', at); // smoke grenade cloud (~15 s); false: not loaded, grenades.js puffs sprites instead
 export function clearFx() { // a new match starts clean: no old bullet holes, scorches, smoke or streaks
   for (const list of [tracers, trails, streaks, puffs, sparkPool, fires, rings, scorches, decals, splats, parts, shells]) for (const o of list) o.visible = false; later.length = 0; efkClear();
 }

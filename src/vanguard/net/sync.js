@@ -124,7 +124,7 @@ export function netShot(c, end) { // a shot was fired here: everyone else draws 
   if (!NET.on || !LOBBY.started) return; const e = [r3(end.x), r3(end.y), r3(end.z)];
   if (NET.client) send({ t: 'fx', e }); else queue({ t: 'shot', c: c.nid, e });
 }
-export function netNade(o, v) { if (!NET.on || !LOBBY.started) return; const m = { t: 'nade', o: o.toArray().map(r3), v: v.toArray().map(r3), by: player.nid }; if (NET.client) send(m); else queue(m); }
+export function netNade(o, v, k = 'frag', by = player) { if (!NET.on || !LOBBY.started) return; const m = { t: 'nade', o: o.toArray().map(r3), v: v.toArray().map(r3), by: by.nid, k }; if (NET.client) send(m); else queue(m); }
 function shotFx(c, end) { // someone else's shot, drawn here (like a bot's: render only)
   if (!c || !c.alive) return; const u = c.mesh?.userData, G2 = c.G || WEAPONS.ar, gf = GFX[G2.id] || GFX.ar;
   const o = new V3(c.pos.x, c.pos.y + c.h - .12, c.pos.z), e = new V3(...end), dir = e.clone().sub(o).normalize();
@@ -157,7 +157,7 @@ function hostMsg(m, pid) {
     c.net.tgt.set(...m.p); c.net.have = true; c.vel.set(m.v[0], 0, m.v[1]); c.yaw = m.yaw; c.pitch = m.pitch; c.h = m.h; c.sprinting = !!m.sp; c.aimHold = !m.sp;
     if (m.wid && WEAPONS[m.wid] && (m.wid !== c.wid || (m.sk || '') !== (c.sk || ''))) setGun(c, m.wid, m.sk);
   } else if (m.t === 'fx' && c) { shotFx(c, m.e); queue({ t: 'shot', c: c.nid, e: m.e }); }
-  else if (m.t === 'nade' && c) { addNade(new V3(...m.o), new V3(...m.v), c, true); queue({ ...m, by: c.nid }); }
+  else if (m.t === 'nade' && c) { addNade(new V3(...m.o), new V3(...m.v), c, true, m.k); queue({ ...m, by: c.nid }); }
   else if (m.t === 'hit' && c) { // a friend says they hit someone: check it makes sense, then it counts
     const t = byNid(m.v), dmg = clamp(+m.a || 0, 0, 300);
     if (!t || !t.alive || !c.alive || t === c || !dmg) return;
@@ -203,7 +203,7 @@ function event(ev) { // host events, replayed on a friend's game
     if (v === player) { if (match.state === 'loading') pending = ev; else spawnMe(ev); } // (it can beat this game's own match start: held until then)
     else showAlive(v, ...ev.p);
   } else if (ev.t === 'shot') { const c = byNid(ev.c); if (c && c !== player) shotFx(c, ev.e); }
-  else if (ev.t === 'nade') { const by = byNid(ev.by); if (by !== player) addNade(new V3(...ev.o), new V3(...ev.v), by, true); }
+  else if (ev.t === 'nade') { const by = byNid(ev.by); if (by !== player) addNade(new V3(...ev.o), new V3(...ev.v), by, true, ev.k); }
 }
 let pending = null;
 function spawnMe(ev) { spawn(player); player.pos.set(...ev.p); player.yaw = ev.y; player.pitch = 0; player.protectT = ev.pr; player.spawnPos = player.pos.clone(); }

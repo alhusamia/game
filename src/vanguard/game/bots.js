@@ -13,7 +13,9 @@ import { damage } from './match.js';
 import { FLAGS, objectiveGoal } from './modes.js';
 import { GFX, blood, burst, puff, tracer } from '../render/fx.js';
 import { hitReact } from '../render/soldiers.js';
-import { coneDir, fromAngles, los, moveChar, resolveShot } from '../world/collision.js';
+import { coneDir, fromAngles, los, moveChar, resolveShot, seen } from '../world/collision.js';
+import { addNade } from './grenades.js';
+import { netNade } from '../net/sync.js';
 import { shotProp } from '../world/props.js';
 import { climbTops, findPath, freeAt, walkable } from '../world/nav.js';
 import { LADDERS, climb } from '../world/ladders.js';
@@ -66,12 +68,13 @@ function botThink(b, D) {
     const c = chest(o), dx = c.x - e.x, dz = c.z - e.z, dist = Math.hypot(dx, dz);
     if (dist > (FLAGS.length ? 32 : 75)) continue; // Domination: don't stall in long-range duels, push the flags
     const aware = Math.abs(angDiff(Math.atan2(-dx, -dz), b.yaw)) < 75 * DEG || (b.hurtBy === o && match.time - b.hurtT < 2) || dist < 5;
-    if (aware && dist < bd && los(e, c)) { best = o; bd = dist; }
+    if (aware && dist < bd && seen(e, c)) { best = o; bd = dist; }
   }
   if (best !== b.target) { b.target = best; if (best) { b.react = D.react * rnd(.8, 1.25); b.track = 0; b.burst = 0; b.pauseT = 0; } }
   if (best) { b.lastSeen = best.pos.clone(); b.lastSeenT = match.time;
     const G2 = b.G || WEAPONS.ar; // hurt or reloading in the open → break line of sight
     if (!b.cover && match.time > (b.coverCd || 0) && (b.hp < 55 || (b.reloadT > 0 && b.mag === 0)) && b.pos.y < 1.5) {
+      if (b.smoke > 0 && Math.random() < .25) botSmoke(b, best); // sometimes: smoke the gap first, then fall back
       const p = findCover(b, best); b.coverCd = match.time + 6; if (p) { b.cover = p; b.coverUntil = match.time + rnd(3, 5) + G2.reloadTac * .5; b.path = findPath(b.pos, p); } }
     return; }
   if (b.cover) { // stay hidden until healed and reloaded (or the timer runs out), then push back out
@@ -88,6 +91,10 @@ function botThink(b, D) {
 
     b.path = findPath(b.pos, goal); b.pathT = match.time + rnd(1.2, 2.4);
   }
+}
+function botSmoke(b, t) { // a low lob that lands about 4 m toward the enemy: the cloud sits between them
+  b.smoke--; const d = new V3(t.pos.x - b.pos.x, 0, t.pos.z - b.pos.z).normalize(), o = eye(b).addScaledVector(d, .4), vel = d.multiplyScalar(5.5).setY(3);
+  addNade(o, vel, b, false, 'smoke'); netNade(o, vel, 'smoke', b);
 }
 function botFire(b) { // (bots only run on the host when online; netShot shows their fire to the friends)
   const G2 = b.G || WEAPONS.ar;

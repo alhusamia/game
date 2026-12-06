@@ -76,9 +76,11 @@ export const vmFlashLight = new THREE.PointLight(0xffb060, 0, 1.4, 2); vmScene.a
 const nadeBody = new THREE.MeshStandardMaterial({ color: 0x4a5236, roughness: .62, metalness: .2, bumpMap: STIPPLE, bumpScale: .4 }), nadeMetal = new THREE.MeshStandardMaterial({ color: 0x8d8f8a, metalness: .85, roughness: .35 });
 const nadeGeo = new THREE.LatheGeometry([[0, -.045], [.022, -.043], [.031, -.03], [.033, -.005], [.031, .018], [.024, .032], [.012, .038], [0, .038]].map(([x, y]) => new THREE.Vector2(x, y)), 20);
 const nadeGeo2 = { fuze: new THREE.CylinderGeometry(.009, .011, .022, 12), spoon: new THREE.BoxGeometry(.012, .078, .004), ring: new THREE.TorusGeometry(.013, .0022, 6, 18) }; // shared by every grenade thrown
-export function makeGrenade(withPin = false) {
+const smokeBody = new THREE.MeshStandardMaterial({ color: 0x3f443d, roughness: .55, metalness: .3, bumpMap: STIPPLE, bumpScale: .2 }), smokeGeo = new THREE.CylinderGeometry(.026, .026, .084, 18).translate(0, -.004, 0);
+export function setNadeKind(g, smoke) { const b = g.userData.body; b.geometry = smoke ? smokeGeo : nadeGeo; b.material = smoke ? smokeBody : nadeBody; } // smoke: a grey canister, same fuze and spoon
+export function makeGrenade(withPin = false, smoke = false) {
   const g = new THREE.Group(), m = (geo, mat, x, y, z, rx = 0, ry = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.set(rx, ry, 0); o.castShadow = true; g.add(o); return o; };
-  m(nadeGeo, nadeBody, 0, 0, 0); m(nadeGeo2.fuze, nadeMetal, 0, .047, 0); m(nadeGeo2.spoon, nadeMetal, 0, .02, .031, -.22);
+  g.userData.body = m(nadeGeo, nadeBody, 0, 0, 0); setNadeKind(g, smoke); m(nadeGeo2.fuze, nadeMetal, 0, .047, 0); m(nadeGeo2.spoon, nadeMetal, 0, .02, .031, -.22);
   if (withPin) g.userData.ring = m(nadeGeo2.ring, nadeMetal, .024, .052, 0, 0, Math.PI / 2);
   return g;
 }

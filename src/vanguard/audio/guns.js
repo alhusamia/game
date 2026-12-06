@@ -179,6 +179,7 @@ function boomAt(d, pan = 0, k = 1) { // a real blast: later, quieter and duller 
 }
 SND.boom = d => boomAt(d);
 SND.grenade = (phase, pos, speed = 3) => {
+  if (phase === 'hiss') { const [d, pan] = at3d(pos); if (d < 40) noise(3.2, { freq: 3800, to: 1400, type: 'bandpass', q: .7, vol: .22 * (1 - d / 40), attack: .04, pan }); return; } // smoke pouring out
   if (phase === 'boom') { const [d, pan] = at3d(pos); return boomAt(d, pan, .95); }
   if (phase === 'bounce') { const [d, pan] = at3d(pos); if (d > 40 || !nadeBufs.bounce) return; return sample(nadeBufs.bounce, { vol: clamp(speed / 12, .1, .5) * (1 - d / 40), from: (Math.random() * 3 | 0) * .45, dur: .42, pan, delay: d / 343, rate: jit(1.05, .1) }); }
   if (nadeBufs.pin) sample(nadeBufs.pin, { vol: phase === 'pin' ? .5 : .35, from: (phase === 'pin' ? Math.random() * 2 | 0 : 2) * .35, dur: .33, rate: jit(1, .05) }); // pin out / spoon flies off

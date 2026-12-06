@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { clamp } from '../core/util.js';
 import { GRENADE, MELEE } from '../config/tuning.js';
-import { grenadeArm, knifeArm } from './viewmodel.js';
+import { grenadeArm, knifeArm, setNadeKind } from './viewmodel.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), ss = x => x * x * (3 - 2 * x);
 const seg = (pr, a, b) => ss(clamp((pr - a) / (b - a), 0, 1));
@@ -160,7 +160,7 @@ export function grenadeAnim(W) {
   let i = 1; while (i < NADE.length - 1 && pr > NADE[i][0]) i++;
   const [t0, p0, r0] = NADE[i - 1], [t1, p1, r1] = NADE[i], f = seg(pr, t0, t1);
   grenadeArm.position.set(...p0.map((v, j) => v + (p1[j] - v) * f)); grenadeArm.rotation.set(...r0.map((v, j) => v + (r1[j] - v) * f)); grenadeArm.visible = true;
-  u.nade.visible = pr < GRENADE.releaseAt; const ring = u.nade.userData.ring, k = seg(pr, .22, .3); // the pin: yanked out and away
+  u.nade.visible = pr < GRENADE.releaseAt; setNadeKind(u.nade, W.grenKind === 'smoke'); const ring = u.nade.userData.ring, k = seg(pr, .22, .3); // the pin: yanked out and away
   ring.position.set(.024 + k * .12, .052 + k * .05, -k * .04); ring.visible = pr < .32;
   return out;
 }

@@ -62,6 +62,11 @@ export function worldHit(o, d, tMax) {
   for (const b of boxes) { const r = rayBox(o, d, b, tMax); if (r) { tMax = r.t; best = { t: r.t, normal: new V3().setComponent('xyz'.indexOf(r.axis), r.sign), surf: b.surf, box: b }; } }
   return best;
 }
+export const smokes = []; // live smoke clouds { at, r } (game/grenades.js grows and shrinks r): sight doesn't pass through them
+const _sc = new V3(), _sd = new V3();
+export const smoked = (a, b) => smokes.some(s => { _sc.copy(s.at).y += 1.2; _sd.subVectors(b, a); // ball around the cloud's middle
+  const t = clamp(_sc.clone().sub(a).dot(_sd) / (_sd.lengthSq() || 1), 0, 1); return _sc.distanceTo(_sd.multiplyScalar(t).add(a)) < s.r; });
+export const seen = (a, b) => los(a, b) && !smoked(a, b); // eyes (bots spotting, third-person reveal); bullets and blasts use los
 export const los = (a, b) => { const d = new V3().subVectors(b, a), len = d.length(); d.divideScalar(len); return !worldHit(a, d, len - .2); };
 
 const _head = new V3(), _top = new V3();

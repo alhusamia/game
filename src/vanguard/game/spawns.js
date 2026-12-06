@@ -1,6 +1,6 @@
 // Spawn scoring and placement.
 import { FFA, foe } from '../config/modes.js';
-import { MOVE, RULES } from '../config/tuning.js';
+import { MOVE, RULES, SMOKE } from '../config/tuning.js';
 import { match, view } from '../core/state.js';
 import { $, V3, rnd } from '../core/util.js';
 import { chars, eye } from './characters.js';
@@ -58,7 +58,7 @@ export function chooseSpawn(c, list = chars, now = match.time, initial = false) 
 }
 export function spawn(c, initial = false) {
   const { sp, protect } = chooseSpawn(c, chars, match.time, initial);
-  c.lastSpawn = sp; c.pos.copy(sp); c.vel.set(0, 0, 0); c.vy = 0; c.hp = 100; c.alive = true; c.h = MOVE.stand; c.streak = 0;
+  c.lastSpawn = sp; c.pos.copy(sp); c.vel.set(0, 0, 0); c.vy = 0; c.hp = 100; c.alive = true; c.h = MOVE.stand; c.streak = 0; c.smoke = SMOKE.count;
   c.protectT = protect; c.spawnPos = sp.clone(); c.dmg.clear(); c.target = null; c.path = []; c.cover = null; c.coverCd = 0; c.burst = 0; c.mag = c.G ? c.G.mag : 30; c.reloadT = 0;
   c.yaw = Math.atan2(sp.x, sp.z); c.pitch = 0; // face the map centre
   if (c.remote) hostSpawned(c, protect); // online: tell that friend's game where they are

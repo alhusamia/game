@@ -73,6 +73,7 @@ export function playerStep(h) {
   rangeStep(tap); // firing range controls (B / N)
   if (live && tap('KeyF')) startMelee(); // knife
   if (live && tap('KeyG')) startThrow(); // frag grenade
+  if (live && tap('KeyH')) startThrow('smoke'); // smoke grenade
   meleeStep(h);
   const busy = W.switchT > 0 || W.meleeT > 0 || W.grenT > 0 || P.climbing; // (both hands on the ladder)
   // inspect: T, or by itself after 12 s standing still; firing, aiming, reloading, swapping, sprinting or moving off cancels it
