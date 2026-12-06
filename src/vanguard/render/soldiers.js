@@ -127,6 +127,7 @@ function startRag(c, u) {
   const K = u.hitK || 1, d = u.hitDir, head = u.hitPart === 'head', part = head ? 'head' : u.hitPart === 'limb' ? (Math.random() < .5 ? 'thighL' : 'thighR') : 'chest';
   const f = (head ? 16 : u.hitPart === 'limb' ? 22 : 38) * K, hit = P[head ? 'head' : part === 'chest' ? 'neck' : 'up' + part.slice(-1)]; // a little high on the chest: the shoulders go first
   w.push(rag.parts[part], [d.x * f, f * .12, d.z * f], hit);
+  if (u.hitPart === 'blast') { const c = (K - 1) / 1.2, s = 1.8 + 1.4 * c, v = [d.x * s, 1 + 1.2 * c, d.z * s]; for (const b of Object.values(rag.parts)) w.nudge(b, v); } // a blast throws the whole body (up to ~3 m/s out, 2 up: a couple of metres, not a movie launch)
   if (c.vel) { const v = [c.vel.x, Math.min(0, c.vel.y ?? 0), c.vel.z]; for (const b of Object.values(rag.parts)) w.nudge(b, v); } // a runner keeps going as they fall
   u.rag = rag; u.ragAt = u.deadT; return rag;
 }

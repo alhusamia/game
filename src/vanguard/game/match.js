@@ -7,7 +7,7 @@ import { RULES } from '../config/tuning.js';
 import { WEAPONS, stats } from '../config/weapons.js';
 import { S } from '../core/settings.js';
 import { match, view } from '../core/state.js';
-import { $, angDiff, esc, pick, rnd } from '../core/util.js';
+import { $, angDiff, clamp, esc, pick, rnd } from '../core/util.js';
 import { chars } from './characters.js';
 import { KS, banner, botAirstrike, callUAV, closePicker, endChopper, endMissile, resetStreaks } from './killstreaks.js';
 import { G, MYSTREAKS, W, has, resetWeapon, streakCost } from './loadout.js';
@@ -47,7 +47,9 @@ export function damage(t, amount, by, head, src, at) { // src: undefined = gun, 
   hurtFeedback(t, amount, by, at); hostHurt(t, by, amount, head, at, src);
   if (!t.isPlayer) { t.errY += rnd(-.07, .07); t.errP += rnd(.02, .07); } // bots flinch too: their aim is thrown off when hit
   if (t.hp > 0) return false;
-  kill(t, by, head, src); return true;
+  kill(t, by, head, src);
+  if (at && t.mesh) { const u = t.mesh.userData; u.hitDir.set(t.pos.x - at.x, 0, t.pos.z - at.z).normalize(); u.hitK = clamp(amount / 90, 1, 2.2); u.hitPart = 'blast'; } // thrown away from the blast, not the thrower
+  return true;
 }
 export function hurtFeedback(t, amount, by, at) { // what a hit looks and sounds like (online friends get it from the host's events)
   if (t.isPlayer) { SND.hurt(); showDmgDir(at ? { pos: at } : by); const fl = has('tough') ? .25 : 1; if (S.shake) view.shake = Math.max(view.shake, .5 * fl);
