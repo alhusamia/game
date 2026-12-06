@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { V3, rnd } from '../core/util.js';
+import { flashK } from '../core/settings.js';
 import { STIPPLE } from './materials.js';
 import { assetsReady, envTex } from './scene.js';
 import { makeWeapon } from './weapon-models.js';
@@ -66,8 +67,8 @@ export function makeFlash(len) { // muzzle flash: a front star + two crossed sid
   g.add(front, side); g.userData = { front, side, len }; g.visible = false; return g;
 }
 export function popFlash(f, k = 1, quiet = false) { // each shot's flash is a little different; suppressed: a dim glow, no flame
-  const { front, side, len } = f.userData; f.visible = true; f.scale.setScalar(1);
-  front.material.rotation = rnd(0, 6.3); front.scale.setScalar(len * .8 * k * rnd(.8, 1.15) * (quiet ? .3 : 1)); front.material.opacity = quiet ? .45 : 1;
+  const { front, side, len } = f.userData, fk = flashK(); f.visible = fk > 0; f.scale.setScalar(1); side.children[0].material.opacity = fk; // (the two side flames share one material)
+  front.material.rotation = rnd(0, 6.3); front.scale.setScalar(len * .8 * k * rnd(.8, 1.15) * (quiet ? .3 : 1)); front.material.opacity = (quiet ? .45 : 1) * fk;
   side.visible = !quiet; side.rotation.z = rnd(0, 6.3); const w = len * k * rnd(.7, 1.05); side.scale.set(w, w, len * k * rnd(.75, 1.3));
 }
 export const flash = makeFlash(.22);

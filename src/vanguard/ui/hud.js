@@ -4,7 +4,7 @@ import { KSR, STREAKS } from '../config/loadouts.js';
 import { FFA, foe } from '../config/modes.js';
 import { RULES } from '../config/tuning.js';
 import { match, view } from '../core/state.js';
-import { $, DEG, clamp } from '../core/util.js';
+import { $, DEG, V3, clamp } from '../core/util.js';
 import { chars, player } from '../game/characters.js';
 import { KS } from '../game/killstreaks.js';
 import { MYSTREAKS, W, has, streakCost } from '../game/loadout.js';
@@ -29,6 +29,7 @@ function sizeMinimap() { // 160×120 CSS px drawn at the screen's pixel density 
 sizeMinimap();
 
 let hudTick = 0, lastFilter = '';
+const chev = new Map(), _p = new V3(); // teammate → its chevron
 // blood at the screen edges: splatter drawn once, shown more as health drops
 { const c = document.createElement('canvas'); c.width = 640; c.height = 360; const g = c.getContext('2d');
   for (let k = 0; k < 9; k++) { // splatters hug the corners and edges: a dark core, satellite drops, a few runs
@@ -79,6 +80,18 @@ export function updateHUD(dt) {
     n.life -= dt; const p = n.p.clone(); p.y += (.6 - n.life) * .8; p.project(camera);
     n.el.style.display = p.z < 1 ? 'block' : 'none'; n.el.style.left = (p.x + 1) / 2 * innerWidth + 'px'; n.el.style.top = (1 - p.y) / 2 * innerHeight + 'px'; n.el.style.opacity = n.life / .6;
   }
+  // teammate chevrons: 12 px over each teammate's head within 60 m, seen through walls, fading in/out over .2 s. Never on enemies
+  // (the shape, not the colour, marks them, so it reads for colour-blind players too)
+  for (const c of chars) {
+    if (c.isPlayer) continue;
+    let t = chev.get(c); if (!t) { t = { el: document.createElement('i'), a: 0 }; t.el.className = 'chev'; $('nums').append(t.el); chev.set(c, t); }
+    const on = P.alive && c.alive && !foe(c, P) && c.pos.distanceTo(P.pos) < 60;
+    const top = c.mesh?.visible && c.mesh.userData.B.HeadTop_End; // the model's real head top (crouching, leaning); else standing height
+    t.a = clamp(t.a + (on ? dt : -dt) / .2, 0, 1); (top ? _p.setFromMatrixPosition(top.matrixWorld) : _p.set(c.pos.x, c.pos.y + c.h, c.pos.z)).project(camera);
+    const vis = t.a > 0 && _p.z < 1; t.el.style.display = vis ? 'block' : 'none';
+    if (vis) { t.el.style.opacity = op(t.a); t.el.style.transform = `translate(${((_p.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - _p.y) / 2 * innerHeight - 12).toFixed(1)}px) translate(-50%,-100%)`; }
+  }
+  for (const [c, t] of chev) if (!chars.includes(c)) { t.el.remove(); chev.delete(c); } // players who left, last match's bots
   if ((hudTick -= dt) <= 0 && !$('board').classList.contains('hidden')) { hudTick = .25; $('board').innerHTML = boardHTML(); }
   // minimap: north-up, team dots, enemies only while they fire
   sizeMinimap(); mm.drawImage(mmBg, 0, 0, 160, 120);

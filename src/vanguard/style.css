@@ -104,6 +104,7 @@ input:focus-visible{outline:none;box-shadow:var(--glow-focus)}
 #hitm i:nth-child(1){transform:rotate(45deg) translateY(-10px)}#hitm i:nth-child(2){transform:rotate(135deg) translateY(-10px)}
 #hitm i:nth-child(3){transform:rotate(225deg) translateY(-10px)}#hitm i:nth-child(4){transform:rotate(315deg) translateY(-10px)}
 #hitm.head i{background:var(--amber)}#hitm.kill i{background:var(--danger);height:13px}
+#nums .chev{position:absolute;left:0;top:0;width:0;height:0;border:7px solid transparent;border-bottom:0;border-top:9px solid #4F9DFF;filter:drop-shadow(0 0 1px #000) drop-shadow(0 1px 1px #000);pointer-events:none}
 #nums div{position:absolute;font-weight:700;font-size:15px;text-shadow:0 1px 3px #000;transform:translate(-50%,-50%);white-space:nowrap}
 #dmgDir{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0}
 #dmgDir i{position:absolute;left:-40px;top:-150px;width:80px;height:24px;border-radius:50%/100% 100% 0 0;background:radial-gradient(ellipse at 50% 100%,rgba(239,68,68,.9),transparent 70%)}
@@ -205,5 +206,5 @@ body.kc #hud{opacity:0;transition:opacity .2s}
 #kc.hit b{opacity:1;transform:translateX(-50%) scale(1)}
 #kc s{position:absolute;inset:0;background:#fff;opacity:0}
 #kc.hit s{animation:kcFlash .45s ease-out}
-@keyframes kcFlash{0%{opacity:.85}100%{opacity:0}}
+@keyframes kcFlash{0%{opacity:calc(.85 * var(--flash, 1))}100%{opacity:0}} /* --flash: the Flashes setting (render/killcam.js) */
 @media (prefers-reduced-motion:reduce){#kc i,#kc b{transition:none}#kc.hit s{animation:none}}

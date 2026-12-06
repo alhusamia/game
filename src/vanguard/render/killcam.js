@@ -76,7 +76,7 @@ export function killcamCam(rdt) { // returns true while the killcam owns the cam
     camera.fov = lerp(42, 34, ws); camera.updateProjectionMatrix(); return true;
   }
   if (!KC.hit) { // impact
-    KC.hit = true; bullet.visible = false; play('impact'); ov.className = 'on hit';
+    KC.hit = true; bullet.visible = false; play('impact'); ov.style.setProperty('--flash', S.flash / 100); ov.className = 'on hit';
     blood(KC.to, KC.dir, 2.4, true); blood(KC.to, KC.dir, 1.6, true); spark(KC.to, .45, .12);
   }
   const u = (t - T.slow - T.fly) / T.after, v = KC.victim?.pos || KC.to; // circle the fall, easing back and down to the body

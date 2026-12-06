@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { SND, noise, tone } from '../audio/sound.js';
 import { KSR, STREAKS } from '../config/loadouts.js';
 import { foe } from '../config/modes.js';
-import { S } from '../core/settings.js';
+import { S, flashK } from '../core/settings.js';
 import { match, view } from '../core/state.js';
 import { $, DEG, V3, clamp, pick, rnd } from '../core/util.js';
 import { chars, chest, player } from './characters.js';
@@ -96,7 +96,7 @@ function explode(pos, by, { r = KSR.airRadius, dmg = KSR.airDamage, k = 1.2, src
   }
   explosion(pos, k);
   for (let i = 0; i < 2; i++) burst(pos.clone().setY(Math.max(.5, pos.y)), new V3(0, 1, 0), i ? 'concrete' : 'metal');
-  flashLight.position.copy(pos).setY(Math.max(3, pos.y + 2)); flashLight.intensity = 80 * k;
+  flashLight.position.copy(pos).setY(Math.max(3, pos.y + 2)); flashLight.intensity = 80 * k * flashK();
   const dist = pos.distanceTo(camera.position); SND.boom(dist); if (S.shake) view.shake = Math.max(view.shake, clamp(3.2 * k - dist / 12, 0, 3));
 }
 // ---------- sentry gun: tripod turret placed in front of you, tracks and shoots enemies it can see ----------

@@ -3,7 +3,7 @@ import { SND } from '../audio/sound.js';
 import { foe } from '../config/modes.js';
 import { MOVE, PATTERN } from '../config/tuning.js';
 import { falloff, partDmg } from '../config/weapons.js';
-import { S } from '../core/settings.js';
+import { S, flashK } from '../core/settings.js';
 import { match, view } from '../core/state.js';
 import { DEG, clamp, lerp, rnd } from '../core/util.js';
 import { eye, player } from './characters.js';
@@ -60,7 +60,7 @@ export function playerFire() {
   W.kick = Math.min(1.8, G.recoilV / .55); popFlash(flash, gf.flash, G.quiet); if (G.quiet && Math.random() > .3) flash.visible = false; view.flashT = .04;
   const R = view.rec, [kb, kr, kz] = gf.kick, a = 1 - W.ads * .5; // the gun jumps: back, up, a little roll and yaw; a spring brings it home (render loop)
   R.vz += kb * 35 * a; R.vx += kr * DEG * 35 * a; R.vr += rnd(-1, 1) * kz * DEG * 35 * a; R.vy += rnd(-.6, .6) * kz * DEG * 25 * a;
-  flashLight.position.copy(o).addScaledVector(aimDir, 1); flashLight.intensity = G.quiet ? 1.5 : 6 * gf.flash; vmFlashLight.intensity = G.quiet ? .15 : 1.6 * gf.flash;
+  flashLight.position.copy(o).addScaledVector(aimDir, 1); flashLight.intensity = (G.quiet ? 1.5 : 6 * gf.flash) * flashK(); vmFlashLight.intensity = (G.quiet ? .15 : 1.6 * gf.flash) * flashK();
   if (gf.eject) W.ejectAt = match.time + gf.eject * 60 / G.rpm; else shell(gf); // bolt / pump guns throw the case when the action is worked
   SND.gun(G.id, G.quiet); if (S.shake) view.shake = Math.max(view.shake, .15 * W.kick); // each weapon's own voice (audio/guns.js)
   P.protectT = 0; P.firedT = match.time;
