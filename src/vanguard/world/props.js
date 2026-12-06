@@ -82,3 +82,14 @@ export function blastProps(at, k = 1) { // returns true when it threw real rubbl
   }
   return true;
 }
+
+// offline grenades: a Jolt body (bounces off walls, drums, rubble and soldiers, tumbles and rolls to a stop); online they keep the
+// old box-bounce in game/grenades.js, which every screen runs the same way
+const NADE = { r: .032, half: .014 }, nv = [];
+export function nadeBody(o, vel, spin) {
+  if (!live || !world) return null;
+  const b = world.pebble(o.toArray(), NADE.r, NADE.half, { mass: .4, friction: .9, bounce: .45, lin: .05, ang: 6, fast: true });
+  world.setVel(b, vel.toArray(), spin.toArray()); return b;
+}
+export function nadeRead(b, pos, quat, vel) { world.read(b, p, q); pos.fromArray(p); quat.fromArray(q); vel.fromArray(world.vel(b, nv)); }
+export const nadeGone = b => world?.remove(b);

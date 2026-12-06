@@ -14,8 +14,10 @@ import { makeGrenade } from '../render/viewmodel.js';
 import { boxes } from '../world/builder.js';
 import { fromAngles, los } from '../world/collision.js';
 import { netNade } from '../net/sync.js';
+import { nadeBody, nadeGone, nadeRead } from '../world/props.js';
 
 export const nades = [];
+const nv = new V3();
 const R = .06; // collision radius of the grenade body
 export function startThrow() {
   if (W.gren <= 0 || W.grenT > 0 || W.switchT > 0 || W.meleeT > 0 || !player.alive) return;
@@ -23,7 +25,8 @@ export function startThrow() {
 }
 export function addNade(o, vel, by, visual = false) { // visual: someone else's throw shown here; its damage is decided by the thrower's game and the host
   const mesh = makeGrenade(); mesh.position.copy(o); mesh.castShadow = true; scene.add(mesh);
-  nades.push({ pos: o.clone(), vel: vel.clone(), spin: new V3(rnd(-12, 12), rnd(-6, 6), rnd(-12, 12)), fuse: GRENADE.fuse, by, mesh, quiet: 0, visual });
+  const spin = new V3(rnd(-12, 12), rnd(-6, 6), rnd(-12, 12)), body = visual ? null : nadeBody(o, vel, spin); // offline: a Jolt body (null online / before Jolt is in)
+  nades.push({ pos: o.clone(), vel: vel.clone(), spin, fuse: GRENADE.fuse, by, mesh, quiet: 0, visual, body });
 }
 const inside = p => p.y < R || boxes.some(b => p.x > b.min.x - R && p.x < b.max.x + R && p.y > b.min.y - R && p.y < b.max.y + R && p.z > b.min.z - R && p.z < b.max.z + R);
 export function grenadeStep(h) {
@@ -38,7 +41,13 @@ export function grenadeStep(h) {
     }
   }
   for (let i = nades.length - 1; i >= 0; i--) {
-    const n = nades[i]; n.fuse -= h; n.quiet -= h; n.vel.y -= 16 * h;
+    const n = nades[i]; n.fuse -= h; n.quiet -= h;
+    if (n.body) { // Jolt moved it last tick: follow it; a sharp change of velocity is a bounce (clunk)
+      nadeRead(n.body, n.pos, n.mesh.quaternion, nv); const v = nv.distanceTo(n.vel); n.vel.copy(nv); n.mesh.position.copy(n.pos);
+      if (v > 1.6 && n.quiet <= 0) { SND.grenade?.('bounce', n.pos, v); n.quiet = .08; }
+      if (n.fuse <= 0) { blast(n); nadeGone(n.body); scene.remove(n.mesh); nades.splice(i, 1); } continue;
+    }
+    n.vel.y -= 16 * h;
     for (const ax of ['x', 'y', 'z']) { // move one axis at a time; bounce off whatever it hits (floors and walls lose most of the speed)
       const old = n.pos[ax]; n.pos[ax] += n.vel[ax] * h;
       if (inside(n.pos)) { n.pos[ax] = old; const v = Math.abs(n.vel[ax]);
@@ -60,4 +69,4 @@ function blast(n) {
   }
   const d = camera.position.distanceTo(at); if (S.shake && d < 30) view.shake = Math.max(view.shake, clamp(1.4 - d / 18, .15, 1.2)); // the blast shakes you
 }
-export function clearNades() { for (const n of nades) scene.remove(n.mesh); nades.length = 0; }
+export function clearNades() { for (const n of nades) { scene.remove(n.mesh); if (n.body) nadeGone(n.body); } nades.length = 0; }

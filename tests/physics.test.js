@@ -31,3 +31,11 @@ test('a soldier capsule shoves a barrel instead of passing through', () => {
   for (let i = 0; i < 90; i++) { w.moveTo(s, [-1 + i * .03, .9, 0], 1 / 60); w.step(1 / 60); }
   w.read(b, p, q); assert.ok(p[0] > 1.6, `barrel moved ahead of the capsule: ${p}`);
 });
+
+test('a fast grenade bounces off a thin wall (no tunnelling) and ignores soldier capsules', () => {
+  const w = makeWorld(J); w.box([-20, -1, -20], [20, 0, 20]); w.box([3, 0, -5], [3.2, 3, 5]); // a 20 cm wall at x = 3
+  w.capsule([1.5, .9, 0], .32, .55); // a soldier in the way: the grenade flies through it
+  const g = w.pebble([0, 1, 0], .032, .014, { mass: .4, bounce: .28, fast: true }), p = [], q = [];
+  w.setVel(g, [25, 0, 0]); let far = 0; for (let i = 0; i < 240; i++) { w.step(1 / 60); w.read(g, p, q); far = Math.max(far, p[0]); }
+  assert.ok(far > 2.5, `flew past the soldier to the wall: ${far}`); assert.ok(p[0] < 3, `stayed on this side of the wall: ${p}`); assert.ok(p[1] < .1, `came to rest on the ground: ${p}`);
+});
