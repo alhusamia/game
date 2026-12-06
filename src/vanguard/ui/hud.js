@@ -16,12 +16,17 @@ import { boardHTML } from './screens.js';
 import { MD, MW } from '../world/maps.js';
 import { boxes } from '../world/builder.js';
 
-const mm = $('minimap').getContext('2d');
+const mmCv = $('minimap'), mm = mmCv.getContext('2d');
 const MMS = 160 / MW, mx = x => (x + MW / 2) * MMS, mz = z => (z + MD / 2) * MMS; // world → minimap pixels (maps are 4:3, like the canvas)
-export const mmBg = document.createElement('canvas'); mmBg.width = 160; mmBg.height = 120;
-{ const x = mmBg.getContext('2d'); x.fillStyle = '#0B0D10'; x.fillRect(0, 0, 160, 120);
+export const mmBg = document.createElement('canvas'); // the map drawn once; the dots go on top each frame
+function sizeMinimap() { // 160×120 CSS px drawn at the screen's pixel density (crisp on retina); redone if the window moves to another screen
+  const d = devicePixelRatio || 1; if (mmCv.width === Math.round(160 * d)) return;
+  for (const c of [mmCv, mmBg]) { c.width = Math.round(160 * d); c.height = Math.round(120 * d); }
+  mm.setTransform(d, 0, 0, d, 0, 0); const x = mmBg.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.fillStyle = '#0B0D10'; x.fillRect(0, 0, 160, 120);
   x.fillStyle = 'rgba(79,157,255,.10)'; x.fillRect(0, 0, 18, 120); x.fillStyle = 'rgba(245,166,35,.10)'; x.fillRect(142, 0, 18, 120);
-  for (const b of boxes) { if (b.min.y > 4) continue; x.fillStyle = b.max.y > 2 ? '#3A424D' : '#2A3038'; x.fillRect(mx(b.min.x), mz(b.min.z), (b.max.x - b.min.x) * MMS, (b.max.z - b.min.z) * MMS); } }
+  for (const b of boxes) { if (b.min.y > 4) continue; x.fillStyle = b.max.y > 2 ? '#3A424D' : '#2A3038'; x.fillRect(mx(b.min.x), mz(b.min.z), (b.max.x - b.min.x) * MMS, (b.max.z - b.min.z) * MMS); }
+}
+sizeMinimap();
 
 let hudTick = 0, lastFilter = '';
 // blood at the screen edges: splatter drawn once, shown more as health drops
@@ -65,6 +70,7 @@ export function updateHUD(dt) {
   const prompt = !P.alive || KS.chopper || KS.missile ? '' : W.reloadT > 0 ? 'Reloading' : W.mag === 0 ? (W.reserve ? 'Press R to reload' : 'Out of ammo') : P.protectT > 0 ? 'Spawn protected' : '';
   put('prompt', 'text', prompt);
   const ksHtml = MYSTREAKS.map((id, i) => { const cost = streakCost(id), n = KS.inv[id] || 0;
+    if (!n && cost - P.streak > 1) return ''; // a card shows only when it's one kill away or ready
     return `<div class="ks ${n ? 'ready' : ''}"><kbd>${4 + i}</kbd><b>${STREAKS[id].name}${n > 1 ? ' ×' + n : ''}</b>${n ? 'READY' : `${Math.min(P.streak, cost)} / ${cost} kills`}<div class="p"><i style="width:${n ? 100 : Math.min(P.streak / cost, 1) * 100}%"></i></div></div>`; }).join('');
   if ($('streak').dataset.h !== ksHtml) { $('streak').dataset.h = ksHtml; $('streak').innerHTML = ksHtml; }
   if (!P.alive) { const r = clamp(P.respawnT / RULES.respawn, 0, 1); $('ring').setAttribute('stroke-dasharray', `${(1 - r) * 100} 100`); $('ringNum').textContent = Math.max(1, Math.ceil(P.respawnT)); }
@@ -75,7 +81,7 @@ export function updateHUD(dt) {
   }
   if ((hudTick -= dt) <= 0 && !$('board').classList.contains('hidden')) { hudTick = .25; $('board').innerHTML = boardHTML(); }
   // minimap: north-up, team dots, enemies only while they fire
-  mm.drawImage(mmBg, 0, 0);
+  sizeMinimap(); mm.drawImage(mmBg, 0, 0, 160, 120);
   const uav = KS.uav[0] > match.time;
   if (uav) { const a = (match.time * 2) % (Math.PI * 2); mm.strokeStyle = 'rgba(79,157,255,.35)'; mm.lineWidth = 2; mm.beginPath(); mm.moveTo(80, 60); mm.lineTo(80 + Math.cos(a) * 110, 60 + Math.sin(a) * 110); mm.stroke(); }
   for (const c of chars) {

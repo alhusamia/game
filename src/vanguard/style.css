@@ -74,7 +74,7 @@ input:focus-visible{outline:none;box-shadow:var(--glow-focus)}
 
 /* hud */
 #hud{position:fixed;inset:0;z-index:10;pointer-events:none;font-family:var(--font)}
-#minimap{position:absolute;top:24px;left:24px;border-radius:var(--r-md);border:1px solid var(--border-subtle);opacity:.92}
+#minimap{position:absolute;top:24px;left:24px;width:160px;height:120px;border-radius:var(--r-md);border:1px solid var(--border-subtle);opacity:.92}
 #topc{position:absolute;top:20px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;background:rgba(11,13,16,.6);border:1px solid var(--border-subtle);border-radius:var(--r-md);padding:6px 16px}
 #topc .sc{font-size:24px;font-weight:700;min-width:40px;text-align:center}
 .ta{color:var(--accent)}.tb{color:var(--amber)}
@@ -165,7 +165,8 @@ tr.me td{background:var(--accent-soft)}
 #spawnCard.show{animation:card 1.8s var(--ease-out)}
 @keyframes card{0%{opacity:0;transform:translateY(6px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
 /* killstreaks + perks */
-#streak{bottom:24px;align-items:flex-end}
+#streak{left:auto;right:28px;bottom:108px;transform:none;flex-direction:column;align-items:flex-end} /* right edge, stacked above the ammo */
+#streak .ks{width:150px}
 .ks{min-width:96px;background:rgba(11,13,16,.72);border:1px solid var(--border-subtle);border-radius:var(--r-md);padding:6px 24px 6px 10px;text-align:left;font-size:11px;position:relative}
 .ks b{display:block;font-size:12px;font-weight:600;color:var(--text-secondary)}
 .ks .p{height:3px;background:var(--border-default);border-radius:2px;margin-top:5px;overflow:hidden}.ks .p i{display:block;height:100%;background:var(--amber)}
