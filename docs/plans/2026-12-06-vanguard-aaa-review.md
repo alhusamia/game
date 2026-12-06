@@ -63,3 +63,6 @@ Minor, not scored down:
 - **5. City ground**: the diorama's 200 m base plate lay level with the roads and z-fought them, showing its pale atlas texel in blocks. It is now sunk 5 cm (`plate: true`, `world/model-maps.js`), and collision is unchanged, so no re-bake was needed. Evidence: `weapon-preview/fix-city-ground-before-after.jpg`.
 
 HUD is now **8**. Weapon framing stays at **8** until the DMR has a textured model (finding 2).
+- **2. DMR textures**: replaced by "HK G28 Sniper Rifle" (trolosqlfod, CC-BY-4.0, credited on the deploy screen and in the README). It has colour textures and real magazine and receiver parts. Its own scope and bipod are hidden, so the game's scope stays. Asset fixes: its normals pointed inward (it was lit only by the sky, a blue cast) and are flipped in `scene.bin`; roughness was raised from 0.34 to 0.7; opaque textures were converted from PNG to JPG (download +2 MB). The hand sits on its pistol grip, and the hip pose is pulled 3 cm closer to keep its long stock off screen at 4:3. Framing passes at 4:3, 16:9 and 21:9. Evidence: `weapon-preview/dmr-g28-attachments-before-after.jpg` (all 9 attachment rows × 3 angles) and `weapon-preview/dmr-g28-inhand-before-after.jpg` (hip and mid-reload).
+
+Weapon framing is now **9**: every gun is textured and fitted.
