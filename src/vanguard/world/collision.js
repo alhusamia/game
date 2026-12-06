@@ -64,7 +64,18 @@ export function worldHit(o, d, tMax) {
 }
 export const los = (a, b) => { const d = new V3().subVectors(b, a), len = d.length(); d.divideScalar(len); return !worldHit(a, d, len - .2); };
 
-// the future server boundary: (origin, direction, shooter) → authoritative hit result
+const _head = new V3(), _top = new V3();
+// where the head really is: the model's head bone (bots lean into their aim, crouch, slide), so a shot at the face you
+// see counts; no model drawn (you, in first person) → straight above the feet
+export function headAt(c, s = c.h / MOVE.stand) {
+  const m = c.mesh, u = m?.userData, B = u?.B;
+  if (!m?.visible || !B?.Head) return _head.set(c.pos.x, c.pos.y + 1.62 * s, c.pos.z);
+  const top = u.headTop ||= m.getObjectByName('mixamorigHeadTop_End');
+  B.Head.getWorldPosition(_head);
+  if (top) _head.lerp(top.getWorldPosition(_top), .5); else _head.y += .1; // head bone sits at the neck: the skull's middle is halfway to the top
+  return _head;
+}
+// the future server boundary: (origin, direction, shooter) → authoritative hit result (a server will need its own head pose: headAt reads the drawn model)
 export function resolveShot(o, d, shooter, range = 220) {
   const hit = worldHit(o, d, range) || { t: range };
   for (const c of chars) {
@@ -72,7 +83,7 @@ export function resolveShot(o, d, shooter, range = 220) {
     const s = c.h / MOVE.stand, px = c.pos.x, pz = c.pos.z, py = c.pos.y;
     const toC = (px - o.x) * d.x + (pz - o.z) * d.z; if (toC < 0 || toC > hit.t + 1) continue;
     let t, part = null;
-    if ((t = raySphere(o, d, new V3(px, py + 1.62 * s, pz), .16, hit.t)) !== null) { hit.t = t; part = 'head'; }
+    if ((t = raySphere(o, d, headAt(c, s), .16, hit.t)) !== null) { hit.t = t; part = 'head'; }
     if ((t = rayCyl(o, d, px, pz, .27, py + .92 * s, py + 1.48 * s, hit.t)) !== null) { hit.t = t; part = 'body'; }
     if ((t = rayCyl(o, d, px, pz, .21, py, py + .92 * s, hit.t)) !== null) { hit.t = t; part = 'limb'; }
     if (part) { hit.target = c; hit.part = part; hit.normal = null; }

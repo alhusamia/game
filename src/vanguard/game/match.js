@@ -9,7 +9,7 @@ import { S } from '../core/settings.js';
 import { match, view } from '../core/state.js';
 import { $, angDiff, esc, pick, rnd } from '../core/util.js';
 import { chars } from './characters.js';
-import { KS, banner, botAirstrike, callUAV, closePicker, endChopper, endMissile, remote, resetStreaks } from './killstreaks.js';
+import { KS, banner, botAirstrike, callUAV, closePicker, endChopper, endMissile, resetStreaks } from './killstreaks.js';
 import { G, MYSTREAKS, W, has, streakCost } from './loadout.js';
 import { checkEnd, dropTag, playerWon, resetMode } from './modes.js';
 import { resetSpawns, spawn } from './spawns.js';
@@ -51,7 +51,7 @@ export function damage(t, amount, by, head, src, at) { // src: undefined = gun, 
 export function hurtFeedback(t, amount, by, at) { // what a hit looks and sounds like (online friends get it from the host's events)
   if (t.isPlayer) { SND.hurt(); showDmgDir(at ? { pos: at } : by); const fl = has('tough') ? .25 : 1; if (S.shake) view.shake = Math.max(view.shake, .5 * fl);
     view.hurtT = Math.min(1, .45 + amount / 60); if (S.shake) view.punch += (Math.random() < .5 ? -1 : 1) * .045 * fl; // red flash + head roll
-    if (!remote()) { t.pitch += rnd(.015, .04) * fl; t.yaw += rnd(-.025, .025) * fl; } } // flinch
+    if (S.shake) { view.kickP += rnd(.015, .04) * fl; view.kickY += rnd(-.025, .025) * fl; } } // flinch: kicks the camera only, the aim stays put (BOCW-style)
   if (t.mesh) { t.flashT = .1; t.mesh.userData.hitT = .18; }
 }
 export function kill(v, k, head, src) {

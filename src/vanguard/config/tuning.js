@@ -7,7 +7,7 @@ export const MOVE = { walk: 5, sprint: 7.5, crouch: 2.5, ads: 3, accel: 7.5 / .1
 export const MELEE = { range: 2.1, cone: 38, lunge: 3.4, lungeSpeed: 9, stop: 1.15, damage: 150, time: .62, hitAt: .3 };
 // frag grenade (G): per life, fuse from the throw (s), throw speed / lift (m/s), blast radius (m), damage at the centre, throw animation (s), release point (share)
 export const GRENADE = { count: 2, fuse: 3, speed: 15, up: 3.5, radius: 8, kill: 2.5, damage: 200, time: .85, releaseAt: .56 }; // kill: inside this a blast is always lethal
-export const RULES = { teamSize: 6, scoreLimit: 75, timeLimit: 600, respawn: 3, protect: 1.2, protectFallback: 2, assistWindow: 8, regenDelay: 5, regenRate: 40 };
+export const RULES = { teamSize: 6, scoreLimit: 75, timeLimit: 600, respawn: 3, protect: 1.2, protectFallback: 2, assistWindow: 8, regenDelay: 3, regenRate: 75 };
 export const XP = { kill: 100, headshot: 25, assist: 50, win: 500, loss: 150, completion: 100, firstKill: 50, streak5: 100, cap: 150, tag: 50, deny: 25 };
 export const DIFF = [
   { name: 'Recruit', react: .85, err: 11, pause: [.8, 1.3], head: .05 },

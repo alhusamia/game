@@ -9,6 +9,7 @@ import { DEG, clamp, lerp, rnd } from '../core/util.js';
 import { eye, player } from './characters.js';
 import { G, W, rifle } from './loadout.js';
 import { damage } from './match.js';
+import { startKillcam } from '../render/killcam.js';
 import { GFX, blood, burst, decal, dmgNumber, hitmarker, puff, shell, tracer, trail } from '../render/fx.js';
 import { hitReact } from '../render/soldiers.js';
 import { range, targetHit } from './targets.js';
@@ -41,9 +42,11 @@ export function playerFire() {
     } else if (hit.box?.target) { targetHit(hit.box.target, hit.point, hit.t, dir); if (i === 0) burst(hit.point, hit.normal, hit.surf, dir); } // firing range
     else if (hit.normal) { decal(hit.point, hit.normal); burst(hit.point, hit.normal, hit.surf, dir); if (i === 0) SND.impact(hit.surf, hit.point); }
   }
-  for (const [t, e] of hitsOn) { if (t.protectT > 0) continue; /* spawn-protected: no fake hitmarker */ const dmg = Math.round(e.dmg), k = damage(t, dmg, P, e.head); hitReact(t, e.dir, e.head ? 'head' : e.part, dmg / 35); hitmarker(k ? 'kill' : e.head ? 'head' : 'body'); dmgNumber(e.point, dmg, e.head, k); }
+  let kcHit = null; // a headshot kill: the bullet cam starts once the muzzle position is known
+  for (const [t, e] of hitsOn) { if (t.protectT > 0) continue; /* spawn-protected: no fake hitmarker */ const dmg = Math.round(e.dmg), k = damage(t, dmg, P, e.head); hitReact(t, e.dir, e.head ? 'head' : e.part, dmg / 35); hitmarker(k ? 'kill' : e.head ? 'head' : 'body'); dmgNumber(e.point, dmg, e.head, k); if (k && e.head) kcHit = [e.point, t]; }
   netShot(P, first.point); // online: the others draw this shot
   const bu = view.tp && P.mesh?.userData, mz = bu ? bu.gun.position.clone().addScaledVector(aimDir, bu.gun.userData.len - .08) : muzzleWorld();
+  if (kcHit) startKillcam(mz, kcHit[0], kcHit[1]);
   if (bu) { bu.kick = 1; bu.flashT = G.quiet ? .02 : .05; bu.flashK = gf.flash; bu.flashQ = G.quiet; }
   if (gf.tracer && W.shots % gf.tracer === 0) tracer(mz, first.point); for (const q of pel) tracer(mz, q); // the shotgun: a few pellets' streaks
   if (gf.trail && !G.quiet) trail(mz.clone().addScaledVector(aimDir, 1.5), first.point); // starts out past the barrel: at the eye it would be a wide smear

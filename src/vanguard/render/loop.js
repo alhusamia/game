@@ -20,6 +20,7 @@ import { poseArms } from './arms.js';
 import { fromAngles, los, worldHit } from '../world/collision.js';
 import { flash, grenadeArm, knifeArm, vm, vmCam, vmFlashLight, vmScene } from './viewmodel.js';
 import { updateHUD } from '../ui/hud.js';
+import { killcamCam, killcamScale } from './killcam.js';
 import { dust } from '../world/dressing.js';
 import { NET } from '../net/net.js';
 
@@ -42,8 +43,8 @@ function adaptRes(dt) {
   DYN.scale = s; composer.setPixelRatio(DYN.max * s); // only the post-processing chain changes resolution; changing the canvas pixel ratio mid-game left the picture stuck in a corner
 }
 renderer.setAnimationLoop(() => {
-  const dt = Math.min(clock.getDelta(), .05), menu = match.state === 'deploy' || match.state === 'loading';
-  if (!menu) adaptRes(dt);
+  const raw = Math.min(clock.getDelta(), .05), dt = raw * killcamScale(), menu = match.state === 'deploy' || match.state === 'loading'; // killcam: world time slows
+  if (!menu) adaptRes(raw);
   pad.forEach((p, i) => p(menu || match.state === 'results' ? [.035, .02, .025, .01][i] : 0));
   if (menu) {
     renderHero(); return; // the deploy screen's enlarged print (render/hero.js)
@@ -51,7 +52,9 @@ renderer.setAnimationLoop(() => {
   if ((!match.paused || NET.on) && match.state !== 'results') { acc += dt; while (acc >= H) { step(H); acc -= H; } } // (an online match keeps running while you're in the pause menu)
   const P = player;
   // camera
-  if (KS.missile && P.alive) { const m = KS.missile; camera.position.copy(m.pos); camera.rotation.set(m.pitch, m.yaw, 0); $('chopInfo').textContent = `${Math.max(0, m.pos.y).toFixed(0)} m · ${W.firing ? 'BOOST' : ''}`; }
+  const kcCam = killcamCam(raw); // headshot bullet cam owns the camera
+  if (kcCam) { /* render/killcam.js placed it */ }
+  else if (KS.missile && P.alive) { const m = KS.missile; camera.position.copy(m.pos); camera.rotation.set(m.pitch, m.yaw, 0); $('chopInfo').textContent = `${Math.max(0, m.pos.y).toFixed(0)} m · ${W.firing ? 'BOOST' : ''}`; }
   else if (KS.chopper && P.alive) { // on-rails orbit 32 m above Foundry
     const c = KS.chopper; camera.position.set(Math.cos(c.ang) * 24, 32 + Math.sin(c.ang * 2) * 1.5, Math.sin(c.ang) * 20);
     camera.rotation.set(c.pitch + (view.shake ? rnd(-1, 1) * view.shake * .002 : 0), c.yaw, 0);
@@ -60,7 +63,7 @@ renderer.setAnimationLoop(() => {
     view.deathCam = null; camY = lerp(camY, P.h - .12, Math.min(1, dt * 14));
     // feel: landing dip, head bob + roll while moving, lean into strafes and slides, roll punch when hit
     if (P.onGround && !view.wasGround) view.land = clamp(-view.fallV / 9, 0, 1); view.wasGround = P.onGround; if (!P.onGround) view.fallV = P.vy;
-    view.land = Math.max(0, view.land - dt * 3); view.punch *= Math.pow(.004, dt);
+    view.land = Math.max(0, view.land - dt * 3); view.punch *= Math.pow(.004, dt); const kd = Math.pow(.0003, dt); view.kickP *= kd; view.kickY *= kd; // hit kick settles in ~250 ms
     const spd = Math.hypot(P.vel.x, P.vel.z), adsK = 1 - Math.pow(1 - W.ads, 2), sprintK = vm.userData.sprint || 0;
     view.bobA = lerp(view.bobA, P.onGround && spd > .5 && W.slideT <= 0 ? (1 - adsK * .8) * Math.min(spd / MOVE.walk, 1.6) : 0, Math.min(1, dt * 8));
     view.slideK = lerp(view.slideK, W.slideT > 0 ? 1 : 0, Math.min(1, dt * 10));
@@ -74,8 +77,8 @@ renderer.setAnimationLoop(() => {
       const want = eyeP.clone().addScaledVector(r, chase ? .1 : lerp(.78, .55, adsK)).add(new V3(0, chase ? .55 : .12, 0)).addScaledVector(f, -(chase ? 4.2 : lerp(2.4, 1.3, adsK)));
       const d = want.clone().sub(eyeP), len = d.length(); d.divideScalar(len); const hit = worldHit(eyeP, d, len + .25);
       camera.position.copy(eyeP).addScaledVector(d, hit ? Math.max(.2, hit.t - .25) : len);
-      camera.rotation.set(P.pitch + shx, P.yaw + shy, view.lean * .4 + view.punch);
-    } else { camera.position.copy(eyeP); camera.rotation.set(P.pitch + shx, P.yaw + shy, roll); }
+      camera.rotation.set(P.pitch + shx + view.kickP, P.yaw + shy + view.kickY, view.lean * .4 + view.punch);
+    } else { camera.position.copy(eyeP); camera.rotation.set(P.pitch + shx + view.kickP, P.yaw + shy + view.kickY, roll); }
     if (W.slideT > 0 && P.onGround && (view.slideDustT -= dt) <= 0) { view.slideDustT = .045; puff(new V3(P.pos.x, P.pos.y + .08, P.pos.z), 0xa59e92, { size: .25, grow: 2.2, life: .8, rise: .18, alpha: .4, v: new V3(-P.vel.x * .12, 0, -P.vel.z * .12) }); }
     if (view.land > .55 && view.land < .62) for (let i = 0; i < 3; i++) puff(new V3(P.pos.x + rnd(-.3, .3), P.pos.y + .05, P.pos.z + rnd(-.3, .3)), 0xa59e92, { size: .3, grow: 2, life: .7, rise: .1, alpha: .35 });
   } else if (view.deathCam) {
@@ -83,8 +86,8 @@ renderer.setAnimationLoop(() => {
   }
   view.shake = Math.max(0, view.shake - dt * 4);
   const ads = 1 - Math.pow(1 - W.ads, 2);
-  camera.fov = lerp(hipVfov(), hipVfov() * G.adsFovRatio, ads) + ((vm.userData.sprint || 0) * 4 + view.slideK * 7) * (1 - ads); camera.updateProjectionMatrix(); // speed widens the view
-  const scoped = (G.scope || realOptic(G.id)) && W.ads > .85 && P.alive; $('scope').style.display = scoped ? 'block' : 'none'; // (a real model with a built-in optic aims through it too)
+  if (!kcCam) camera.fov = lerp(hipVfov(), hipVfov() * G.adsFovRatio, ads) + ((vm.userData.sprint || 0) * 4 + view.slideK * 7) * (1 - ads); camera.updateProjectionMatrix(); // speed widens the view
+  const scoped = (G.scope || realOptic(G.id)) && W.ads > .85 && P.alive && !kcCam; $('scope').style.display = scoped ? 'block' : 'none'; // (a real model with a built-in optic aims through it too)
 
   // viewmodel pose: hip/ads/sprint + sway + bob + kick + reload
   const sp = Math.hypot(P.vel.x, P.vel.z); bobT += dt * (sp > .5 && P.onGround ? 8 * (sp / MOVE.walk) * .8 : 0);
@@ -159,6 +162,6 @@ renderer.setAnimationLoop(() => {
   const dp = dust.geometry.attributes.position; for (let i = 0; i < dp.count; i++) dp.setY(i, (dp.getY(i) + dt * .08) % 7.2); dp.needsUpdate = true;
 
   renderer.autoClear = true; if (S.gfx) composer.render(dt); else renderer.render(scene, camera);
-  if (P.alive && match.state !== 'results' && !scoped && !KS.chopper && !KS.missile && !view.tp) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, vmCam); }
+  if (P.alive && !kcCam && match.state !== 'results' && !scoped && !KS.chopper && !KS.missile && !view.tp) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, vmCam); }
   updateHUD(dt);
 });

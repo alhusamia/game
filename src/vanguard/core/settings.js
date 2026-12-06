@@ -1,7 +1,7 @@
 // Player settings + profile (levels / XP), saved in localStorage.
 
 // ---------- settings + profile (saved in this browser) ----------
-export const DEF = { sens: 1, ads: .6, fov: 90, invert: false, shake: true, volume: .8, diff: 1, gfx: true, cls: 0, map: 'foundry', mode: 'tdm', cam: 'fp' };
+export const DEF = { sens: 1, ads: .6, fov: 90, invert: false, shake: true, killcam: true, volume: .8, diff: 1, gfx: true, cls: 0, map: 'foundry', mode: 'tdm', cam: 'fp' };
 export const S = Object.assign({}, DEF, JSON.parse(localStorage.getItem('vanguard-settings') || '{}'));
 export const saveS = () => localStorage.setItem('vanguard-settings', JSON.stringify(S)); // hostility: every other player in FFA, the other team otherwise
 export const prof = Object.assign({ level: 1, xp: 0, matches: 0, wins: 0, kills: 0, deaths: 0 }, JSON.parse(localStorage.getItem('vanguard-profile') || '{}'));

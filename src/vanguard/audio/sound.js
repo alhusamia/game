@@ -61,7 +61,7 @@ export const SND = {
   },
   hit(kind) {
     if (kind === 'kill') { tone(1600, .05, { type: 'triangle', vol: .12 }); tone(2400, .09, { type: 'triangle', vol: .12, delay: .05 }); }
-    else if (kind === 'head') tone(3200, .08, { type: 'triangle', vol: .12 });
+    else if (kind === 'head') { tone(3400, .16, { type: 'triangle', vol: .13 }); tone(5100, .1, { type: 'sine', vol: .06 }); noise(.03, { freq: 6000, type: 'highpass', vol: .08 }); } // metallic helmet dink: ringing body + overtone + click
     else tone(2200, .035, { type: 'square', vol: .05 });
   },
   hurt() { tone(120, .12, { to: 70, vol: .25 }); noise(.08, { freq: 600, vol: .15 }); },

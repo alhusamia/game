@@ -1,7 +1,7 @@
 // Player movement and actions per simulation step.
 import { SND, noise, tone } from '../audio/sound.js';
 import { MOVE, RULES } from '../config/tuning.js';
-import { match } from '../core/state.js';
+import { match, view } from '../core/state.js';
 import { S, saveS } from '../core/settings.js';
 import { V3, clamp } from '../core/util.js';
 import { player } from './characters.js';
@@ -73,7 +73,7 @@ export function playerStep(h) {
   const busy = W.switchT > 0 || W.meleeT > 0 || W.grenT > 0 || P.climbing; // (both hands on the ladder)
   W.ads = clamp(W.ads + (W.adsHeld && W.reloadT <= 0 && !busy && !sprinting && live ? 1 : -1) * h / G.adsTime, 0, 1);
   W.fireCd = Math.max(W.fireCd - h, -h);
-  if (live && (W.firing || (G.semi && W.pull)) && !busy && W.reloadT <= 0 && W.sprintT >= G.sprintToFire && W.fireCd <= 0 && !KS.selecting) { playerFire(); W.fireCd += 60 / G.rpm; W.pull = false; if (G.semi) W.firing = false; } // semi-auto: one shot per click
+  if (live && (W.firing || (G.semi && W.pull)) && !busy && W.reloadT <= 0 && W.sprintT >= G.sprintToFire && W.fireCd <= 0 && !KS.selecting && !view.kc) { playerFire(); W.fireCd += 60 / G.rpm; W.pull = false; if (G.semi) W.firing = false; } // semi-auto: one shot per click
   const sp = W.ads > .5 ? G.ads : G.hip; W.bloom = Math.max(0, W.bloom - sp.recover * h);
   if (W.shots && match.time - W.lastShot > Math.max(.1, 60 / G.rpm + .05)) { // burst over → return 60% of vertical recoil over 400 ms
     W.returnLeft = W.burstPitch * G.recoilReturn; W.returnRate = W.returnLeft / G.recoilReturnTime; W.burstPitch = 0; W.shots = 0;
