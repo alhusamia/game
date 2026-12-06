@@ -49,6 +49,8 @@ let hoverT = 0;
 export const SND = {
   hover() { const n = performance.now(); if (n - hoverT < 80) return; hoverT = n; noise(.012, { freq: 2600, type: 'highpass', vol: .03, bus: uiBus }); },
   click() { tone(200, .045, { to: 120, vol: .14, bus: uiBus }); noise(.01, { freq: 3000, type: 'highpass', vol: .05, bus: uiBus }); },
+  confirm() { tone(520, .07, { to: 880, type: 'triangle', vol: .1, bus: uiBus }); tone(130, .12, { to: 70, vol: .16, bus: uiBus }); noise(.03, { freq: 1800, type: 'bandpass', vol: .06, bus: uiBus }); }, // a rising chirp over a low thump
+  back() { tone(420, .06, { to: 260, type: 'triangle', vol: .08, bus: uiBus }); noise(.012, { freq: 2400, type: 'highpass', vol: .04, bus: uiBus }); },
   stepAt(pos, run) { // an enemy footstep: quieter with distance, panned to where it is
     const d = pos.distanceTo(camera.position), rel = angDiff(Math.atan2(-(pos.x - camera.position.x), -(pos.z - camera.position.z)), player.yaw);
     noise(.05, { freq: run ? 1300 : 950, type: 'bandpass', vol: clamp(1 - d / 22, 0, 1) * (run ? .08 : .05), q: 1.5, pan: -Math.sin(rel) * .8 });

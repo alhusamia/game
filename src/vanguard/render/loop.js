@@ -15,7 +15,7 @@ import { heroCam, renderHero } from './hero.js';
 import { camera, composer, flashLight, hipVfov, renderer, scene } from './scene.js';
 import { botRifle, poseSoldier } from './soldiers.js';
 import { grenadeAnim, inspectAnim, meleeAnim, reloadAnim, switchAnim } from './reload-anim.js';
-import { realOptic, syncReal } from './gun-models.js';
+import { realOptic, syncReal, wearSkin } from './gun-models.js';
 import { poseArms } from './arms.js';
 import { fromAngles, los, worldHit } from '../world/collision.js';
 import { flash, grenadeArm, knifeArm, vm, vmCam, vmFlashLight, vmScene } from './viewmodel.js';
@@ -136,7 +136,7 @@ renderer.setAnimationLoop(() => {
     const bu = body.userData;
     if (view.tp && P.mesh !== body) { P.mesh = body; body.visible = bu.gun.visible = true; bu.deadT = 0; }
     if (!view.tp && P.mesh === body) { P.mesh = null; body.visible = bu.gun.visible = bu.muzzle.visible = false; }
-    if (view.tp && bu.gunId !== G.id) { scene.remove(bu.gun); bu.gun = botRifle(G.id); bu.gunId = G.id; scene.add(bu.gun); }
+    if (view.tp && bu.gunId !== G.id + (G.skin || '')) { scene.remove(bu.gun); bu.gun = wearSkin(botRifle(G.id), G.id, G.skin); bu.gunId = G.id + (G.skin || ''); scene.add(bu.gun); }
     P.aimHold = !P.sprinting && W.slideT <= 0; P.slideK = view.slideK;
   }
   // soldiers

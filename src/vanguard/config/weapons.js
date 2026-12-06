@@ -36,9 +36,10 @@ export const ATT = {
   mag: [{ id: 'std', name: 'Standard' }, { id: 'ext', name: 'Extended', fx: { mag: .5, reload: .15, move: -.02 } }, { id: 'fast', name: 'Fast', fx: { mag: -.1, reload: -.3 } }],
 };
 export const ATT_SLOTS = { optic: 'Optic', barrel: 'Barrel', under: 'Underbarrel', mag: 'Magazine' };
-export const allowedAtt = (wid, slot) => wid === 'pistol' || (WEAPONS[wid].scope && slot === 'optic') || (wid === 'sr' && slot === 'under') || (wid === 'sg' && slot === 'mag') ? [] : ATT[slot]; // scoped guns: fixed scope; shotgun: tube-fed
+export const allowedAtt = (wid, slot) => wid === 'pistol' || ((WEAPONS[wid].scope || wid === 'lmg') && slot === 'optic') || ((wid === 'sr' || wid === 'sg') && slot === 'under') || (wid === 'sg' && slot === 'mag') ? [] : ATT[slot]; // scoped guns (and the LMG, its model carries a magnified sight): fixed optic; shotgun: tube-fed, and its pump is the foregrip
+export const validAtt = (wid, att = {}) => Object.fromEntries(Object.entries(att).filter(([sl, id]) => allowedAtt(wid, sl).some(a => a.id === id))); // (a saved class may hold one its gun no longer takes)
 export function stats(wid, att = {}) {
-  const b = WEAPONS[wid], g = structuredClone(b); g.id = wid; g.att = { ...att }; g.quiet = false;
+  const b = WEAPONS[wid], g = structuredClone(b); g.id = wid; g.att = validAtt(wid, att); g.quiet = false;
   const fx = { range: 0, adsTime: 0, move: 0, recoilV: 0, spread: 0, mag: 0, reload: 0, adsFovRatio: 0 };
   for (const slot of ['optic', 'barrel', 'under', 'mag']) {
     const a = allowedAtt(wid, slot).find(x => x.id === att[slot]); if (!a) continue;

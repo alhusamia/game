@@ -6,7 +6,7 @@ import { V3, rnd } from '../core/util.js';
 import { STIPPLE } from './materials.js';
 import { assetsReady, envTex } from './scene.js';
 import { makeWeapon } from './weapon-models.js';
-import { wearReal } from './gun-models.js';
+import { wearReal, wearSkin } from './gun-models.js';
 import { arms } from './arms.js';
 
 // viewmodel layer (separate camera → never clips into walls)
@@ -111,7 +111,7 @@ export function buildViewmodel(g) { // the equipped gun + gloved hands + muzzle 
   if (g.id === 'sg') { const s = new THREE.Mesh(new THREE.CylinderGeometry(.0105, .0105, .066, 14), new THREE.MeshStandardMaterial({ color: 0x9a2020, roughness: .6 })); // a shell in the fingers while loading
     s.rotation.x = Math.PI / 2; s.position.set(.0, .032, -.01); s.visible = false; w.userData.lhand.add(s); w.userData.handShell = s; }
   attachFlash(w); flash.userData.keep = true;
-  if (wearReal(w, g.id)) return w; // a real model (render/gun-models.js): nothing left to merge
+  if (wearReal(w, g.id)) { wearSkin(w, g.id, g.skin); attachFlash(w); return w; } // (again: the muzzle moved onto the real barrel's end) // a real model (render/gun-models.js): nothing left to merge
   // one draw per material for every part that doesn't move on its own (~70 draws → ~15); the magazine / pump, bolt / slide stay separate
   const keep = new Set([w.userData.mag, w.userData.ch, flash, w.userData.lhand].filter(Boolean)), byMat = new Map(), parts = [];
   w.updateMatrixWorld(true); const inv = w.matrixWorld.clone().invert();

@@ -25,13 +25,13 @@ const BUILT = new Map();
 export function equip(i) { // swap to slot i: stats, ammo and viewmodel
   SLOT[cur].mag = W.mag; SLOT[cur].reserve = W.reserve;
   cur = i; G = SLOT[i].G; W.mag = SLOT[i].mag; W.reserve = SLOT[i].reserve;
-  const key = G.id + JSON.stringify(G.att || {}); vm.remove(rifle); rifle = BUILT.get(key); // built once per gun + attachments: rebuilding on every spawn / swap leaked GPU memory
+  const key = G.id + JSON.stringify(G.att || {}) + (G.skin || ''); vm.remove(rifle); rifle = BUILT.get(key); // built once per gun + attachments: rebuilding on every spawn / swap leaked GPU memory
   if (rifle) attachFlash(rifle); else BUILT.set(key, rifle = buildViewmodel(G));
   vm.add(rifle); POSE = rifle.userData.pose;
   W.bloom = 0; W.shots = 0; W.burstPitch = 0; $('wname').textContent = G.full;
 }
 export function resetWeapon() {
-  const c = CLASSES[S.cls] || CLASSES[0], wid = classWeapon(c), p = stats(wid, c.att), s2 = stats('pistol');
+  const c = CLASSES[S.cls] || CLASSES[0], wid = classWeapon(c), p = Object.assign(stats(wid, c.att), { skin: c.skin }), s2 = stats('pistol');
   PK = new Set(Object.values(c.perks)); MYSTREAKS = [...c.streaks].sort((a, b) => STREAKS[a].kills - STREAKS[b].kills);
   if (has('fast')) for (const g of [p, s2]) { g.reloadTac *= .7; g.reloadEmpty *= .7; }
   if (has('double')) for (const g of [p, s2]) g.sprintToFire *= .6;

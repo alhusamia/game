@@ -16,8 +16,9 @@ const SET_ROWS = [
   ['gfx', 'High quality graphics', 'Ambient occlusion and bloom. Turn off if the game stutters'],
   ['cam', 'Camera view', 'Also switch in a match with V', { fp: 'First person', tps: 'Over the shoulder', chase: 'Chase' }],
 ];
+let opener = null;
 export function openSettings() {
-  $('settings').classList.remove('hidden');
+  if ($('settings').classList.contains('hidden')) opener = document.activeElement; $('settings').classList.remove('hidden');
   $('setRows').innerHTML = SET_ROWS.map(([key, label, desc, min, max, st]) => typeof min === 'object'
     ? `<label class="set"><span>${label}<span class="sm">${desc}</span></span><select data-k="${key}">${Object.entries(min).map(([v, t]) => `<option value="${v}" ${S[key] === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`
     : min === undefined
@@ -29,6 +30,7 @@ export function openSettings() {
   $('setRows').querySelector('input').focus();
 }
 $('setBtn').onclick = () => { SND.click(); openSettings(); };
-$('setClose').onclick = () => { SND.click(); $('settings').classList.add('hidden'); };
+const closeSettings = () => { $('settings').classList.add('hidden'); opener?.focus?.(); }; // (focus back where it was: keyboard players keep their place)
+$('setClose').onclick = () => { SND.back(); closeSettings(); };
 $('setReset').onclick = () => { Object.assign(S, DEF); saveS(); applyVolume(); openSettings(); };
-addEventListener('keydown', e => { if (e.code === 'Escape' && !$('settings').classList.contains('hidden')) $('settings').classList.add('hidden'); });
+addEventListener('keydown', e => { if (e.code === 'Escape' && !$('settings').classList.contains('hidden')) closeSettings(); });

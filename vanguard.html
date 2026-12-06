@@ -5,34 +5,40 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vanguard</title>
 <link rel="stylesheet" href="/src/vanguard/style.css">
+<link rel="stylesheet" href="/src/vanguard/menu.css">
 </head>
 <body>
 <canvas id="game"></canvas>
 
-<!-- ============ DEPLOY ============ -->
-<div id="deploy" class="screen sheet">
-  <header class="sheet-head">
-    <div class="mast"><h1 class="wordmark">VANGUARD</h1><p class="tagline">Tactical shooter · free in your browser, no install</p><p class="device-note">Vanguard is played with a keyboard and mouse: open this page on a computer to deploy.</p></div>
-    <div class="record" aria-label="Your record"><div class="stats" id="stats"></div><div class="lvbar" aria-hidden="true"><i id="pXp"></i></div><span id="pLv" hidden>1</span></div>
-    <nav class="sheet-nav" aria-label="Menu"><button class="pen" id="editBtn">Loadouts</button><button class="pen" id="setBtn">Settings</button></nav>
+<!-- ============ MENU ============ -->
+<div id="deploy" class="screen menu">
+  <header class="m-top">
+    <h1 class="wordmark">VANGUARD</h1>
+    <div class="m-record" aria-label="Your record"><div class="stats" id="stats"></div><div class="lvbar" aria-hidden="true"><i id="pXp"></i></div><span id="pLv" hidden>1</span></div>
   </header>
-  <main class="sheet-body">
-    <section class="print-col" aria-label="Your operator">
-      <figure class="print"><div id="printWin" class="print-win"><div id="scaleBar" class="scalebar" hidden><span></span></div></div>
-        <figcaption><div class="cap"><span id="capClass" class="cap-class">Assault</span><span id="capGun" class="cap-gun"></span><span id="goSum" class="cap-sum"></span></div>
-          <button class="deploy" id="deployBtn">DEPLOY</button></figcaption></figure>
-      <div class="strip classes" id="classes" role="group" aria-label="Choose a class"></div>
-    </section>
-    <section class="roll" aria-label="Match">
-      <div class="roll-group"><h2 class="roll-h">Mode</h2>
-        <div class="strip modes"><div class="mode-frames" id="modeSel" role="group" aria-label="Game mode"></div>
-          <div class="rebate" role="group" aria-label="Bot difficulty"><span class="rebate-k">Bots</span><span class="rebate-v" id="diff"></span></div></div></div>
-      <div class="roll-group"><h2 class="roll-h">Map</h2><div class="strip maps" id="mapSel" role="group" aria-label="Map"></div></div>
-      <div class="roll-group online" id="online" aria-label="Play with friends"></div>
-    </section>
-  </main>
-  <footer class="sheet-foot">
+  <p class="device-note">Vanguard is played with a keyboard and mouse: open this page on a computer to deploy.</p>
+  <nav class="m-stack" aria-label="Main menu">
+    <button class="m-play" data-go="pPlay">Play</button>
+    <button class="m-item" id="editBtn">Loadouts</button>
+    <button class="m-item" data-go="pOnline">Online</button>
+    <button class="m-item" id="setBtn">Settings</button>
+  </nav>
+  <section class="m-op" aria-label="Your operator">
+    <div class="cap"><span id="capClass" class="cap-class">Assault</span><span id="capGun" class="cap-gun"></span></div>
+    <div class="classes" id="classes" role="group" aria-label="Choose a class"></div>
+  </section>
+  <footer class="m-foot"><button class="m-link" data-go="pInfo">Controls &amp; credits</button><span class="m-hint"><kbd>Esc</kbd> back</span></footer>
+
+  <section id="pPlay" class="m-panel" hidden aria-label="Play">
+    <h2 class="m-h">Mode</h2><div class="tiles modes" id="modeSel" role="group" aria-label="Game mode"></div>
+    <div class="m-row"><h2 class="m-h">Bots</h2><div class="seg" id="diff" role="group" aria-label="Bot difficulty"></div></div>
+    <h2 class="m-h">Map</h2><div class="tiles maps" id="mapSel" role="group" aria-label="Map"></div>
+    <div class="m-go"><span id="goSum" class="m-sum"></span><button class="deploy" id="deployBtn">DEPLOY</button></div>
+  </section>
+  <section id="pOnline" class="m-panel" hidden aria-label="Play with friends"><div class="online" id="online"></div></section>
+  <section id="pInfo" class="m-panel" hidden aria-label="Controls and credits"><h2 class="m-h">Controls</h2>
     <p class="keys"><b>WASD</b> move · <b>Shift</b> sprint · <b>C</b> crouch / slide · <b>Space</b> jump · <b>Mouse</b> aim &amp; fire · <b>Right-click</b> aim down sights · <b>R</b> reload · <b>F</b> knife · <b>T</b> inspect · <b>G</b> grenade · <b>Q</b> / <b>1</b> <b>2</b> swap weapon · <b>4</b> <b>5</b> <b>6</b> killstreaks · <b>V</b> camera view · <b>Tab</b> scoreboard · <b>Esc</b> pause</p>
+    <h2 class="m-h">Credits</h2>
     <p class="credits">3D models (Sketchfab, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>):
       <a href="https://sketchfab.com/3d-models/slum-area-village-lowpoly-b6877a2e54b844c5b96bc5eab80f2512" target="_blank" rel="noopener">Slum Area Village Lowpoly</a> by 00amza ·
       <a href="https://sketchfab.com/3d-models/low-poly-city-v2-9c06dab22dfa4292b5d6390a5148dda4" target="_blank" rel="noopener">Low_poly City v2</a> by Riyan ·
@@ -47,12 +53,12 @@
       <a href="https://sketchfab.com/3d-models/remington-870-shotgun-6db0ad4764d14eee8f063eea3600071b" target="_blank" rel="noopener">Remington 870 Shotgun</a> by Milin Andrei ·
       <a href="https://sketchfab.com/3d-models/colt-m1911-26adfd631730494ab0fc80c806eada77" target="_blank" rel="noopener">Colt M1911</a> by Ole Gunnar Isager ·
       <a href="https://sketchfab.com/3d-models/first-person-arms-e3c42c05b22944e5839deb8e003f0987" target="_blank" rel="noopener">First Person arms</a> by DJMaesen — fitted and posed for the game.</p>
-  </footer>
+  </section>
 </div>
 
 <!-- ============ LOADING ============ -->
-<div id="loading" class="screen hidden"><div class="splash">
-  <div class="label" id="loadMode">Team Deathmatch</div><div class="display" id="mapTitle">FOUNDRY</div>
+<div id="loading" class="screen hidden"><img id="ldArt" class="ld-art" alt=""><div class="splash">
+  <div class="label" id="loadMode">Team Deathmatch</div><div class="display" id="mapTitle">FOUNDRY</div><p class="ld-rules" id="ldRules"></p>
   <div class="bar"><i id="loadBar"></i></div><div class="sm" id="tip"></div>
 </div></div>
 
@@ -105,8 +111,8 @@
   <label class="label" for="loName" style="display:block">Class name</label>
   <input id="loName" maxlength="18" style="display:block;width:100%;height:40px;margin:6px 0 16px;background:var(--bg-base);border:1px solid var(--border-default);border-radius:var(--r-md);color:var(--text-primary);font:inherit;padding:0 12px">
   <div class="label">Primary weapon</div><div class="strip wgrid" id="loWeapons" role="group" aria-label="Primary weapon"></div>
+  <div class="label">Stats <span class="muted" style="text-transform:none;letter-spacing:0">· against the stock gun · hover an attachment to preview it</span></div><div id="loStats" style="margin:8px 0 16px"></div>
   <div class="label">Attachments</div><div id="loAtt" style="margin:8px 0 16px"></div>
-  <div class="label">Stats <span class="muted" style="text-transform:none;letter-spacing:0">· compared with no attachments</span></div><div id="loStats" style="margin:8px 0 16px"></div>
   <div class="label">Secondary</div><div class="sm" style="margin:6px 0 16px">Pistol-45 “Sparrow” · switch with Q, 1 / 2 or the mouse wheel</div>
   <div class="label">Perks · one per slot</div><div id="loPerks" style="margin:8px 0 16px"></div>
   <div class="label">Killstreaks · pick 3 <span class="muted" style="text-transform:none;letter-spacing:0">· kills in one life, activate with 4 / 5 / 6</span></div><div class="ksrow" id="loStreaks"></div>

@@ -1,64 +1,55 @@
-// The deploy screen's enlarged print: the real operator holding the chosen class's real gun, held mid-stride at full height
-// against a lit grey studio backdrop, rendered only inside the print's box on the page (#printWin) and shown in black and white
-// (the contact-sheet world). A red pencil scale bar under the gun carries its real length (#scaleBar).
+// The menu's full-screen backdrop: the real operator holding the chosen class's real gun (the same held mid-stride pose as before),
+// standing on a 12 m disc of the maps' concrete under one shadowed spot key and a cool rim, the edges falling into near-black fog.
+// The camera drifts ±4° round the figure over 20 s; the figure sits right of centre so the menu's stack reads on the left.
 import * as THREE from 'three';
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { scan } from './materials.js';
 import { assetsReady, envTex, renderer } from './scene.js';
-import { GUNS, gunsReady } from './gun-models.js';
+import { gunsReady, wearSkin } from './gun-models.js';
+import { renderSmith, thumbFrame } from './gunsmith.js';
 import { botRifle, makeSoldier, poseSoldier } from './soldiers.js';
 
-export const PAPER = 0xcfcfcd; // the sheet (CSS --paper is the same grey)
+const BG = 0x0d0f10; // = the menu's --m-bg
 export const heroScene = new THREE.Scene();
-heroScene.background = (() => { // a studio backdrop: light falling off from behind the subject toward the edges
-  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), r = g.createRadialGradient(150, 150, 10, 128, 128, 190);
-  r.addColorStop(0, '#9a9a97'); r.addColorStop(.55, '#6c6c69'); r.addColorStop(1, '#3a3a38'); g.fillStyle = r; g.fillRect(0, 0, 256, 256);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-})();
+heroScene.background = new THREE.Color(BG); heroScene.fog = new THREE.Fog(BG, 6.6, 11.5);
 export const heroCam = new THREE.PerspectiveCamera(26, 1, .1, 60);
-heroCam.position.set(3.55, 1.12, -2.9); heroCam.lookAt(.02, .9, -.2); // three-quarter from the rifle side, far enough for the whole figure
-{ // print lighting: a hard key from the camera's side, a soft fill, a rim that separates the figure from the backdrop
-  const key = new THREE.DirectionalLight(0xffffff, 3.6); key.position.set(3.2, 4.6, -2.2); key.castShadow = true;
-  Object.assign(key.shadow.camera, { left: -2, right: 2, top: 3, bottom: -1, near: .5, far: 15 }); key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -.0004;
-  const fill = new THREE.DirectionalLight(0xffffff, 1.1); fill.position.set(-2.5, 1.6, -3.2);
-  const rim = new THREE.DirectionalLight(0xffffff, 2.6); rim.position.set(-1.8, 2.6, 3);
-  heroScene.add(key, fill, rim, new THREE.HemisphereLight(0xffffff, 0x444444, .55));
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(4, 48), new THREE.ShadowMaterial({ opacity: .45 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; heroScene.add(floor);
+const T = new THREE.Vector3(.02, .8, -.2), BASE = Math.atan2(3.53, -2.7), DIST = 6.2, RISE = .42, DRIFT = 4 * Math.PI / 180, LOOP = 20; // camera: three-quarter from the rifle side (as the old print)
+{
+  const key = new THREE.SpotLight(0xfff0dc, 120, 16, .5, .6, 2); key.position.set(2.6, 5.2, -2.2); key.target.position.copy(T); key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -.0004; key.shadow.camera.near = 1; key.shadow.camera.far = 12;
+  const rim = new THREE.DirectionalLight(0xbcd0ff, 3.2); rim.position.set(-1.8, 2.6, 3);
+  heroScene.add(key, key.target, rim, new THREE.HemisphereLight(0xc8d0d8, 0x101010, .15));
+  const m = scan('worn_concrete_floor', 3), floor = new THREE.Mesh(new THREE.CircleGeometry(6, 64), new THREE.MeshStandardMaterial({ ...m, color: 0x4c4a47, roughness: .9 })); // 12 m, 4 m per texture repeat (as the maps' floors)
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; heroScene.add(floor);
 }
-assetsReady.then(() => { heroScene.environment = envTex; heroScene.environmentIntensity = .35; });
+assetsReady.then(() => { heroScene.environment = envTex; heroScene.environmentIntensity = .12; });
 
-let op = null, want = 'ar', gunId = null, rest = [];
+let op = null, want = 'ar', wantSkin = '', gunId = null, rest = [];
 const pose = { yaw: .35, pitch: .06, alive: true, target: null, aimHold: true, pos: new THREE.Vector3(), slideK: 0, onGround: true, vel: new THREE.Vector3() }; // aiming a touch high: chest up, head clear of the pack
 export const heroReady = Promise.all([assetsReady, gunsReady]).then(() => {
   op = makeSoldier(0); const u = op.userData;
-  for (const o of [op, u.gun, u.muzzle]) heroScene.add(o); // (made in the game scene; the print owns it)
+  for (const o of [op, u.gun, u.muzzle]) heroScene.add(o); // (made in the game scene; the backdrop owns it)
   u.muzzle.visible = false; op.traverse(o => { if (o.isMesh) o.castShadow = true; });
   for (const [n, a] of Object.entries(u.act)) a.setEffectiveWeight(n === 'Walk' ? 1 : 0); // mid-stride, rifle up
   rest = u.bones.map(b => b.quaternion.clone()); // the bind pose: restored before every frame's pose, so nothing accumulates
-  pose.mesh = op; setHero(want);
+  pose.mesh = op; setHero(want, wantSkin);
 });
-export function setHero(wid) { // the chosen class's primary (its real model; the code-built one if a model failed)
-  want = wid; if (!op || gunId === wid) return;
-  const u = op.userData; heroScene.remove(u.gun); u.gun = botRifle(wid); u.gun.castShadow = true; heroScene.add(u.gun); gunId = wid;
+export function setHero(wid, skin = '') { // the chosen class's primary in its skin (its real model; the code-built one if a model failed)
+  want = wid; wantSkin = skin; if (!op || gunId === wid + skin) return;
+  const u = op.userData; heroScene.remove(u.gun); u.gun = wearSkin(botRifle(wid), wid, skin); u.gun.castShadow = true; heroScene.add(u.gun); gunId = wid + skin;
 }
-const box = new THREE.Vector4(), bb = new THREE.Box3(), v = new THREE.Vector3();
-let barKey = '';
-export function renderHero() { // paper everywhere, the print inside its box
-  const el = document.getElementById('printWin'), r = el?.getBoundingClientRect();
-  renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight); renderer.autoClear = true; renderer.setClearColor(PAPER); renderer.clear();
-  if (!r || r.width < 2 || r.height < 2) return;
+// windows wider than 1920 px: the backdrop renders at half resolution into a target, then is drawn up to the screen (tone mapped there)
+let rt = null, shift = .19; const quad = new FullScreenQuad(new THREE.MeshBasicMaterial()), sz = new THREE.Vector2();
+export function renderHero() {
+  thumbFrame(); renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight); renderer.autoClear = true;
+  if (!document.getElementById('loadout').classList.contains('hidden')) return renderSmith(); // the loadout editor: the gunsmith instead of the operator
   if (op) { const u = op.userData; op.position.set(0, 0, 0); op.rotation.set(0, pose.yaw, 0); u.bones.forEach((b, i) => b.quaternion.copy(rest[i])); u.mixer.setTime(.55); u.aimP = pose.pitch; op.updateMatrixWorld(true); poseSoldier(pose, 1 / 60); } // (aim set outright: no ease-in) // a held moment: the same frame every time
-  heroCam.aspect = r.width / r.height; heroCam.updateProjectionMatrix();
-  box.set(r.left, innerHeight - r.bottom, r.width, r.height);
-  renderer.setViewport(box); renderer.setScissor(box); renderer.setScissorTest(true); renderer.render(heroScene, heroCam);
-  renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
-  scaleBar(r);
-}
-function scaleBar(r) { // the gun's on-print extent, a red pencil bar just under it, labelled with its real length
-  const bar = document.getElementById('scaleBar'); if (!bar) return;
-  if (!op || !GUNS[gunId]) { bar.hidden = true; return; }
-  bb.setFromObject(op.userData.gun); let x0 = 1e9, x1 = -1e9, y1 = -1e9;
-  for (let i = 0; i < 8; i++) { v.set(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).project(heroCam);
-    const sx = (v.x + 1) / 2 * r.width, sy = (1 - v.y) / 2 * r.height; x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y1 = Math.max(y1, sy); }
-  const k = `${Math.round(x0)},${Math.round(x1)},${Math.round(y1)},${gunId}`; if (k === barKey) return; barKey = k;
-  bar.hidden = false; Object.assign(bar.style, { left: `${x0}px`, width: `${x1 - x0}px`, top: `${y1 + 14}px` });
-  bar.querySelector('span').textContent = `${GUNS[gunId].len.toFixed(2)} m`;
+  const a = BASE + DRIFT * Math.sin(performance.now() / 1000 * 2 * Math.PI / LOOP);
+  heroCam.position.set(T.x + Math.sin(a) * DIST, T.y + RISE, T.z + Math.cos(a) * DIST); heroCam.lookAt(T);
+  const w = innerWidth, h = innerHeight, open = document.querySelector('.m-panel:not([hidden])') ? 1 : 0; shift += ((open ? .3 : .19) - shift) * .12; // figure right of centre; further right while a panel is open beside the stack
+  heroCam.aspect = w / h; heroCam.setViewOffset(w, h, -w * shift * Math.min(1, (w / h - 1) / .78), 0, w, h); // (less on a narrow window)
+  if (w <= 1920) { renderer.render(heroScene, heroCam); return; }
+  renderer.getDrawingBufferSize(sz).multiplyScalar(.5).floor();
+  if (!rt || rt.width !== sz.x || rt.height !== sz.y) { rt?.dispose(); rt = new THREE.WebGLRenderTarget(sz.x, sz.y, { type: THREE.HalfFloatType, samples: 4 }); quad.material.map = rt.texture; quad.material.needsUpdate = true; }
+  renderer.setRenderTarget(rt); renderer.render(heroScene, heroCam); renderer.setRenderTarget(null); quad.render(renderer);
 }

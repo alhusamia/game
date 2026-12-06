@@ -3,11 +3,11 @@ import { S } from '../core/settings.js';
 
 // ---------- game modes (chosen on the deploy screen; switching reloads, like maps) ----------
 export const MODES = {
-  tdm: { name: 'Team Deathmatch', short: 'TDM', desc: '6v6 · first to 75 kills', limit: 75 },
-  dom: { name: 'Domination', short: 'Domination', desc: '6v6 · hold flags A B C · first to 150', limit: 150 },
-  kc: { name: 'Kill Confirmed', short: 'Kill Confirmed', desc: '6v6 · grab enemy tags to score · first to 50', limit: 50 },
-  ffa: { name: 'Free-for-all', short: 'FFA', desc: '12 players · no teams · first to 25 kills', limit: 25 },
-  range: { name: 'Firing Range', short: 'Range', desc: 'no enemies · targets out to 60 m · try every weapon', limit: Infinity, practice: true },
+  tdm: { name: 'Team Deathmatch', short: 'TDM', desc: '6v6 · first to 75 kills', limit: 75, rules: 'Two teams of six. Every kill scores a point for your team; the first team to 75, or the leader when time runs out, wins.' },
+  dom: { name: 'Domination', short: 'Domination', desc: '6v6 · hold flags A B C · first to 150', limit: 150, rules: 'Stand in a flag zone to capture it. Each flag you hold scores a point every few seconds; first team to 150 wins.' },
+  kc: { name: 'Kill Confirmed', short: 'Kill Confirmed', desc: '6v6 · grab enemy tags to score · first to 50', limit: 50, rules: 'A kill only counts when someone picks up the dog tag it drops. Grab enemy tags to score; grab your own team’s to deny them.' },
+  ffa: { name: 'Free-for-all', short: 'FFA', desc: '12 players · no teams · first to 25 kills', limit: 25, rules: 'Everyone for themselves. First player to 25 kills wins.' },
+  range: { name: 'Firing Range', short: 'Range', desc: 'no enemies · targets out to 60 m · try every weapon', limit: Infinity, practice: true, rules: 'No enemies and no clock. Steel targets from 10 to 60 m, so you can learn every gun’s recoil and drop.' },
 };
 export const MODE_ID = MODES[S.mode] ? S.mode : 'tdm', MODE = MODES[MODE_ID], FFA = MODE_ID === 'ffa';
 export const foe = (a, b) => a !== b && (FFA || a.team !== b.team);

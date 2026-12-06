@@ -12,4 +12,6 @@ import { stats } from '../config/weapons.js';
 import { FLAGS, TAGS } from '../game/modes.js';
 
 if (import.meta.env.DEV && location.search.includes('framing')) import('./framing.js'); // framing check: await framingReport()
+if (import.meta.env.DEV && location.search.includes('menubudget')) import('./menu-budget.js'); // menu backdrop cost: await menuBudget()
+if (import.meta.env.DEV && location.search.includes('gunsheet')) import('./gun-sheet.js'); // every gun x attachment, two views: await gunSheet()
 if (import.meta.env.DEV) window.vanguard = { match, view, chars, player, KS, activateStreak, kill, SLOT, W, equip, stats, FLAGS, TAGS, S, scene, vmScene, renderer, SND, audio, camera, vmCam, composer };

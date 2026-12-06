@@ -12,7 +12,7 @@ import { W } from '../game/loadout.js';
 import { startMatch } from '../game/match.js';
 import { ffaPlace, playerWon } from '../game/modes.js';
 import { lock } from '../input/input.js';
-import { A } from '../render/scene.js';
+import { A, camera, renderer, scene } from '../render/scene.js';
 import { LOBBY, NET, hostStart, setDeployFlow, setHostGone } from '../net/sync.js';
 import { renderClasses } from './loadout-editor.js';
 import { renderOnline } from './online.js';
@@ -21,35 +21,46 @@ import { MAP, MAPS, MAP_ID } from '../world/maps.js';
 // =====================================================================
 // SCREENS
 // =====================================================================
-function setScreen(id) { for (const s of ['deploy', 'loading', 'results']) $(s).classList.toggle('hidden', s !== id); $('hud').classList.toggle('hidden', id !== 'hud'); if (id === 'hud' || id === 'results') $('game').style.filter = ''; } // (the black-and-white print is the menu's only)
-// a red grease-pencil box round whatever is chosen (drawn on: see .gp in style.css)
-export const MARK = '<svg class="gp" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M6 9C31 5 69 4 96 7c2 27 1 59-2 86-30 3-60 2-89-1C3 66 3 37 5 11l10-6"/></svg>';
-export function markPressed(root) { for (const b of root.querySelectorAll('[aria-pressed="true"]')) if (!b.querySelector('.gp')) b.insertAdjacentHTML('beforeend', MARK); } // the pencil circles every current choice
+function setScreen(id) { for (const s of ['deploy', 'loading', 'results']) $(s).classList.toggle('hidden', s !== id); $('hud').classList.toggle('hidden', id !== 'hud'); }
+// menu panels (Play, Online, Controls & credits): one open at a time beside the action stack; Esc closes it
+let panel = null;
+export function showPanel(id) {
+  panel = id; for (const p of document.querySelectorAll('.m-panel')) p.hidden = p.id !== id;
+  for (const b of document.querySelectorAll('#deploy [data-go]')) b.setAttribute('aria-current', b.dataset.go === id);
+  if (id) $(id).querySelector('[aria-pressed="true"], button:not(:disabled), input')?.focus();
+}
+for (const b of document.querySelectorAll('#deploy [data-go]')) b.onclick = () => { SND.click(); showPanel(panel === b.dataset.go ? null : b.dataset.go); };
+addEventListener('keydown', e => { // (capture: runs before the loadout / settings handlers, so one Esc closes only the top layer)
+  if (e.code !== 'Escape' || match.state !== 'deploy' || !panel || !$('loadout').classList.contains('hidden') || !$('settings').classList.contains('hidden')) return;
+  const back = document.querySelector(`#deploy [data-go="${panel}"]`); SND.back(); showPanel(null); back?.focus();
+}, true);
 export function toDeploy() {
-  match.state = 'deploy'; LOBBY.started = false; document.exitPointerLock?.(); setScreen('deploy'); $('game').style.filter = 'grayscale(1)'; // (LOBBY.started off: online, friends can join between matches) // the print is a black-and-white enlargement (no low-health tint on the menu)
+  match.state = 'deploy'; LOBBY.started = false; document.exitPointerLock?.(); setScreen('deploy'); // (LOBBY.started off: online, friends can join between matches)
   for (const c of chars) if (c.mesh) c.mesh.visible = false;
   $('pLv').textContent = prof.level; $('pXp').style.width = (prof.xp / xpToNext(prof.level) * 100) + '%';
   const kd = prof.deaths ? (prof.kills / prof.deaths).toFixed(2) : prof.kills.toFixed(2);
   $('stats').innerHTML = [['Level', prof.level], ['Matches', prof.matches], ['Wins', prof.wins], ['K/D', kd]].map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('');
   renderClasses();
-  $('diff').innerHTML = MODE.practice ? '<span class="rebate-none">none on the range</span>' : DIFF.map((d, i) => `<button aria-pressed="${i === S.diff}" data-i="${i}">${d.name}${i === S.diff ? MARK : ''}</button>`).join('');
-  for (const b of $('diff').children) b.onclick = () => { S.diff = +b.dataset.i; saveS(); SND.click(); toDeploy(); };
-  $('mapSel').innerHTML = Object.entries(MAPS).filter(([id, m]) => !m.practice || id === MAP_ID).map(([id, m], k) => `<button class="frame" aria-pressed="${id === MAP_ID}" data-id="${id}" title="${m.desc}">
-    <span class="edge">${k + 1}A</span><span class="shot">${m.practice ? '' : `<img src="${A[`ui/maps/${id}.jpg`]}" alt="" loading="lazy">`}</span><span class="name">${m.name}</span>${id === MAP_ID ? MARK : ''}</button>`).join('');
-  for (const b of $('mapSel').children) b.onclick = () => { if (b.dataset.id === MAP_ID) return; if (NET.on) { LOBBY.msg = 'Leave the room to change map or mode.'; LOBBY.err = true; return renderOnline(); } S.map = b.dataset.id; saveS(); SND.click(); location.reload(); }; // maps are built at load, so switching reloads
-  $('modeSel').innerHTML = Object.entries(MODES).map(([id, m], k) => `<button class="frame" aria-pressed="${id === MODE_ID}" data-id="${id}"><span class="edge">${k + 1}</span>
-    <span class="shot"><b>${m.name}</b><span>${m.desc}</span></span>${id === MODE_ID ? MARK : ''}</button>`).join('');
-  for (const b of $('modeSel').children) b.onclick = () => { if (b.dataset.id === MODE_ID) return; if (NET.on) { LOBBY.msg = 'Leave the room to change map or mode.'; LOBBY.err = true; return renderOnline(); } S.mode = b.dataset.id; saveS(); SND.click(); location.reload(); };
+  $('diff').innerHTML = MODE.practice ? '<span class="sm">none on the range</span>' : DIFF.map((d, i) => `<button aria-pressed="${i === S.diff}" data-i="${i}">${d.name}</button>`).join('');
+  for (const b of $('diff').children) b.onclick = () => { S.diff = +b.dataset.i; saveS(); SND.click(); toDeploy(); $('diff').children[S.diff]?.focus(); };
+  $('mapSel').innerHTML = Object.entries(MAPS).filter(([id, m]) => !m.practice || id === MAP_ID).map(([id, m]) => `<button class="tile" aria-pressed="${id === MAP_ID}" data-id="${id}" title="${m.desc}">
+    <span class="shot">${m.practice ? '' : `<img src="${A[`ui/maps/${id}.jpg`]}" alt="" loading="lazy">`}</span><span class="name">${m.name}</span></button>`).join('');
+  for (const b of $('mapSel').children) b.onclick = () => { if (b.dataset.id === MAP_ID) return; if (NET.on) { LOBBY.msg = 'Leave the room to change map or mode.'; LOBBY.err = true; return renderOnline(); } S.map = b.dataset.id; saveS(); SND.click(); sessionStorage.vgPanel = 'pPlay'; location.reload(); }; // maps are built at load, so switching reloads
+  $('modeSel').innerHTML = Object.entries(MODES).map(([id, m]) => `<button class="tile" aria-pressed="${id === MODE_ID}" data-id="${id}"><b>${m.name}</b><span>${m.desc}</span></button>`).join('');
+  for (const b of $('modeSel').children) b.onclick = () => { if (b.dataset.id === MODE_ID) return; if (NET.on) { LOBBY.msg = 'Leave the room to change map or mode.'; LOBBY.err = true; return renderOnline(); } S.mode = b.dataset.id; saveS(); SND.click(); sessionStorage.vgPanel = 'pPlay'; location.reload(); };
   $('goSum').textContent = `${MODE.name} · ${MAP.name}${MODE.practice ? '' : ` · ${DIFF[S.diff].name} bots`}`;
   renderOnline(); wireSounds();
+  if (sessionStorage.vgPanel) { showPanel(sessionStorage.vgPanel); delete sessionStorage.vgPanel; } // (back where you were after a map / mode reload)
 }
 const TIPS = ['Hold Tab for the scoreboard', 'Shift to sprint — you cannot fire while sprinting', 'Crouch while sprinting to slide', 'Recoil follows a pattern: learn it and pull against it', 'Right-click to aim down sights for tighter spread', 'Health regenerates after 5 seconds out of combat'];
 $('deployBtn').onclick = () => { if (NET.client) return; if (NET.host && hostStart()) return; deploy(); }; // online: the host's Deploy starts everyone (net/sync.js)
-function deploy() {
-  SND.click(); lock(); setScreen('loading'); match.state = 'loading';
+function deploy() { // the deploy screen: map art, the mode's rules, a tip, a 3 s bar while the world's shaders compile
+  SND.confirm(); lock(); showPanel(null); setScreen('loading'); match.state = 'loading';
+  $('ldArt').hidden = !!MAP.practice; if (!MAP.practice) $('ldArt').src = A[`ui/maps/${MAP_ID}.jpg`]; $('ldRules').textContent = MODE.rules;
   $('tip').textContent = pick(TIPS); const bar = $('loadBar'); bar.style.transition = 'none'; bar.style.width = '0';
-  requestAnimationFrame(() => { bar.style.transition = 'width 1.2s cubic-bezier(.16,1,.3,1)'; bar.style.width = '100%'; });
-  setTimeout(() => { setScreen('hud'); startMatch(); }, 1300);
+  requestAnimationFrame(() => { bar.style.transition = 'width 3s cubic-bezier(.2,.7,.2,1)'; bar.style.width = '100%'; });
+  const warm = renderer.compileAsync(scene, camera).catch(() => {});
+  Promise.all([warm, new Promise(r => setTimeout(r, 3000))]).then(() => { if (match.state === 'loading') { setScreen('hud'); startMatch(); } });
 }
 setDeployFlow(deploy);
 setHostGone(() => { if (match.state !== 'deploy') toDeploy(); }); // the host left: back to the sheet (the panel says why)
@@ -98,4 +109,4 @@ export function showResults() {
 }
 $('again').onclick = () => { if (NET.client) return; SND.click(); $('deployBtn').onclick(); }; // (online, only the host starts the next match)
 $('toMenu').onclick = () => { SND.click(); toDeploy(); };
-export function wireSounds() { for (const b of document.querySelectorAll('.btn,.seg button')) if (!b.dataset.snd) { b.dataset.snd = 1; b.addEventListener('mouseenter', SND.hover); } }
+export function wireSounds() { for (const b of document.querySelectorAll('.btn,.seg button,#deploy button,.sleeve button')) if (!b.dataset.snd) { b.dataset.snd = 1; b.addEventListener('mouseenter', SND.hover); b.addEventListener('focus', SND.hover); } }
