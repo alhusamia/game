@@ -27,7 +27,7 @@ bullet.add(body, tip, streak); bullet.visible = false; scene.add(bullet);
 const ov = document.createElement('div'); ov.id = 'kc'; ov.innerHTML = '<i></i><i></i><b>HEADSHOT</b><s></s>'; document.body.append(ov);
 
 // sounds: recordings if downloaded, else a stand-in
-const SND_FILES = { start: 'slowmo-shot.wav', fly: 'bullet-flyby.wav', impact: 'headshot.wav' }, bufs = {};
+const SND_FILES = { start: 'slowmo-shot.flac', fly: 'bullet-flyby.flac', impact: 'headshot.flac' }, bufs = {};
 for (const [k, f] of Object.entries(SND_FILES)) fetch(A[`sounds/killcam/${f}`]).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(a => audio.AC.decodeAudioData(a)).then(b => { bufs[k] = b; }).catch(() => {});
 function play(k, { vol = .9, rate = 1, delay = 0 } = {}) {
   const { AC, sfx } = audio; if (AC.state !== 'running') return;

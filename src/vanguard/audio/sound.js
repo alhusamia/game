@@ -22,7 +22,7 @@ verb.connect(openIR).connect(openG).connect(verbOut); verb.connect(roomIR); room
   for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
   openIR.buffer = b; }
 // outdoor impulse: Cthonophonic "Canyon Soundings", Site E Wide (KVR, CC0), folded to stereo and cut to 2 s
-fetch(A['sounds/reverb/ir-canyon.wav']).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { openIR.buffer = b; }).catch(() => {});
+fetch(A['sounds/reverb/ir-canyon.flac']).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { openIR.buffer = b; }).catch(() => {});
 roomIR.buffer = smallRoom(AC.sampleRate);
 export function smallRoom(sr, rt60 = .45) { // generated small-room impulse: a few early reflections off near walls, then a dense tail that loses its highs as it decays
   const len = Math.floor(sr * rt60 * 1.1), b = AC.createBuffer(2, len, sr);
@@ -71,7 +71,7 @@ export const pad = [loop(110), loop(164.81), loop(220), loop(329.6)];
 let hoverT = 0;
 // menu sounds: Kenney "UI Audio" (CC0, public/assets/sounds/ui); the synth versions play until a file has loaded
 const uiBufs = {};
-for (const k of ['hover', 'click', 'confirm', 'back']) fetch(A[`sounds/ui/${k}.wav`]).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { uiBufs[k] = b; });
+for (const k of ['hover', 'click', 'confirm', 'back']) fetch(A[`sounds/ui/${k}.flac`]).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { uiBufs[k] = b; });
 function ui(k, vol) { const b = uiBufs[k]; if (!b || AC.state !== 'running') return !!b; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g).connect(uiBus); s.start(); return true; }
 export const SND = {
   hover() { const n = performance.now(); if (n - hoverT < 80) return; hoverT = n; if (!ui('hover', .25)) noise(.012, { freq: 2600, type: 'highpass', vol: .03, bus: uiBus }); },

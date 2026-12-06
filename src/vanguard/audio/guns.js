@@ -18,40 +18,40 @@ const ACTION = {
 };
 export const RECORDED = {
   // BigSoundBank s2853 "Rifle: Shot #1" (a shotgun at a clay range) + s0397 "Shot of Winchester Magnum XTR", both CC0
-  sg: { near: 'shotgun-close.wav', far: 'shotgun-far.wav' },
+  sg: { near: 'shotgun-close.flac', far: 'shotgun-far.flac' },
   // BigSoundBank s0438 "Shot in .357 Magnum" (studio, CC0); dry: add an outdoor tail so it sits with the field recordings
-  pistol: { near: 'pistol-357.wav', dry: true, vol: .35 }, // vol: recordings differ in level; this sits a bit under the shotgun
+  pistol: { near: 'pistol-357.flac', dry: true, vol: .35 }, // vol: recordings differ in level; this sits a bit under the shotgun
   // Freesound 427596 "AR15 rifle shot" + 427597 "AR15 rifle shot from 50 yards away" by michorvath, both CC0 (mastered hot: low vol)
-  ar: { near: 'ar15-close.wav', far: 'ar15-50yd.wav', vol: .55, farVol: .4 },
+  ar: { near: 'ar15-close.flac', far: 'ar15-50yd.flac', vol: .55, farVol: .4 },
   // Freesound 414827 "Gun Version 2 with forward bolt" (9 mm + carbine, real, processed) by SuperPhat, CC0 — trimmed to start at the shot
-  smg: { near: 'smg-9mm.wav', vol: .5 },
+  smg: { near: 'smg-9mm.flac', vol: .5 },
   // Freesound 410442 "EnfieldRifle" (real WW2 bolt-action, layered) by SuperPhat, CC0
-  sr: { near: 'sniper-enfield.wav', vol: .85 }, // the loudest gun in the game
+  sr: { near: 'sniper-enfield.flac', vol: .85 }, // the loudest gun in the game
   // no free recording of these: the nearest real one, re-pitched (rate < 1 = deeper / slower) and toned (lp = duller)
-  br: { near: 'ar15-close.wav', far: 'ar15-50yd.wav', rate: .84, vol: .62, farVol: .45 },          // 7.62 battle rifle: heavier AR
-  dmr: { near: 'ar15-close.wav', far: 'ar15-50yd.wav', rate: .78, vol: .68, farVol: .5, dry: true }, // 7.62 semi: deepest rifle, bigger echo
-  smg2: { near: 'smg-9mm.wav', rate: .84, lp: 3200, vol: .58 },                                    // .45 SMG: lower, duller thump
-  lmg: { near: 'ar15-close.wav', far: 'ar15-50yd.wav', rate: .92, vol: .58, farVol: .42 },         // 5.56 LMG: AR body + heavy bolt (ACTION)
+  br: { near: 'ar15-close.flac', far: 'ar15-50yd.flac', rate: .84, vol: .62, farVol: .45 },          // 7.62 battle rifle: heavier AR
+  dmr: { near: 'ar15-close.flac', far: 'ar15-50yd.flac', rate: .78, vol: .68, farVol: .5, dry: true }, // 7.62 semi: deepest rifle, bigger echo
+  smg2: { near: 'smg-9mm.flac', rate: .84, lp: 3200, vol: .58 },                                    // .45 SMG: lower, duller thump
+  lmg: { near: 'ar15-close.flac', far: 'ar15-50yd.flac', rate: .92, vol: .58, farVol: .42 },         // 5.56 LMG: AR body + heavy bolt (ACTION)
 };
 // reload recordings (Freesound, CC0): serøutōnin--deprivəd 725397 M16, 674742 AK-47, 677160 Uzi, 674569 Browning Hi-Power,
 // 882671 SPAS-12, 881369 M60; Zott820 370345 Mosin Nagant bolt. Each step = [start, end] seconds inside its file.
 const RELOAD_SRC = {
-  m16: { file: 'reload-m16.wav', out: [.15, .95], in: [2.1, 2.7], charge: [4.1, 4.9] },
-  ak: { file: 'reload-ak47.wav', out: [.05, .55], in: [.8, 1.4] },
-  uzi: { file: 'reload-uzi.wav', out: [0, .6], in: [1.5, 2.3], charge: [3, 3.8] },
-  hipower: { file: 'reload-hipower.wav', out: [0, .5], in: [.95, 1.75], charge: [3.45, 4] },
-  spas: { file: 'reload-spas12.wav', shell: [.72, 1.25], charge: [2.2, 2.95] },
-  m60: { file: 'reload-m60.wav', out: [.2, 1.05], in: [2.5, 3.25], charge: [6, 6.7] },
-  mosin: { file: 'bolt-mosin.wav', out: [.05, .6], in: [.7, 1.4], bolt: [.05, 1.4], charge: [.05, 1.4] }, // charge: an empty reload ends with the bolt worked
+  m16: { file: 'reload-m16.flac', out: [.15, .95], in: [2.1, 2.7], charge: [4.1, 4.9] },
+  ak: { file: 'reload-ak47.flac', out: [.05, .55], in: [.8, 1.4] },
+  uzi: { file: 'reload-uzi.flac', out: [0, .6], in: [1.5, 2.3], charge: [3, 3.8] },
+  hipower: { file: 'reload-hipower.flac', out: [0, .5], in: [.95, 1.75], charge: [3.45, 4] },
+  spas: { file: 'reload-spas12.flac', shell: [.72, 1.25], charge: [2.2, 2.95] },
+  m60: { file: 'reload-m60.flac', out: [.2, 1.05], in: [2.5, 3.25], charge: [6, 6.7] },
+  mosin: { file: 'bolt-mosin.flac', out: [.05, .6], in: [.7, 1.4], bolt: [.05, 1.4], charge: [.05, 1.4] }, // charge: an empty reload ends with the bolt worked
 };
 // gun → [source, pitch, source of the charging handle when its own recording has none]
 const RELOAD = { ar: ['m16'], dmr: ['m16', .9], br: ['ak', 1, 'm16'], lmg: ['m60'], smg: ['uzi'], smg2: ['uzi', .9], pistol: ['hipower'], sg: ['spas'], sr: ['mosin'] };
 const reloadBufs = {};
 // real suppressed recordings (Freesound, CC0): areniporgen 828790 SIG P226 9 mm, Kodack 257364 silenced SMG,
 // areniporgen 737570 MacMillan Tac-50 .50 BMG. gun → [file, pitch, level, length cut s (0 = full)]
-const QUIET = { pistol: ['supp-p226.wav', 1, .17, 0], smg: ['supp-smg.wav', 1, .16, 0], smg2: ['supp-smg.wav', .88, .17, 0], // levels: about half the gun's normal shot
-  sr: ['supp-tac50.wav', 1, .29, 0], dmr: ['supp-tac50.wav', 1.12, .38, .7], br: ['supp-tac50.wav', 1.18, .36, .45],
-  ar: ['supp-tac50.wav', 1.3, .27, .35], lmg: ['supp-tac50.wav', 1.25, .36, .4], sg: ['supp-tac50.wav', 1.05, .4, .6] }; // rifles: the .50, pitched up and shortened
+const QUIET = { pistol: ['supp-p226.flac', 1, .17, 0], smg: ['supp-smg.flac', 1, .16, 0], smg2: ['supp-smg.flac', .88, .17, 0], // levels: about half the gun's normal shot
+  sr: ['supp-tac50.flac', 1, .29, 0], dmr: ['supp-tac50.flac', 1.12, .38, .7], br: ['supp-tac50.flac', 1.18, .36, .45],
+  ar: ['supp-tac50.flac', 1.3, .27, .35], lmg: ['supp-tac50.flac', 1.25, .36, .4], sg: ['supp-tac50.flac', 1.05, .4, .6] }; // rifles: the .50, pitched up and shortened
 const quietBufs = {};
 // casings (Freesound, CC0): Nox_Sound 490309 empty brass on concrete, 5 takes; rammbostein 436070 12-gauge hull on concrete
 const BRASS_DROPS = [[0, 1.25], [1.75, 2.7], [3.24, 3.95], [4.4, 5.5], [5.94, 7.05]], casing = {};
@@ -61,7 +61,7 @@ for (const [id, f] of Object.entries(RECORDED)) for (const k of ['near', 'far'])
   load(f[k]).then(b => { (recordings[id] ||= {})[k] = b; });
 for (const [k, r] of Object.entries(RELOAD_SRC)) load(r.file).then(b => { reloadBufs[k] = b; });
 for (const [id, [f]] of Object.entries(QUIET)) load(f).then(b => { quietBufs[id] = b; });
-load('casings-brass.wav').then(b => { casing.brass = b; }); load('casing-12ga.wav').then(b => { casing.hull = b; });
+load('casings-brass.flac').then(b => { casing.brass = b; }); load('casing-12ga.flac').then(b => { casing.hull = b; });
 const jit = (v, a = .06) => v * (1 + rnd(-a, a)); // no two shots identical (full-auto must not sound like one copy repeated)
 function sample(buf, { vol = .9, delay = 0, pan = 0, lp = 0, hp = 0, cut = 0, rate = 1, from = 0, dur = 0 } = {}) {
   if (AC.state !== 'running') return;
@@ -116,7 +116,7 @@ function farShot(pos, id = 'ar') {
 // SoftDistortionFX 398937 boots on a metal grate; OpenGameArt (CC0): mikeask "Steps in wood floor" (opengameart.org/node/83765).
 // Each file: single steps in 0.35 s slots, all at the same peak (wood has 7, the others 10). The surface comes from what's underfoot.
 const stepBufs = SND.steps = {}, synthStep = SND.step, synthStepAt = SND.stepAt, STEP_SLOTS = { walk: 10, run: 10, metal: 10, wood: 7 };
-for (const k of Object.keys(STEP_SLOTS)) fetch(A[`sounds/steps/steps-${k}.wav`]).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { stepBufs[k] = b; });
+for (const k of Object.keys(STEP_SLOTS)) fetch(A[`sounds/steps/steps-${k}.flac`]).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { stepBufs[k] = b; });
 const _feet = new V3(), DOWN = new V3(0, -1, 0);
 export const underfoot = p => worldHit(_feet.set(p.x, p.y + .3, p.z), DOWN, .6)?.surf; // 'concrete' for the ground
 function footstep(pos, run, vol, opt) { // false while the files load (caller falls back to the synth step)
@@ -131,8 +131,8 @@ SND.stepAt = (pos, run) => { // an enemy: quieter and duller with distance, pann
 // bullet impacts (Freesound, CC0): craigsmith 675951 bullets hitting metal targets, Fenodyrie 565914 brick on a concrete block,
 // worthahep88 319227/319228 rock hitting wood (made to stand in for bullets), unfa 221528 glass break, cedarstudios 148840 .22 ricochets.
 // [file, slot length s, hits in the file, volume, pitch]: each file holds single hits, one per slot
-const IMPACT = { concrete: ['impact-concrete.wav', .35, 8, .24, 1.35], metal: ['impact-metal.wav', .6, 8, .2, 1], wood: ['impact-wood.wav', .4, 2, .3, 1.1],
-  glass: ['impact-glass.wav', 1.2, 1, .22, 1], rico: ['ricochet.wav', .42, 3, .1, 1] }, impBufs = SND.impacts = {}, synthImpact = SND.impact;
+const IMPACT = { concrete: ['impact-concrete.flac', .35, 8, .24, 1.35], metal: ['impact-metal.flac', .6, 8, .2, 1], wood: ['impact-wood.flac', .4, 2, .3, 1.1],
+  glass: ['impact-glass.flac', 1.2, 1, .22, 1], rico: ['ricochet.flac', .42, 3, .1, 1] }, impBufs = SND.impacts = {}, synthImpact = SND.impact;
 for (const [k, [f]] of Object.entries(IMPACT)) fetch(A[`sounds/impacts/${f}`]).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { impBufs[k] = b; });
 function impactAt(k, d, pan, vol = 1) {
   const [, slot, n, v, rate] = IMPACT[k]; sample(impBufs[k], { vol: v * vol * (1 - d / 40), from: (Math.random() * n | 0) * slot, dur: slot * .96, rate: rate * rnd(.92, 1.08),
@@ -145,9 +145,9 @@ SND.impact = (surf, pos) => {
   impactAt(k, d, pan); if ((k === 'concrete' || k === 'metal') && impBufs.rico && Math.random() < .15) impactAt('rico', d, pan); // now and then a round whines off
 };
 // bullets passing you (Freesound, CC0): craigsmith 675946 bullets flying overhead (Hollywood mag effects), GO_s0unds123 730351 bullet fly-bys;
-// crack.wav: the sharp snaps from 730351, played on very close passes (a supersonic round cracks before it whizzes)
+// crack.flac: the sharp snaps from 730351, played on very close passes (a supersonic round cracks before it whizzes)
 const flyBufs = SND.flybys = {}; let lastWhiz = 0;
-for (const k of ['whiz', 'crack']) fetch(A[`sounds/impacts/${k}.wav`]).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { flyBufs[k] = b; });
+for (const k of ['whiz', 'crack']) fetch(A[`sounds/impacts/${k}.flac`]).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { flyBufs[k] = b; });
 SND.whiz = (pos, miss) => { // pos: where the round passed closest, miss: how close (m)
   if (!flyBufs.whiz || AC.currentTime - lastWhiz < .09) return; lastWhiz = AC.currentTime; // a burst: not every round, or it turns to mush
   const rel = angDiff(Math.atan2(-(pos.x - camera.position.x), -(pos.z - camera.position.z)), player.yaw), pan = -Math.sin(rel) * .9, v = clamp(1 - miss / 2.5, .15, 1);
@@ -155,7 +155,7 @@ SND.whiz = (pos, miss) => { // pos: where the round passed closest, miss: how cl
   sample(flyBufs.whiz, { vol: .3 * v, from: (Math.random() * 6 | 0) * .7, dur: .67, pan, rate: rnd(.88, 1.15), lp: 4000 + v * 8000 });
 };
 // weapon switch (Freesound, CC0): huddwink 239959 pistol in / out of a leather holster; serutonin-deprivd 719241 a rifle moved and rattled on its sling
-const HANDLE = { pistol: ['switch-pistol.wav', .4, [0], [1]], long: ['switch-rifle.wav', .6, [0, 1], [2, 3]] }, handBufs = SND.handling = {}; // [file, slot, put-away takes, bring-up takes]
+const HANDLE = { pistol: ['switch-pistol.flac', .4, [0], [1]], long: ['switch-rifle.flac', .6, [0, 1], [2, 3]] }, handBufs = SND.handling = {}; // [file, slot, put-away takes, bring-up takes]
 for (const [k, [f]] of Object.entries(HANDLE)) load(f).then(b => { handBufs[k] = b; });
 SND.handle = (id, phase) => { // 'out': putting the gun away, 'in': bringing the next one up
   const k = id === 'pistol' ? 'pistol' : 'long', [, slot, outs, ins] = HANDLE[k], b = handBufs[k];
@@ -165,7 +165,7 @@ SND.handle = (id, phase) => { // 'out': putting the gun away, 'in': bringing the
 };
 // knife (Freesound, CC0): Shamewap 389690 small knife whoosh + spycrah 471097 knife swing (two swings), minituffy 385966 a knife driven into a swede (the stab)
 const knifeBufs = SND.knifeBufs = {};
-for (const k of ['swing', 'stab']) load(`knife-${k}.wav`).then(b => { knifeBufs[k] = b; });
+for (const k of ['swing', 'stab']) load(`knife-${k}.flac`).then(b => { knifeBufs[k] = b; });
 SND.knife = phase => { // 'swing' when the knife comes out, 'hit' when it lands in someone
   if (phase === 'swing') { const b = knifeBufs.swing; if (b) sample(b, { vol: .5, from: (Math.random() * 2 | 0) * .45, dur: .43, rate: jit(1, .08), delay: .08 }); else noise(.18, { freq: 1800, to: 600, type: 'bandpass', vol: .06, delay: .08 }); }
   else if (knifeBufs.stab) sample(knifeBufs.stab, { vol: .7, dur: .34, rate: jit(1, .05) });
@@ -173,7 +173,7 @@ SND.knife = phase => { // 'swing' when the knife comes out, 'hit' when it lands 
 // grenades (Freesound, CC0): loganzsound 876008 a dummy grenade's pin and spoon, loganzsound 874472 metal bouncing on concrete,
 // The_Sound_Side 262436 real explosions (two blasts) + qubodup 840508 a big outdoor blast. The explosion also replaces the synth boom of air strikes / mortars.
 const nadeBufs = SND.nadeBufs = {}, synthBoom = SND.boom;
-for (const k of ['pin', 'bounce']) load(`grenade-${k}.wav`).then(b => { nadeBufs[k] = b; }); load('explosion.wav').then(b => { nadeBufs.boom = b; });
+for (const k of ['pin', 'bounce']) load(`grenade-${k}.flac`).then(b => { nadeBufs[k] = b; }); load('explosion.flac').then(b => { nadeBufs.boom = b; });
 const at3d = pos => { const d = pos.distanceTo(camera.position), rel = angDiff(Math.atan2(-(pos.x - camera.position.x), -(pos.z - camera.position.z)), player.yaw); return [d, -Math.sin(rel) * .8]; };
 function boomAt(d, pan = 0, k = 1) { // a real blast: later, quieter and duller with distance, a long rumbling tail
   if (!nadeBufs.boom) return synthBoom(d);
