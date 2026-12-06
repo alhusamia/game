@@ -18,7 +18,7 @@ import { clearNades } from './grenades.js';
 import { resetProps } from '../world/props.js';
 import { loadEfk } from '../render/efk.js';
 import { scene, std } from '../render/scene.js';
-import { botRifle } from '../render/soldiers.js';
+import { botRifle, hitReact } from '../render/soldiers.js';
 import { showDeath } from '../ui/screens.js';
 import { NET, clientStarted, hostHurt, hostKill, netHit } from '../net/sync.js';
 const DROP = { geo: new THREE.BoxGeometry(.4, .25, .3), mat: null }; // Scavenger ammo drops share one shape and material
@@ -39,17 +39,17 @@ export function startMatch() {
 }
 
 // damage, kills, assists, killfeed
-export function damage(t, amount, by, head, src, at) { // src: undefined = gun, or a killstreak id; at: blast position (damage arrow points there)
-  if (!t.alive || !foe(t, by)) return false;
-  if (NET.client) { if (by.isPlayer && t.protectT <= 0) netHit(t, amount, head, src); return false; } // online, a friend's hit is a claim: the host referees and replies
-  if (t.protectT > 0) return false;
+export function damage(t, amount, by, head, src, at, dir, part) { // src: undefined = gun, or a killstreak id; at: blast position (damage arrow points there); dir, part: the hit's direction and body part (flinch, and the ragdoll's push if it kills)
+  if (!t.alive || !foe(t, by) || t.protectT > 0) return false;
+  if (dir) hitReact(t, dir, head ? 'head' : part || 'body', amount / 35);
+  if (NET.client) { if (by.isPlayer) netHit(t, amount, head, src, at, dir, part); return false; } // online, a friend's hit is a claim: the host referees and replies
   if (t.isPlayer && ['air', 'mortar', 'bomber', 'missile', 'frag'].includes(src) && has('mask')) amount *= KSR.maskFactor; // blast mask: all explosives
   t.hp -= amount; t.hurtT = match.time; t.hurtBy = by; t.dmg.set(by, match.time);
   hurtFeedback(t, amount, by, at); hostHurt(t, by, amount, head, at, src);
   if (!t.isPlayer) { t.errY += rnd(-.07, .07); t.errP += rnd(.02, .07); } // bots flinch too: their aim is thrown off when hit
   if (t.hp > 0) return false;
-  kill(t, by, head, src);
   if (at && t.mesh) { const u = t.mesh.userData; u.hitDir.set(t.pos.x - at.x, 0, t.pos.z - at.z).normalize(); u.hitK = clamp(amount / 90, 1, 2.2); u.hitPart = 'blast'; } // thrown away from the blast, not the thrower
+  kill(t, by, head, src, !!(at || dir));
   return true;
 }
 export function hurtFeedback(t, amount, by, at) { // what a hit looks and sounds like (online friends get it from the host's events)
@@ -58,15 +58,16 @@ export function hurtFeedback(t, amount, by, at) { // what a hit looks and sounds
     if (S.shake) { view.kickP += rnd(.015, .04) * fl; view.kickY += rnd(-.025, .025) * fl; } } // flinch: kicks the camera only, the aim stays put (BOCW-style)
   if (t.mesh) { t.flashT = .1; t.mesh.userData.hitT = .18; }
 }
-export function kill(v, k, head, src) {
-  hostKill(v, k, head, src);
+export function kill(v, k, head, src, aimed) { // aimed: the victim's model already holds the hit's direction (damage, or the host's kill event)
   v.alive = false; v.deaths++; v.respawnT = RULES.respawn; v.streak = 0; match.deathsLog.push({ p: v.pos.clone(), t: match.time });
-  if (v.mesh) { // pick the fall from where the killing shot came from (relative to the victim's facing)
-    const u = v.mesh.userData, rel = angDiff(Math.atan2(-(k.pos.x - v.pos.x), -(k.pos.z - v.pos.z)), v.yaw);
+  if (v.mesh) { // the fall (and the ragdoll's push) go along the killing hit; without one, away from the killer
+    const u = v.mesh.userData;
+    if (!aimed) { u.hitDir.set(v.pos.x - k.pos.x, 0, v.pos.z - k.pos.z).normalize(); u.hitK = 1; u.hitPart = head ? 'head' : 'body'; }
+    const rel = angDiff(Math.atan2(u.hitDir.x, u.hitDir.z), v.yaw);
     u.death = Math.abs(rel) < Math.PI / 4 ? 'back' : Math.abs(rel) > Math.PI * .75 ? 'fwd' : rel > 0 ? 'right' : 'left';
     u.snap = u.bones.map(b => b.quaternion.clone()); u.deadT = .001; u.muzzle.visible = false; u.pooled = false;
-    u.hitDir.set(v.pos.x - k.pos.x, 0, v.pos.z - k.pos.z).normalize(); u.hitK = 1; u.hitPart = head ? 'head' : 'body'; // a gun kill refines this (hitReact)
   }
+  hostKill(v, k, head, src); // (after the model has the hit: the event carries it)
   k.kills++; if (head) k.headshots++;
   if (!src || src === 'knife' || src === 'frag') { // killstreak kills don't build streaks (knife kills do)
     k.streak++; k.best = Math.max(k.best, k.streak);

@@ -119,7 +119,9 @@ const r3 = x => Math.round(x * 1000) / 1000;
 const myWid = () => classWeapon(CLASSES[S.cls] || CLASSES[0]), mySkin = () => (CLASSES[S.cls] || CLASSES[0]).skin || '';
 
 // ---------- hooks the game calls ----------
-export function netHit(t, amount, head, src) { send({ t: 'hit', v: t.nid, a: Math.round(amount), h: head ? 1 : 0, s: src || 0 }); } // friend: a claim; the host referees
+export function netHit(t, amount, head, src, at, dir, part) { // friend: a claim; the host referees. b: blast centre, d: hit direction (x, z), p: body part (for the ragdoll)
+  send({ t: 'hit', v: t.nid, a: Math.round(amount), h: head ? 1 : 0, s: src || 0, b: at ? [at.x, at.y, at.z].map(r3) : 0, d: dir ? [r3(dir.x), r3(dir.z)] : 0, p: part || 0 }); }
+const vec = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite) ? a : null; // a peer's numbers: only finite ones reach the physics
 export function netShot(c, end) { // a shot was fired here: everyone else draws its muzzle flash, tracer and sound
   if (!NET.on || !LOBBY.started) return; const e = [r3(end.x), r3(end.y), r3(end.z)];
   if (NET.client) send({ t: 'fx', e }); else queue({ t: 'shot', c: c.nid, e });
@@ -162,7 +164,9 @@ function hostMsg(m, pid) {
     const t = byNid(m.v), dmg = clamp(+m.a || 0, 0, 300);
     if (!t || !t.alive || !c.alive || t === c || !dmg) return;
     if (t.pos.distanceTo(c.pos) > 160) return; // (no shot reaches past the map)
-    damage(t, dmg, c, !!m.h, m.s === 'knife' || m.s === 'frag' ? m.s : undefined); // (anything else would break the kill feed's killstreak lookup)
+    const b = m.s === 'frag' && vec(m.b, 3), d = vec(m.d, 2), part = ['body', 'limb'].includes(m.p) ? m.p : undefined;
+    if (b && t.pos.distanceTo(new V3(...b)) > 12) return; // (a blast reaches a few metres, not across the map)
+    damage(t, dmg, c, !!m.h, m.s === 'knife' || m.s === 'frag' ? m.s : undefined, b ? new V3(...b) : undefined, d ? new V3(d[0], 0, d[1]) : undefined, part); // (anything else would break the kill feed's killstreak lookup)
   }
 }
 
@@ -198,7 +202,11 @@ function event(ev) { // host events, replayed on a friend's game
   if (ev.t === 'hurt' && v) {
     if (v === player) { player.hp = ev.hp; hurtFeedback(player, ev.a, k || player, ev.at ? new V3(...ev.at) : null, ev.s); }
     else { v.hp = ev.hp; if (v.mesh) { v.flashT = .1; v.mesh.userData.hitT = .18; } if (k) hitReact(v, v.pos.clone().sub(k.pos).normalize(), ev.h ? 'head' : 'body', ev.a / 35); }
-  } else if (ev.t === 'kill' && v && k) { if (v.alive) kill(v, k, !!ev.h, ev.s || undefined); if (k === player && v !== player) hitmarker('kill'); } // (your shot only knew it hit: the host says it killed)
+  } else if (ev.t === 'kill' && v && k) {
+    if (v.alive) { const u = v.mesh?.userData, d = vec(ev.d, 2), aimed = !!(u && d && Number.isFinite(ev.f)); // the host's hit: the ragdoll falls the same way on every game
+      if (aimed) { u.hitDir.set(d[0], 0, d[1]).normalize(); u.hitK = clamp(ev.f, .5, 2.2); u.hitPart = ['head', 'body', 'limb', 'blast'].includes(ev.p) ? ev.p : 'body'; }
+      kill(v, k, !!ev.h, ev.s || undefined, aimed); }
+    if (k === player && v !== player) hitmarker('kill'); } // (your shot only knew it hit: the host says it killed)
   else if (ev.t === 'spawn' && v) {
     if (v === player) { if (match.state === 'loading') pending = ev; else spawnMe(ev); } // (it can beat this game's own match start: held until then)
     else showAlive(v, ...ev.p);
@@ -210,5 +218,7 @@ function spawnMe(ev) { spawn(player); player.pos.set(...ev.p); player.yaw = ev.y
 export function clientStarted() { if (pending) { spawnMe(pending); pending = null; } } // game/match.js startMatch(), on a friend's game
 export function hostSpawned(c, protect) { if (NET.host && LOBBY.started) queue({ t: 'spawn', v: c.nid, p: [c.pos.x, c.pos.y, c.pos.z].map(r3), y: r3(c.yaw), pr: protect }); }
 export function hostHurt(t, by, amount, head, at, src) { if (NET.host && LOBBY.started) queue({ t: 'hurt', v: t.nid, k: by.nid, a: Math.round(amount), hp: Math.round(t.hp), h: head ? 1 : 0, at: at ? [at.x, at.y, at.z].map(r3) : 0, s: src || 0 }); }
-export function hostKill(v, k, head, src) { if (NET.host && LOBBY.started) queue({ t: 'kill', v: v.nid, k: k.nid, h: head ? 1 : 0, s: src || 0 }); }
+export function hostKill(v, k, head, src) { // d, f, p: the killing hit's direction (x, z), strength and body part, as the victim's model holds them
+  if (!NET.host || !LOBBY.started) return; const u = v.mesh?.userData;
+  queue({ t: 'kill', v: v.nid, k: k.nid, h: head ? 1 : 0, s: src || 0, ...(u && { d: [r3(u.hitDir.x), r3(u.hitDir.z)], f: r3(u.hitK), p: u.hitPart }) }); }
 export const online = () => NET.on && LOBBY.started;

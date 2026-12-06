@@ -12,7 +12,6 @@ import { G, has } from './loadout.js';
 import { damage } from './match.js';
 import { FLAGS, objectiveGoal } from './modes.js';
 import { GFX, blood, burst, puff, tracer } from '../render/fx.js';
-import { hitReact } from '../render/soldiers.js';
 import { coneDir, fromAngles, los, moveChar, resolveShot, seen } from '../world/collision.js';
 import { addNade } from './grenades.js';
 import { netNade } from '../net/sync.js';
@@ -107,7 +106,7 @@ function botFire(b) { // (bots only run on the host when online; netShot shows t
       if (hh.target !== player && hh.target.protectT <= 0 && foe(hh.target, b)) blood(hh.point, dir, clamp(d1 / 32, .45, 1.8), hh.part === 'head'); } // your own hits: the screen goes red instead
     else if (hh.normal) { burst(hh.point, hh.normal, hh.surf, dir); if (i === 0) SND.impact(hh.surf, hh.point); shotProp(hh.box, hh.point, dir, G2.body); }
   }
-  for (const [t, e] of hitsOn) { const dmg = Math.round(e.dmg); damage(t, dmg, b, e.head); if (foe(t, b)) hitReact(t, e.dir, e.head ? 'head' : e.part, dmg / 35); }
+  for (const [t, e] of hitsOn) { const dmg = Math.round(e.dmg); damage(t, dmg, b, e.head, undefined, undefined, e.dir, e.part); }
   if (player.alive && foe(b, player) && !hitsOn.has(player)) { // a near miss: the round cracks / whizzes past your head
     const e = eye(player), s = clamp(e.clone().sub(o).dot(aim), 0, hit.t), c = o.clone().addScaledVector(aim, s), m = c.distanceTo(e);
     if (m < 2.5 && s > 5) SND.whiz(c, m);

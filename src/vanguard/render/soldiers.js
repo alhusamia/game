@@ -148,8 +148,6 @@ const BACK = {}; // the reversed walk / run clips, shared by every soldier
 export function hitReact(t, dir, part, k) { // where and how hard a soldier was hit drives the flinch, and the fall if it killed them
   const u = t.mesh?.userData; if (!u) return;
   u.hitDir.set(dir.x, 0, dir.z).normalize(); u.hitPart = part; u.hitK = clamp(k, .5, 2.2); u.hitLeg = Math.random() < .5 ? 'Left' : 'Right'; u.reactT = .42;
-  if (!t.alive && u.deadT < .05) { const rel = Math.atan2(u.hitDir.x, u.hitDir.z) - t.yaw, a = Math.atan2(Math.sin(rel), Math.cos(rel)); // fall away from the shot
-    u.death = Math.abs(a) < Math.PI / 4 ? 'back' : Math.abs(a) > Math.PI * .75 ? 'fwd' : a > 0 ? 'right' : 'left'; }
 }
 const IFF = [0, 1].map(team => new THREE.MeshStandardMaterial({ color: team ? 0xe8742a : 0x3b82f6, emissive: team ? 0x5a2200 : 0x0c2a66, roughness: .6 })); // team colour patches
 function iffPatches(g, team, B) { // team IFF on the operator model: a band round each upper arm and a marker on top of the helmet (glowing faintly, readable from any side)

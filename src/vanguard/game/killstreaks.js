@@ -122,7 +122,7 @@ function sentryStep(tr, h) {
   let d = want - tr.head.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); tr.head.rotation.y += clamp(d, -4 * h, 4 * h);
   if (!best || Math.abs(d) > .12 || tr.cd > 0 || match.state !== 'live') return;
   tr.cd += 60 / KSR.sentryRpm; const dir = coneDir(chest(best).sub(o).normalize(), 2.2 * DEG / 2), hit = resolveShot(o, dir, tr.by, KSR.sentryRange + 5);
-  if (hit.target && foe(hit.target, tr.by)) { const k = damage(hit.target, KSR.sentryDmg, tr.by, hit.part === 'head', 'sentry'); if (tr.by.isPlayer && k) hitmarker('kill'); burst(hit.point, null, 'flesh'); }
+  if (hit.target && foe(hit.target, tr.by)) { const k = damage(hit.target, KSR.sentryDmg, tr.by, hit.part === 'head', 'sentry', undefined, dir, hit.part); if (tr.by.isPlayer && k) hitmarker('kill'); burst(hit.point, null, 'flesh'); }
   else if (hit.normal) { burst(hit.point, hit.normal, hit.surf); decal(hit.point, hit.normal); }
   tracer(o.clone().addScaledVector(dir, .7), hit.point); SND.farShot(o, 'lmg');
 }
@@ -153,7 +153,7 @@ export function endChopper() {
 function chopperFire() {
   const c = KS.chopper, o = camera.position.clone(), dir = coneDir(fromAngles(c.yaw, c.pitch), 1.4 * DEG / 2), hit = resolveShot(o, dir, player, 160);
   c.ammo--;
-  if (hit.target && foe(hit.target, player)) { const head = hit.part === 'head', k = damage(hit.target, head ? 70 : KSR.chopperDmg, player, head, 'chopper'); hitmarker(k ? 'kill' : head ? 'head' : 'body'); burst(hit.point, null, 'flesh'); }
+  if (hit.target && foe(hit.target, player)) { const head = hit.part === 'head', k = damage(hit.target, head ? 70 : KSR.chopperDmg, player, head, 'chopper', undefined, dir, hit.part); hitmarker(k ? 'kill' : head ? 'head' : 'body'); burst(hit.point, null, 'flesh'); }
   else if (hit.normal) { burst(hit.point, hit.normal, hit.surf); decal(hit.point, hit.normal); }
   if (c.ammo % 2) tracer(o.clone().add(new V3(0, -1.2, 0)), hit.point);
   SND.minigun(); if (S.shake) view.shake = Math.max(view.shake, .25);

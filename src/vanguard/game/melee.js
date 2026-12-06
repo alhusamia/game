@@ -9,7 +9,6 @@ import { chars, chest, eye, player } from './characters.js';
 import { W } from './loadout.js';
 import { damage } from './match.js';
 import { blood, burst, dmgNumber, hitmarker } from '../render/fx.js';
-import { hitReact } from '../render/soldiers.js';
 import { fromAngles, los, moveChar, worldHit } from '../world/collision.js';
 
 function inReach(range) { // the nearest live enemy in front of you, within range and in sight
@@ -40,8 +39,8 @@ export function meleeStep(h) {
   W.meleeHit = true;
   const e = eye(P), aim = fromAngles(P.yaw, P.pitch), c = inReach(MELEE.range);
   if (c) {
-    const at = chest(c), dir = at.clone().sub(e).normalize(), p = at.clone().addScaledVector(dir, -.2), k = damage(c, MELEE.damage, P, false, 'knife');
-    blood(p, dir, 1.6); hitReact(c, dir, 'body', 2); hitmarker(k ? 'kill' : 'body'); dmgNumber(p, MELEE.damage, false, k); SND.knife?.('hit');
+    const at = chest(c), dir = at.clone().sub(e).normalize(), p = at.clone().addScaledVector(dir, -.2), k = damage(c, MELEE.damage, P, false, 'knife', undefined, dir);
+    blood(p, dir, 1.6); hitmarker(k ? 'kill' : 'body'); dmgNumber(p, MELEE.damage, false, k); SND.knife?.('hit');
     view.punch += (W.meleeN % 2 ? -1 : 1) * .025; return;
   }
   const w = worldHit(e, aim, MELEE.range * .8); // the blade meets a wall: sparks and a clang
