@@ -11,6 +11,7 @@ import { KS } from '../game/killstreaks.js';
 import { G, POSE, W, rifle } from '../game/loadout.js';
 import { H, step } from '../game/sim.js';
 import { GFX, decals, parts, puff, shell, shells, updateFx } from './fx.js';
+import { efkDraw, efkUpdate } from './efk.js';
 import { heroCam, renderHero } from './hero.js';
 import { camera, composer, flashLight, hipVfov, renderer, scene } from './scene.js';
 import { botRifle, poseSoldier } from './soldiers.js';
@@ -126,7 +127,7 @@ renderer.setAnimationLoop(() => {
   for (const sh of shells) if (sh.visible) { const u = sh.userData; u.life -= dt; u.v.y -= 9.8 * dt; sh.position.addScaledVector(u.v, dt); sh.rotation.x += u.w.x * dt; sh.rotation.y += u.w.y * dt; sh.rotation.z += u.w.z * dt; if (u.life <= 0) sh.visible = false; }
 
   // world fx
-  updateFx(dt);
+  updateFx(dt); efkUpdate(dt);
   for (const p of parts) if (p.visible) { const u = p.userData; u.life -= dt; u.v.y -= 9 * dt; p.position.addScaledVector(u.v, dt); p.scale.multiplyScalar(u.shrink ?? .97);
     if (p.position.y < .03 && u.v.y < 0) { p.position.y = .03; u.v.y *= -.3; u.v.x *= .6; u.v.z *= .6; } if (u.life <= 0) p.visible = false; } // debris bounces
   for (const d of decals) if (d.visible && match.time - d.userData.born > 18) { d.material.opacity = Math.max(0, 1 - (match.time - d.userData.born - 18) / 2); if (d.material.opacity <= 0) d.visible = false; }
@@ -177,7 +178,7 @@ renderer.setAnimationLoop(() => {
   }
   const dp = dust.geometry.attributes.position; for (let i = 0; i < dp.count; i++) dp.setY(i, (dp.getY(i) + dt * .08) % 7.2); dp.needsUpdate = true;
 
-  renderer.autoClear = true; if (S.gfx) composer.render(dt); else renderer.render(scene, camera);
+  renderer.autoClear = true; if (S.gfx) composer.render(dt); else { renderer.render(scene, camera); efkDraw(null); }
   if (P.alive && !kcCam && match.state !== 'results' && !scoped && !KS.chopper && !KS.missile && !view.tp) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, vmCam); }
   updateHUD(dt);
 });

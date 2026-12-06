@@ -1,0 +1,41 @@
+// Effekseer (MIT) particle effects: explosions, smoke and impacts made in the Effekseer editor (public/assets/fx, sources in
+// tools/fx) and drawn by its WebGL runtime inside the game's own GL context. The runtime (~170 KB JS + 1.4 MB wasm, public/vendor/effekseer)
+// loads when the first match starts, not on the menu; until it's in (or if it fails) render/fx.js plays its sprite versions.
+// Drawn as a composer pass straight after RenderPass, into the scene's colour target with the scene's depth still attached: walls
+// hide what is behind them, and GTAO / bloom come after (so fire glows). Without post-processing it draws after the plain render.
+import { Pass } from 'three/addons/postprocessing/Pass.js';
+import { A, camera, composer, renderer } from './scene.js';
+
+const BASE = A['fx/'], RT = `${import.meta.env.BASE_URL}vendor/effekseer/`;
+export const EFFECTS = {}; // name → file under assets/fx (registered by the effects that use them)
+let ctx = null, loading = null; const fx = {};
+export const efkReady = () => !!ctx;
+
+export function loadEfk() {
+  loading ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = RT + 'effekseer.min.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); })
+    .then(() => new Promise((ok, no) => window.effekseer.initRuntime(RT + 'effekseer.wasm', ok, no)))
+    .then(() => { const c = window.effekseer.createContext(); c.init(renderer.getContext()); c.setRestorationOfStatesFlag(false); // three's state is reset around each draw instead
+      return Promise.all(Object.entries(EFFECTS).map(([n, f]) => new Promise(ok => { // a bad file may call neither callback: give each 8 s, the rest go live anyway
+        const t = setTimeout(() => { console.warn('effect did not load', n); ok(); }, 8000);
+        const e = c.loadEffect(BASE + f, 1, () => { clearTimeout(t); fx[n] = e; ok(); }, (m, u) => { clearTimeout(t); console.warn('effect failed', n, m, u); ok(); }); })))
+        .then(() => { ctx = c; }); })
+    .catch(e => console.error('Effekseer failed to load: sprite effects stay', e));
+  return loading;
+}
+export function efkPlay(name, at, scale = 1) { // false: not loaded (the caller plays its sprite fallback)
+  const e = ctx && fx[name]; if (!e) return false;
+  const h = ctx.play(e, at.x, at.y, at.z); if (scale !== 1) h.setScale(scale, scale, scale); return true;
+}
+export function efkUpdate(dt) { if (ctx && dt > 0) ctx.update(dt * 60); } // world dt: the killcam slows effects too, menus pause them
+export function efkClear() { ctx?.stopAll(); }
+export function efkDraw(target) { // target: the composer's read buffer (scene colour + depth), or null after a plain render
+  if (!ctx) return;
+  renderer.resetState(); renderer.setRenderTarget(target); // (resetState first: it unbinds the framebuffer)
+  ctx.setProjectionMatrix(camera.projectionMatrix.elements); ctx.setCameraMatrix(camera.matrixWorldInverse.elements); ctx.draw();
+  renderer.resetState();
+}
+export class EfkPass extends Pass {
+  constructor() { super(); this.needsSwap = false; }
+  render(r, writeBuffer, readBuffer) { efkDraw(readBuffer); }
+}
+composer.insertPass(new EfkPass(), 1); // right after RenderPass (scene.js), before GTAO

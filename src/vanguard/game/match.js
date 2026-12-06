@@ -16,6 +16,7 @@ import { resetSpawns, spawn } from './spawns.js';
 import { clearFx, showDmgDir } from '../render/fx.js';
 import { clearNades } from './grenades.js';
 import { resetProps } from '../world/props.js';
+import { loadEfk } from '../render/efk.js';
 import { scene, std } from '../render/scene.js';
 import { botRifle } from '../render/soldiers.js';
 import { showDeath } from '../ui/screens.js';
@@ -30,7 +31,7 @@ export function startMatch() {
     c.wid = pick(['ar', 'ar', 'br', 'smg', 'smg', 'smg2', 'lmg', 'dmr', 'sr', 'sg']); c.G = stats(c.wid); c.mag = c.G.mag;
     if (c.mesh) { const u = c.mesh.userData; scene.remove(u.gun); u.gun = botRifle(c.wid); u.gunId = c.wid; scene.add(u.gun); }
   }
-  resetStreaks(); clearFx(); clearNades(); resetSpawns(); resetProps(NET.on);
+  resetStreaks(); clearFx(); clearNades(); resetSpawns(); resetProps(NET.on); loadEfk();
   if (!NET.client) for (const c of chars) spawn(c, true); // (online, a friend's soldiers appear as the host places them)
   else { resetWeapon(); clientStarted(); } // a friend: the class's gun in hand now (the host's spawn can come after this game's countdown starts; without one the view had no gun to draw)
   $('feed').innerHTML = ''; $('center').innerHTML = ''; $('board').classList.add('hidden');

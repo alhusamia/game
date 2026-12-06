@@ -9,6 +9,8 @@ import { scene, std } from './scene.js';
 import { flashTex, vmScene } from './viewmodel.js';
 import { worldHit } from '../world/collision.js';
 import { blastProps } from '../world/props.js';
+import { EFFECTS, efkClear, efkPlay } from './efk.js';
+EFFECTS.explosion = 'explosion.efk'; // flash, fireball, flames, smoke column, dust ring, shockwave, sparks (tools/fx/make-fx.mjs)
 
 // =====================================================================
 // FX: tracers, decals, particles, shells, damage numbers, hitmarkers
@@ -83,21 +85,23 @@ let scorchI = 0;
 const debrisMat = new THREE.MeshStandardMaterial({ color: 0x5a5650, roughness: 1 }), emberMat = new THREE.MeshBasicMaterial({ color: 0xffa040 });
 export function explosion(at, k = 1) {
   const g = at.clone(); g.y = Math.max(.05, g.y);
-  spark(g.clone().setY(g.y + .9 * k), 7 * k, .12); spark(g.clone().setY(g.y + .5 * k), 4 * k, .2);               // blinding core flash
-  for (let i = 0; i < 16; i++) { const s = fires[fireI++ % fires.length], u = s.userData, d = rndDir(); d.y = Math.abs(d.y) * .8 + .2; // fireball
-    s.position.copy(g).addScaledVector(d, rnd(.1, .8) * k).y += .5 * k; u.v.copy(d).multiplyScalar(rnd(2, 5) * k); u.life = u.max = rnd(.45, 1.05); u.size = rnd(1.1, 2.1) * k; s.material.rotation = rnd(0, 6); s.visible = true; }
-  for (let i = 0; i < 14; i++) later.push([rnd(.05, .7), () => { const c = new THREE.Color().setHSL(.07, .08, rnd(.12, .22)); // smoke column
-    puff(g.clone().add(new V3(rnd(-1, 1) * k, rnd(.4, 2.6) * k, rnd(-1, 1) * k)), c, { size: rnd(1, 1.6) * k, grow: 2.6, life: rnd(3.5, 6.5), rise: rnd(.9, 1.9) * k, alpha: .78, v: new V3(rnd(-.6, .6), 0, rnd(-.6, .6)) }); }]);
-  for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, d = new V3(Math.cos(a), 0, Math.sin(a)); // dust ring rolling outward along the ground
-    puff(g.clone().addScaledVector(d, .9 * k).setY(.3), 0x9d968a, { size: .7 * k, grow: 3, life: rnd(1.3, 2.2), rise: .25, alpha: .5, v: d.multiplyScalar(rnd(6, 9) * k) }); }
+  if (!efkPlay('explosion', g, k)) { // Effekseer not loaded (yet): the sprite version
+    spark(g.clone().setY(g.y + .9 * k), 7 * k, .12); spark(g.clone().setY(g.y + .5 * k), 4 * k, .2);               // blinding core flash
+    for (let i = 0; i < 16; i++) { const s = fires[fireI++ % fires.length], u = s.userData, d = rndDir(); d.y = Math.abs(d.y) * .8 + .2; // fireball
+      s.position.copy(g).addScaledVector(d, rnd(.1, .8) * k).y += .5 * k; u.v.copy(d).multiplyScalar(rnd(2, 5) * k); u.life = u.max = rnd(.45, 1.05); u.size = rnd(1.1, 2.1) * k; s.material.rotation = rnd(0, 6); s.visible = true; }
+    for (let i = 0; i < 14; i++) later.push([rnd(.05, .7), () => { const c = new THREE.Color().setHSL(.07, .08, rnd(.12, .22)); // smoke column
+      puff(g.clone().add(new V3(rnd(-1, 1) * k, rnd(.4, 2.6) * k, rnd(-1, 1) * k)), c, { size: rnd(1, 1.6) * k, grow: 2.6, life: rnd(3.5, 6.5), rise: rnd(.9, 1.9) * k, alpha: .78, v: new V3(rnd(-.6, .6), 0, rnd(-.6, .6)) }); }]);
+    for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, d = new V3(Math.cos(a), 0, Math.sin(a)); // dust ring rolling outward along the ground
+      puff(g.clone().addScaledVector(d, .9 * k).setY(.3), 0x9d968a, { size: .7 * k, grow: 3, life: rnd(1.3, 2.2), rise: .25, alpha: .5, v: d.multiplyScalar(rnd(6, 9) * k) }); }
+    const r = rings[ringI++ % rings.length]; r.position.copy(g).setY(.08); r.userData.life = .4; r.userData.k = k; r.visible = true;
+  }
   for (let i = blastProps(g, k) ? 12 : 0; i < 26; i++) { const m = parts[partI++ % parts.length], u = m.userData, ember = i >= 18; // debris chunks (fewer when real rubble flies) + glowing embers
     m.material = ember ? emberMat : debrisMat; m.position.copy(g).y += .3; m.scale.setScalar(ember ? .8 : rnd(2, 4.5) * k); m.rotation.set(rnd(0, 6), rnd(0, 6), 0);
     u.v.set(rnd(-1, 1), rnd(.6, 1.6), rnd(-1, 1)).normalize().multiplyScalar(rnd(6, 13) * k); u.life = u.max = ember ? rnd(.8, 1.6) : rnd(1.8, 3); u.shrink = ember ? .985 : .999; m.visible = true; }
-  const r = rings[ringI++ % rings.length]; r.position.copy(g).setY(.08); r.userData.life = .4; r.userData.k = k; r.visible = true;
   const sc = scorches[scorchI++ % scorches.length]; sc.position.copy(g).setY(.012); sc.scale.setScalar(5.5 * k); sc.rotation.y = rnd(0, 6); sc.material.opacity = 1; sc.userData.born = match.time; sc.visible = true;
 }
 export function clearFx() { // a new match starts clean: no old bullet holes, scorches, smoke or streaks
-  for (const list of [tracers, trails, streaks, puffs, sparkPool, fires, rings, scorches, decals, splats, parts, shells]) for (const o of list) o.visible = false; later.length = 0;
+  for (const list of [tracers, trails, streaks, puffs, sparkPool, fires, rings, scorches, decals, splats, parts, shells]) for (const o of list) o.visible = false; later.length = 0; efkClear();
 }
 export function updateFx(dt) {
   if (dt > 0) for (const m of tracers) if (m.visible) { const u = m.userData, L = Math.max(3, dt * 900 * 1.1); u.at += dt * 900; const head = Math.min(u.at, u.len), tail = Math.max(0, u.at - L);
