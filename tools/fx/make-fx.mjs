@@ -77,8 +77,8 @@ const flashAt = (name, size, col) => ({ name, tex: 'SoftGlow', add: true, count:
 const impacts = {
   impactConcrete: [flashAt('flash', .22, [255, 225, 180, 200]), puffOut('dust', [168, 160, 148, 175], 5, .8, .55), puffOut('haze', [176, 170, 160, 90], 2, .4, .9),
     bits('chips', [70, 66, 60, 255], 8, 3.5, .035)],
-  impactMetal: [flashAt('flash', .4, [255, 230, 150, 255]), { ...bits('sparks', [255, 220, 140, 255], 14, 5.5, .05, [8, 22]), add: true },
-    puffOut('smoke', [70, 68, 66, 110], 2, .5, .45)],
+  impactMetal: [flashAt('flash', .4, [255, 230, 150, 255]), { ...bits('sparks', [255, 220, 140, 255], 18, 6, .07, [12, 30]), add: true },
+    { ...bits('embers', [255, 150, 60, 255], 6, 2.2, .045, [30, 60]), add: true }, puffOut('smoke', [92, 90, 86, 190], 3, .6, .55)],
   impactWood: [puffOut('dust', [126, 100, 74, 165], 4, .7, .5), bits('splinters', [92, 70, 48, 255], 9, 3, .04)],
 };
 const EFFECTS = { explosion: project(explosion, 360), ...Object.fromEntries(Object.entries(impacts).map(([k, v]) => [k, project(v, 90)])) };
