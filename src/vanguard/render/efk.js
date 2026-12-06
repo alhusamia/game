@@ -2,8 +2,8 @@
 // tools/fx) and drawn by its WebGL runtime inside the game's own GL context. The runtime (~170 KB JS + 1.4 MB wasm, public/vendor/effekseer)
 // loads when the first match starts, not on the menu; until it's in (or if it fails) render/fx.js plays its sprite versions.
 // Drawn as a composer pass after GTAO (so corner shading doesn't darken smoke floating in a corner) and before bloom (so fire glows),
-// with the scene's depth copied in first: walls hide what is behind them. Without post-processing it draws after the plain render.
-import { Matrix4, Quaternion, Vector3 } from 'three';
+// against the scene's depth (both composer targets share one depth texture, so GTAO's swap keeps it): walls hide what is behind them. Without post-processing it draws after the plain render.
+import { DepthTexture, Matrix4, Quaternion, Vector3 } from 'three';
 import { Pass } from 'three/addons/postprocessing/Pass.js';
 import { A, camera, composer, renderer } from './scene.js';
 
@@ -40,12 +40,15 @@ export function efkDraw(target) { // target: the composer's read buffer (scene c
 }
 export class EfkPass extends Pass {
   constructor() { super(); this.needsSwap = false; }
-  render(r, writeBuffer, readBuffer) { // GTAO drew into the other target and swapped: the scene's depth is in writeBuffer, copy it across
-    const gl = r.getContext(), P = r.properties, { width: w, height: h } = readBuffer;
-    r.setRenderTarget(readBuffer); r.setRenderTarget(writeBuffer); // (makes sure both framebuffers exist)
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, P.get(writeBuffer).__webglFramebuffer); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, P.get(readBuffer).__webglFramebuffer);
-    gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
-    efkDraw(readBuffer);
-  }
+  render(r, writeBuffer, readBuffer) { efkDraw(readBuffer); }
 }
 composer.insertPass(new EfkPass(), 2); // after RenderPass and GTAO (scene.js), before bloom
+// One depth texture on both composer targets: the fullscreen passes between (GTAO) don't write depth, so the scene's depth
+// survives the swap (copying it with blitFramebuffer cost ~3 ms a frame on Metal). three doesn't resize a target's depth
+// texture with it, so it's remade whenever the composer's size changes. Never call composer.reset(): it clones the targets.
+function shareDepth() {
+  const a = composer.renderTarget1, b = composer.renderTarget2, d = a.depthTexture;
+  if (d && d === b.depthTexture && d.image.width === a.width && d.image.height === a.height) return;
+  d?.dispose(); a.depthTexture = b.depthTexture = new DepthTexture(a.width, a.height); a.dispose(); b.dispose();
+}
+const setSize = composer.setSize.bind(composer); composer.setSize = (w, h) => { setSize(w, h); shareDepth(); }; shareDepth();
