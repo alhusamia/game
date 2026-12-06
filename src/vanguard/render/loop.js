@@ -14,7 +14,7 @@ import { GFX, decals, parts, puff, shell, shells, updateFx } from './fx.js';
 import { heroCam, renderHero } from './hero.js';
 import { camera, composer, flashLight, hipVfov, renderer, scene } from './scene.js';
 import { botRifle, poseSoldier } from './soldiers.js';
-import { grenadeAnim, meleeAnim, reloadAnim, switchAnim } from './reload-anim.js';
+import { grenadeAnim, inspectAnim, meleeAnim, reloadAnim, switchAnim } from './reload-anim.js';
 import { realOptic, syncReal } from './gun-models.js';
 import { poseArms } from './arms.js';
 import { fromAngles, los, worldHit } from '../world/collision.js';
@@ -105,8 +105,9 @@ renderer.setAnimationLoop(() => {
   let rx = R.x + hr[0] * hk + view.swayY * 1.2 * inert, rz = s * .44 + hr[2] * hk - lat * .06 * inert + view.swayX * .8 * inert + view.slideK * .35 + Math.cos(bobT * 2) * .035 * s, ry = s * .6 + hr[1] * hk + view.swayX * 1.5 * inert + Math.sin(bobT) * .07 * s; // sprint: the gun swings with the stride // canted at the hip, lags behind turns, leans into strafes
   const ra = reloadAnim(rifle, G, W); // magazine, action and support hand (render/reload-anim.js)
   const sa = switchAnim(rifle, G, W); // putting one gun away, bringing the next up
+  const ia = inspectAnim(rifle, G, W); // T: turning the gun over to look at it
   const ma = meleeAnim(W), ga = grenadeAnim(W); // the knife, a grenade throw
-  for (const a of [ra, sa, ma, ga]) { rifle.position.x += a[0]; rifle.position.y += a[1]; rifle.position.z += a[2]; rx += a[3]; ry += a[4]; rz += a[5]; }
+  for (const a of [ra, sa, ia, ma, ga]) { rifle.position.x += a[0]; rifle.position.y += a[1]; rifle.position.z += a[2]; rx += a[3]; ry += a[4]; rz += a[5]; }
   if (G.id === 'sr' && W.reloadT <= 0) { const k = Math.sin(clamp(W.fireCd / (60 / G.rpm), 0, 1) * Math.PI); rifle.userData.ch.position.z = rifle.userData.chZ + k * .055; rifle.userData.ch.rotation.z = k * 1.1; } // work the bolt
   if (G.id === 'sg' && W.reloadT <= 0) { const c = clamp(W.fireCd / (60 / G.rpm), 0, 1); rifle.userData.mag.position.z = rifle.userData.pumpZ + Math.sin(c * Math.PI) * .07; } // pump action
   rifle.rotation.set(rx, ry + R.y, rz + R.r); syncReal(rifle); // real model: magazine / bolt follow the animation

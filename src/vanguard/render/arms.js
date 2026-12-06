@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { A } from './scene.js';
 
-export const arms = { root: null, R: null, L: null }, SHOULDER = new THREE.Vector3(0, -.26, -.33); // (forward of and below the eye: a viewmodel cheat, still off screen; far enough forward that the support arm bends to reach a rifle handguard instead of stretching straight past the camera) // shoulder midpoint in camera space
+export const arms = { root: null, R: null, L: null }, SHOULDER = new THREE.Vector3(.07, -.29, -.33); // (shifted right with the lower CS-style hold: the support forearm rises from the bottom of the view, not across it from the left edge) (forward of and below the eye: a viewmodel cheat, still off screen; far enough forward that the support arm bends to reach a rifle handguard instead of stretching straight past the camera) // shoulder midpoint in camera space
 const SHOULDER_NEAR = new THREE.Vector3(0, -.2, -.2); // the pistol sits 35 cm out: from further forward the support arm would come in from the side instead of wrapping the grip
 const V = (x, y, z) => new THREE.Vector3(x, y, z), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _a = V(), _b = V(), _c = V(), _m = new THREE.Matrix4();
 const bone = (g, n) => { let f = null; g.traverse(o => { if (!f && o.isBone && o.name.startsWith(n)) f = o; }); return f; };

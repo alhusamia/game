@@ -8,6 +8,12 @@ import { grenadeArm, knifeArm } from './viewmodel.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), ss = x => x * x * (3 - 2 * x);
 const seg = (pr, a, b) => ss(clamp((pr - a) / (b - a), 0, 1));
 const bump = (pr, at, w) => { const t = (pr - at) / w; return t > 0 && t < 1 ? Math.sin(t * Math.PI) * (1 - t) * 1.5 : 0; }; // a quick jolt (a mag seating, a slide slamming)
+const shake = (pr, at, w) => { const t = (pr - at) / w; return t > 0 && t < 1 ? Math.sin(t * Math.PI * 3) * (1 - t) * (1 - t) : 0; }; // a jolt that rings out over 1.5 swings (weight)
+function feel(out, pr, at, back, k = 1) { // the gun answers the hands: a tug as the mag is stripped, a hard seat that rings out, an overshoot as it drops back to the aim
+  const tug = bump(pr, at, .1), seat = shake(pr, back + (1 - back) * .35, (1 - back) * .65);
+  out[1] -= .012 * tug * k; out[3] -= .05 * tug * k; out[5] -= .08 * tug * k;
+  out[1] += .004 * seat; out[3] += .035 * seat; out[5] += .02 * seat;
+}
 function along(pr, pts, out) { // eased travel through waypoints [[pr, position], ...]
   if (pr <= pts[0][0]) return out.copy(pts[0][1]);
   for (let i = 1; i < pts.length; i++) if (pr <= pts[i][0]) return out.copy(pts[i - 1][1]).lerp(pts[i][1], seg(pr, pts[i - 1][0], pts[i][0]));
@@ -39,8 +45,10 @@ export function reloadAnim(r, G, W) { // poses magazine, action and support hand
   const pr = 1 - W.reloadT / W.reloadDur, ins = G.magInAt, E = W.reloadEmpty, style = STYLE[G.id] || 'rifle', h = R.h, pts = [];
   let carry = [], drop = E || pistol; // carry: [from, to] windows where the magazine rides in the hand
   if (style === 'tube') { // shotgun: roll it over, thumb shells one by one into the tube under the receiver, rack the pump if it was empty
-    const n = Math.max(1, W.shells || 1), step = (ins - .1) / n, k = (pr - .1) / step, f = k - Math.floor(k), inP = seg(pr, 0, .1) * (1 - seg(pr, E ? .93 : .85, 1));
-    out.splice(0, 6, -.02 * inP, .02 * inP + .006 * bump(pr, .1 + Math.ceil(clamp(k, 0, n)) * step, .04), -.04 * inP, .15 * inP, .08 * inP, -.6 * inP); // rolled port-up toward the left hand, held out (pulled in, the stock filled the view)
+    const n = Math.max(1, W.shells || 1), step = (ins - .1) / n, k = (pr - .1) / step, f = k - Math.floor(k), back = E ? .93 : .85, inP = seg(pr, 0, .1) * (1 - seg(pr, back, 1));
+    const sb = bump(pr, .1 + Math.ceil(clamp(k, 0, n)) * step, .05), rack = E ? shake(pr, .87, .08) : 0; // each shell thumbed home nudges the gun; the pump rack kicks it
+    out.splice(0, 6, -.02 * inP, .02 * inP + .008 * sb - .006 * rack, -.04 * inP + .01 * rack, .15 * inP - .025 * sb + .05 * rack, .08 * inP, -.6 * inP + .05 * sb); // rolled port-up toward the left hand, held out (pulled in, the stock filled the view)
+    feel(out, pr, -1, back);
     pts.push([0, R.rest], [.08, R.fetch]);
     const pre = R.port.clone().add(V(-.01, -.05, .04));
     for (let i = 0; i < n; i++) { const ti = .1 + (i + 1) * step; pts.push([ti - step * .55, R.fetch], [ti - step * .2, pre], [ti, R.port]); }
@@ -49,14 +57,17 @@ export function reloadAnim(r, G, W) { // poses magazine, action and support hand
     u.mag.position.z = u.pumpZ + pump * .07; // u.mag is the pump on the shotgun
     if (u.handShell) u.handShell.visible = pr > .1 && pr < ins && f > .3;
   } else if (style === 'pistol') { // tip it up, the mag drops from the grip, the other hand brings a fresh one up and slaps it in, slide slams home
-    const inP = seg(pr, 0, .12) * (1 - seg(pr, E ? .93 : .84, 1));
-    out.splice(0, 6, -.04 * inP, .07 * inP + .012 * bump(pr, ins, .06), -.02 * inP, .25 * inP - .06 * bump(pr, ins, .06) - (E ? .05 * bump(pr, .88, .05) : 0), .25 * inP, -.35 * inP); // up, muzzle high, grip toward the left hand
+    const back = E ? .93 : .84, inP = seg(pr, 0, .12) * (1 - seg(pr, back, 1)), j = shake(pr, ins, .14), sl = E ? shake(pr, .88, .1) : 0; // j: the palm drives the mag home; sl: the slide slams
+    out.splice(0, 6, -.04 * inP, .07 * inP + .02 * j + .01 * sl, -.02 * inP + .012 * sl, .25 * inP - .12 * j - .1 * sl, .25 * inP, -.35 * inP + .06 * j); // up, muzzle high, grip toward the left hand
+    feel(out, pr, .12, back, .6);
     pts.push([0, R.below], [.3, R.below], [.52, R.pre], [ins, R.grip], [ins + .05, R.grip], [ins + .2, R.below]); along(pr, pts, h);
     carry = [.3, ins]; u.ch.position.z = R.chRest.z + (E ? .028 * (1 - seg(pr, .88, .9)) : 0);
     hand.visible = pr > .25 && pr < ins + .2;
   } else { // rifle / SMG / LMG / bolt gun: roll it, strip the mag (an empty one falls), fetch a new one, seat it, then work the action
-    const box = style === 'box', bolt = style === 'bolt', back = E ? .93 : .82, inP = seg(pr, 0, .12) * (1 - seg(pr, back, 1)), j = bump(pr, ins, .06), jc = E ? bump(pr, .89, .05) : 0;
-    out.splice(0, 6, -.01 * inP, .012 * j + .01 * jc - .01 * inP, -.05 * inP, .2 * inP - .04 * j - .03 * jc, .04 * inP, (box ? -.25 : -.38) * inP); // canted and tipped so the magwell faces the left hand; held out, never pulled into the camera
+    const box = style === 'box', bolt = style === 'bolt', back = E ? .93 : .82, inP = seg(pr, 0, .12) * (1 - seg(pr, back, 1)), j = shake(pr, ins, .13), jc = E ? shake(pr, .885, .09) : 0;
+    const look = .03 * Math.sin(Math.PI * seg(pr, .3, .56)); // the gun turns a touch toward the hand as the fresh mag comes up (eyes on the magwell)
+    out.splice(0, 6, -.01 * inP, .02 * j + .012 * jc - .01 * inP, -.05 * inP + .015 * jc, .2 * inP + look - .07 * j - .05 * jc, .04 * inP + look, (box ? -.25 : -.38) * inP + .06 * j); // canted and tipped so the magwell faces the left hand; held out, never pulled into the camera
+    feel(out, pr, .12, back);
     pts.push([0, R.rest], [.11, R.grip], [.15, R.grip], [.3, R.below], [.42, R.below], [.56, R.pre]);
     if (box) { pts.push([.62, R.grip], [.67, R.top.clone().add(V(0, .03, 0))], [ins, R.top], [ins + .04, R.top]); carry = [.15, .62]; drop = false; } // LMG: swap the box, then slap the feed cover shut
     else { pts.push([ins, R.grip], [ins + .04, R.grip]); carry = [drop ? DROP[1] : .15, ins]; }
@@ -67,11 +78,13 @@ export function reloadAnim(r, G, W) { // poses magazine, action and support hand
       u.ch.position.z = R.chRest.z + .055 * travel; u.ch.rotation.z = 1.1 * lift; out[5] += .2 * lift; }
     along(pr, pts, h);
   }
-  hand.position.copy(h); hand.rotation.set(0, 0, hand.position.distanceTo(R.rest) > .02 ? .25 : 0);
-  if (style !== 'tube') { // the magazine: home, falling free, riding in the hand, or seated again
+  hand.position.copy(h); hand.rotation.set(0, 0, .25 * clamp(h.distanceTo(R.rest) / .04, 0, 1)); // the wrist turns in as the hand leaves the handguard (no snap)
+  if (style !== 'tube') { // the magazine: home, flung clear, riding in the hand, or seated again
     const m = u.mag; m.visible = true; m.rotation.set(0, 0, 0);
-    if (pr >= carry[0] && pr < carry[1]) m.position.copy(R.magRest).add(h).sub(R.grip), m.rotation.x = -.12;
-    else if (drop && pr >= DROP[0] && pr < DROP[1]) { const t = (pr - DROP[0]) * W.reloadDur; m.position.copy(R.magRest); m.position.y -= .25 * t + 4.9 * t * t; m.position.x -= .1 * t; m.rotation.x = 2.5 * t; }
+    if (pr >= carry[0] && pr < carry[1]) { // carried; a rifle mag is hooked in nose-first at an angle, then rocked back until it clicks
+      m.position.copy(R.magRest).add(h).sub(R.grip); const hook = style === 'rifle' || style === 'bolt';
+      m.rotation.x = hook ? -.12 - .3 * seg(pr, .42, .56) + .42 * seg(pr, .56, ins) : -.12 * (1 - seg(pr, .52, ins)); m.rotation.z = .15 * (1 - seg(pr, .45, ins));
+    } else if (drop && pr >= DROP[0] && pr < DROP[1]) { const t = (pr - DROP[0]) * W.reloadDur; m.position.copy(R.magRest); m.position.y -= .1 * t + 5 * t * t; const fl = pistol ? .2 : 1; m.position.x -= .55 * t * fl; m.position.z += .12 * t; m.rotation.set(2 * t, 0, -7 * t * fl); } // flicked out to the left, tumbling (a pistol's just drops)
     else if (pr >= DROP[1] && pr < carry[0]) m.visible = false;
     else m.position.copy(R.magRest);
   }
@@ -90,6 +103,26 @@ export function switchAnim(r, G, W) {
   else { const t = clamp((u - .5) / (kind === 'pistol' ? .4 : .5), 0, 1); k = 1 - back(t); pose = DRAW[kind]; hk = 1 - seg(u, .68, .95); }
   for (let i = 0; i < 6; i++) out[i] = pose[i] * k;
   if (hand && R && kind === 'long') hand.position.copy(R.rest).add(V(-.02, -.14, .08).multiplyScalar(hk));
+  return out;
+}
+
+// inspect (T, or on its own after standing idle): the gun swings in and turns to show its right side, rolls over to show
+// the left, comes back, and the support hand gives the magazine a tap. Keys: [progress, [x, y, z, pitch, yaw, roll]] on top of the pose.
+export const INSPECT = {
+  long: { dur: 3.2, sounds: [[.1, 'in'], [.5, 'out']], keys: [[0, [0, 0, 0, 0, 0, 0]], [.16, [-.07, .04, .07, .1, .55, .75]], [.42, [-.08, .045, .075, .14, .6, .8]],
+    [.56, [-.05, .045, .06, .18, .3, -1.15]], [.76, [-.055, .05, .065, .2, .32, -1.2]], [.88, [0, -.015, .02, .04, .05, .08]], [1, [0, 0, 0, 0, 0, 0]]] },
+  pistol: { dur: 2.4, sounds: [[.08, 'in'], [.48, 'out']], keys: [[0, [0, 0, 0, 0, 0, 0]], [.18, [-.06, .04, .06, .15, .5, 1.1]], [.44, [-.065, .045, .065, .18, .55, 1.15]],
+    [.58, [.02, .03, .02, .1, -.4, .25]], [.8, [.022, .033, .02, .12, -.44, .28]], [1, [0, 0, 0, 0, 0, 0]]] },
+};
+export const inspectKind = G => G.id === 'pistol' ? 'pistol' : 'long';
+export function inspectAnim(r, G, W) {
+  const out = [0, 0, 0, 0, 0, 0]; if (!(W.inspectT > 0)) return out;
+  const kind = inspectKind(G), K = INSPECT[kind].keys, pr = clamp(W.inspectT / INSPECT[kind].dur, 0, 1);
+  let i = 1; while (i < K.length - 1 && pr > K[i][0]) i++;
+  const t = seg(pr, K[i - 1][0], K[i][0]), a = K[i - 1][1], b = K[i][1];
+  for (let j = 0; j < 6; j++) out[j] = a[j] + (b[j] - a[j]) * t;
+  const hand = r.userData.lhand; // a palm tap on the magazine near the end (rifles and SMGs)
+  if (hand && kind === 'long' && pr > .82 && pr < .96) { const R = rig(r), k = Math.sin((pr - .82) / .14 * Math.PI); hand.position.copy(R.rest).lerp(R.pre, k * .8); }
   return out;
 }
 

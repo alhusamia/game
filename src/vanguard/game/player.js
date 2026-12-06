@@ -8,6 +8,7 @@ import { player } from './characters.js';
 import { KS, activateStreak, openCrate, remote } from './killstreaks.js';
 import { G, MYSTREAKS, SLOT, W, cur, equip, has, startSwitch } from './loadout.js';
 import { playerFire, startReload } from './weapon.js';
+import { INSPECT, inspectKind } from '../render/reload-anim.js';
 import { meleeStep, startMelee } from './melee.js';
 import { rangeStep } from './targets.js';
 import { startThrow } from './grenades.js';
@@ -71,6 +72,15 @@ export function playerStep(h) {
   if (live && tap('KeyG')) startThrow(); // frag grenade
   meleeStep(h);
   const busy = W.switchT > 0 || W.meleeT > 0 || W.grenT > 0 || P.climbing; // (both hands on the ladder)
+  // inspect: T, or by itself after 12 s standing still; firing, aiming, reloading, swapping, sprinting or moving off cancels it
+  const doing = !live || busy || W.firing || W.adsHeld || W.reloadT > 0 || sprinting || W.ads > .05, moving = Math.hypot(P.vel.x, P.vel.z) > .3;
+  W.idleT = doing || moving ? 0 : W.idleT + h;
+  if (!doing && !(W.inspectT > 0) && (tap('KeyT') || W.idleT > 12)) { W.inspectT = 1e-6; W.idleT = -20; } // (idle: at most every ~30 s)
+  if (W.inspectT > 0) {
+    const I = INSPECT[inspectKind(G)], was = W.inspectT / I.dur;
+    if (doing) W.inspectT = 0; else if ((W.inspectT += h) >= I.dur) W.inspectT = 0;
+    else for (const [at, ph] of I.sounds) if (was < at && W.inspectT / I.dur >= at) SND.handle(G.id, ph); // the sling and metal rattle as it turns
+  }
   W.ads = clamp(W.ads + (W.adsHeld && W.reloadT <= 0 && !busy && !sprinting && live ? 1 : -1) * h / G.adsTime, 0, 1);
   W.fireCd = Math.max(W.fireCd - h, -h);
   if (live && (W.firing || (G.semi && W.pull)) && !busy && W.reloadT <= 0 && W.sprintT >= G.sprintToFire && W.fireCd <= 0 && !KS.selecting && !view.kc) { playerFire(); W.fireCd += 60 / G.rpm; W.pull = false; if (G.semi) W.firing = false; } // semi-auto: one shot per click

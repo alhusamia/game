@@ -116,7 +116,7 @@ export function makeWeapon(wid = 'ar', att = {}) {
     const mag = magGroup(0, -.07, .05), mm = mesh(B(.022, .08, .032), RECV); mm.rotation.x = -.25; mag.add(mm);
     const bp = mesh(B(.026, .008, .036), POLY); bp.position.set(0, -.04, .01); bp.rotation.x = -.25; mag.add(bp);
     Object.assign(g.userData, { muzzle: new V3(0, .026, -.128), sightY: .051, len: .3, chZ: 0, hipRot: [.02, .1, -.04],
-      pose: { hip: [.1, -.075, -.4], ads: [0, -.051, -.34], sprint: [.12, -.3, -.38] }, glove: [[0, -.075, .055], [-.012, -.075, .055]] });
+      pose: { hip: [.11, -.095, -.42], ads: [0, -.051, -.34], sprint: [.12, -.3, -.38] }, glove: [[0, -.075, .055], [-.012, -.075, .055]] });
     return g;
   }
   if (wid === 'sg') {

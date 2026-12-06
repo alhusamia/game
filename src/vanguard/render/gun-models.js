@@ -49,7 +49,7 @@ export function realGun(id, muzzle, sightY) {
 
 // a code-built gun wearing the real model: its own meshes go, except attachments (suppressor, optics, grips; the DMR's scope), hands and flash;
 // the magazine / bolt groups stay as invisible stand-ins the reload animations move, and syncReal() moves the real parts with them
-const GRIP_AT = [.17, -.17, -.53], HIP_ROT = [0, .22, -.1]; // camera space, hip carry: the firing hand low right (in view), the gun turned so its side faces you and the stock swings off-screen
+const GRIP_AT = [.2, -.215, -.55], HIP_ROT = [.05, .17, -.07]; // camera space, hip carry (CS-style): the firing hand tucked in the lower right corner, muzzle tipped up toward the crosshair, the stock swung off-screen
 const ghost = o => o.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.visible = false; } });
 export function wearReal(w, id) {
   const u = w.userData, c = GUNS[id]; if (!c || !loaded[id]) return false; // no real model for this gun (yet): keep the code-built one
