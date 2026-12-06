@@ -55,6 +55,7 @@ export function poseArms(gun, { pistol = false, near = pistol, item = null, curl
   gun.updateMatrixWorld(true); const gq = gun.getWorldQuaternion(new THREE.Quaternion()), G = v => V(...v).applyQuaternion(gq);
   const tR = gun.localToWorld(V(...u.glove[0])), right = G([1, 0, 0]), down = G([0, -1, 0]), fwd = G([0, 0, -1]);
   const fR = V().copy(fwd).multiplyScalar(.6).addScaledVector(right, -.45).addScaledVector(down, -.45).normalize(); tR.addScaledVector(fR, -.07).addScaledVector(right, .025); // hand along the grip's rake: wrist low and behind, knuckles up-front, palm on the right side of the grip
+  if (u.rWork) tR.lerp(gun.localToWorld(V(...u.rWork.at)), u.rWork.k); // the firing hand leaves the grip to work the action (a bolt gun's reload)
   if (item) { // the hand wraps what the item holds (knife handle along its z, blade toward -z; the grenade body): fingers round it, index finger toward the blade, wrist on the +x side
     item.updateMatrixWorld(true); item.traverse(o => { if (o.userData.fist) o.visible = false; });
     const iq = item.getWorldQuaternion(new THREE.Quaternion()), I = v => V(...v).applyQuaternion(iq), at = item.userData.holdAt || [0, 0, 0];

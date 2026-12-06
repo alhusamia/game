@@ -42,7 +42,7 @@ const RELOAD_SRC = {
   hipower: { file: 'reload-hipower.wav', out: [0, .5], in: [.95, 1.75], charge: [3.45, 4] },
   spas: { file: 'reload-spas12.wav', shell: [.72, 1.25], charge: [2.2, 2.95] },
   m60: { file: 'reload-m60.wav', out: [.2, 1.05], in: [2.5, 3.25], charge: [6, 6.7] },
-  mosin: { file: 'bolt-mosin.wav', out: [.05, .6], in: [.7, 1.4], bolt: [.05, 1.4] },
+  mosin: { file: 'bolt-mosin.wav', out: [.05, .6], in: [.7, 1.4], bolt: [.05, 1.4], charge: [.05, 1.4] }, // charge: an empty reload ends with the bolt worked
 };
 // gun → [source, pitch, source of the charging handle when its own recording has none]
 const RELOAD = { ar: ['m16'], dmr: ['m16', .9], br: ['ak', 1, 'm16'], lmg: ['m60'], smg: ['uzi'], smg2: ['uzi', .9], pistol: ['hipower'], sg: ['spas'], sr: ['mosin'] };

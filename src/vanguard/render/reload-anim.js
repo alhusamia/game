@@ -35,7 +35,7 @@ function rig(r) { // anchor points in the gun's own space, measured once per gun
 }
 
 export function reloadAnim(r, G, W) { // poses magazine, action and support hand; returns the gun's offset [x, y, z, rx, ry, rz]
-  const u = r.userData, R = rig(r), hand = u.lhand, out = [0, 0, 0, 0, 0, 0], pistol = G.id === 'pistol';
+  const u = r.userData, R = rig(r), hand = u.lhand, out = [0, 0, 0, 0, 0, 0], pistol = G.id === 'pistol'; u.rWork = null;
   if (W.reloadT <= 0) { // at rest (an empty pistol's slide stays locked back)
     u.mag.position.copy(R.magRest); u.mag.rotation.set(0, 0, 0); u.mag.visible = true;
     if (G.id !== 'sr') u.ch.position.z = R.chRest.z + (pistol ? (W.mag === 0 ? .028 : W.kick * .02) : 0);
@@ -69,13 +69,17 @@ export function reloadAnim(r, G, W) { // poses magazine, action and support hand
     out.splice(0, 6, -.01 * inP, .02 * j + .012 * jc - .01 * inP, -.05 * inP + .015 * jc, .2 * inP + look - .07 * j - .05 * jc, .04 * inP + look, (box ? -.25 : -.38) * inP + .06 * j); // canted and tipped so the magwell faces the left hand; held out, never pulled into the camera
     feel(out, pr, .12, back);
     pts.push([0, R.rest], [.11, R.grip], [.15, R.grip], [.3, R.below], [.42, R.below], [.56, R.pre]);
-    if (box) { pts.push([.62, R.grip], [.67, R.top.clone().add(V(0, .03, 0))], [ins, R.top], [ins + .04, R.top]); carry = [.15, .62]; drop = false; } // LMG: swap the box, then slap the feed cover shut
+    if (box) { // LMG: swap the box, then slap the feed cover shut; the palm hits the cover from its left edge rather than reaching over the top (the arm would cover the view)
+      const side = R.top.clone().add(V(-.05, -.06, 0)), roll = seg(pr, .6, .67) * (1 - seg(pr, ins + .05, ins + .14));
+      out[5] += .12 * roll; out[3] += .06 * roll; out[1] -= .03 * roll; // a little lift toward the hand
+      pts.push([.62, R.grip], [.67, side.clone().add(V(-.02, .03, 0))], [ins, side], [ins + .04, side]); carry = [.15, .62]; drop = false; }
     else { pts.push([ins, R.grip], [ins + .04, R.grip]); carry = [drop ? DROP[1] : .15, ins]; }
     if (E && SLAP[G.id]) pts.push([.84, R.catch.clone().add(V(-.03, -.07, .02))], [.88, R.catch], [.9, R.catch.clone().add(V(-.02, -.04, .01))], [.96, R.rest]); // slap the bolt catch (from below: a reach across would sweep the arm over the view)
     else if (E && !bolt) { const pulled = R.ch.clone(); pulled.z += .05; pts.push([.83, R.ch], [.86, R.ch], [.89, pulled], [.95, R.rest]); u.ch.position.z = R.chRest.z + .05 * seg(pr, .86, .89) * (1 - seg(pr, .89, .9)); } // pull the charging handle, let it fly
     else pts.push([back - .02, R.rest]);
     if (bolt && E) { const lift = seg(pr, .8, .83) * (1 - seg(pr, .92, .95)), travel = seg(pr, .83, .86) * (1 - seg(pr, .89, .92)); // bolt up, back, forward, down
-      u.ch.position.z = R.chRest.z + .055 * travel; u.ch.rotation.z = 1.1 * lift; out[5] += .2 * lift; }
+      u.ch.position.z = R.chRest.z + .055 * travel; u.ch.rotation.z = 1.1 * lift; out[5] += .2 * lift;
+      u.rWork = { k: seg(pr, .74, .8) * (1 - seg(pr, .93, .98)), at: [.07, -.06 + .025 * lift, .03 + .055 * travel] }; } // the right hand comes off the grip, lifts the bolt, runs it back and home (wrist behind the knob)
     along(pr, pts, h);
   }
   hand.position.copy(h); hand.rotation.set(0, 0, .25 * clamp(h.distanceTo(R.rest) / .04, 0, 1)); // the wrist turns in as the hand leaves the handguard (no snap)
