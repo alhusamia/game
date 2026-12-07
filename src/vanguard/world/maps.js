@@ -169,5 +169,5 @@ for (const s of [1, -1]) { // pipe run + wall lamps along both long walls (every
   propGeos.push(tint(new THREE.CylinderGeometry(.1, .1, MW, 10).rotateZ(Math.PI / 2).translate(0, 4.75, (MD / 2 - .2) * s), 0x6d5a3c));
   for (let x = -MW / 2 + 4; x <= MW / 2 - 4; x += 12) lampGeos.push(tint(new THREE.BoxGeometry(.6, .18, .25).translate(x, 5, (MD / 2 - .15) * s), 0xffffff));
 }
-export const mapModelReady = MAP.model ? new GLTFLoader().loadAsync(A[`models/maps/${MAP.model.file}/scene.gltf`]).then(gl => { scene.add(fitModel(gl.scene, MAP.model)); }) : Promise.resolve();
+export const mapModelReady = MAP.model ? new GLTFLoader().loadAsync(A[`models/maps/${MAP.model.file}/scene.glb`]).then(gl => { scene.add(fitModel(gl.scene, MAP.model)); }) : Promise.resolve();
 export const SPAWNS = MAP.data ? MAP.data.spawns.map(([x, z]) => new V3(x, 0, z)) : (MAP.spawns || [[-37, 0], [-36, -7], [-36, 7], [-37, -16], [-37, 16], [-36, -25], [-36, 25]]).flatMap(([x, z]) => [new V3(x, 0, z), new V3(-x, 0, -z)]);

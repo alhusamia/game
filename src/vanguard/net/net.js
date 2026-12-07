@@ -1,7 +1,7 @@
 // Online play, the wire: one player's browser hosts (the referee), friends connect to it directly over WebRTC (PeerJS).
 // The free public PeerJS server only introduces the browsers; gameplay never goes through it. See docs/MULTIPLAYER.md.
 // This module knows nothing about the game: net/sync.js plugs the game into it.
-import { Peer } from 'peerjs';
+const loadPeer = () => import('peerjs').then(m => m.Peer); // loaded on first use: single-player never downloads it
 
 export const PROTOCOL = 7, MAX_PLAYERS = 6;
 const PREFIX = 'vanguard-game-v1-', LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I: codes are read aloud and typed
@@ -24,7 +24,8 @@ function heartbeat() {
 const newCode = () => Array.from({ length: 5 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
 export const cleanCode = s => (s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
 
-export function host() { // open a room: resolves with its code once the broker has registered it
+export async function host() { // open a room: resolves with its code once the broker has registered it
+  const Peer = await loadPeer();
   return new Promise((resolve, reject) => {
     reset(); const code = newCode(), peer = new Peer(PREFIX + code); NET.peer = peer; status('Opening a room…');
     peer.on('open', () => { Object.assign(NET, { on: true, host: true, code, myPid: 'host' }); status(''); heartbeat(); resolve(code); });
@@ -37,7 +38,8 @@ export function host() { // open a room: resolves with its code once the broker 
     peer.on('error', e => { if (!NET.on) { reset(); reject(e); } else status(brokerError(e), true); });
   });
 }
-export function join(code) { // connect to a room's host: resolves once the direct connection is open
+export async function join(code) { // connect to a room's host: resolves once the direct connection is open
+  const Peer = await loadPeer();
   return new Promise((resolve, reject) => {
     reset(); const peer = new Peer(); NET.peer = peer; status('Connecting…');
     let done = false; const fail = e => { if (done) return; done = true; reset(); reject(e); };

@@ -20,7 +20,7 @@ export const GUNS = {
   pistol: { file: 'pistol', rot: [0, -Math.PI / 2, 0], len: .216, hide: [], ch: 'joint_slide_02', top: .003 },
 };
 const loaded = {};
-export const gunsReady = Promise.all(Object.entries(GUNS).map(([id, c]) => new GLTFLoader().loadAsync(A[`models/guns/${c.file}/scene.gltf`]).then(g => { loaded[id] = g.scene; }).catch(() => {})));
+export const gunsReady = Promise.all(Object.entries(GUNS).map(([id, c]) => new GLTFLoader().loadAsync(A[`models/guns/${c.file}/scene.glb`]).then(g => { loaded[id] = g.scene; }).catch(() => {})));
 export const hasReal = id => !!loaded[id];
 // skins (per class): a real model's furniture (the tan / olive pixels of its texture, found by hue) recoloured, its shading and wear kept; metal untouched.
 // One colour, or several laid out as a camouflage pattern. Worn by one copy of the gun (its own material), so bots keep the factory finish.

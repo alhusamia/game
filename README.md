@@ -48,6 +48,8 @@ tests/           unit tests (node --test, no browser)
 - **Imports are explicit.** A module imports exactly what it uses; `main.js` imports every system once
   so its load-time setup runs in a safe order.
 - **Assets** go in `public/assets/` and are referenced by path (`A['tex/name_color.jpg']`).
+  Models load as `scene.glb`: a new glTF download (`scene.gltf` + `scene.bin`) is packed with `node scripts/pack-glb.mjs <its folder>`
+  (GitHub Pages compresses `.glb` but not `.bin`).
 
 ## Adding things
 - **A weapon:** add an entry to `WEAPONS` and `PRIMARIES` in `config/weapons.js`, give it proportions in

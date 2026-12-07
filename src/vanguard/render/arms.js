@@ -18,7 +18,7 @@ function side(g, s) { // one arm's bones (shoulder → elbow → wrist, the hand
   return b;
 }
 const REACH = .8, HAND = .18, BEND = new THREE.Vector3(-1, 0, 0); // BEND: the finger joints' closing axis in this rig; // shoulder-to-wrist reach (m; a viewmodel stretch, ~1.3x real, so the support hand gets to the handguard) and wrist-to-fingertip
-export const armsReady = new GLTFLoader().loadAsync(A['models/guns/arms/scene.gltf']).then(gl => {
+export const armsReady = new GLTFLoader().loadAsync(A['models/guns/arms/scene.glb']).then(gl => {
   const g = gl.scene; g.traverse(o => { if (o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = false; } });
   g.updateMatrixWorld(true); const raw = side(g, 'R'); g.scale.setScalar(REACH / (raw.upLen + raw.foreLen)); g.updateMatrixWorld(true);
   arms.R = side(g, 'R'); arms.L = side(g, 'L'); g.visible = false;

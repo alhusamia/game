@@ -52,8 +52,8 @@ Every layer scored against the plan (`2026-12-06-vanguard-aaa.md`), on the build
 5. **City map: flat pale-blue ground with blocky patches** in one open area (third camera view; present before and after the lighting pass, so not caused by it). It looks like a flat ground surface fighting the model's own road surface. *Fix:* find the plane and lower or remove it, then bake the map again if collision changes.
 
 Minor, not scored down:
-- Frame-time p95 is 0.1 ms under budget: the next heavy feature should come with a perf check.
-- Menu downloads are still 45 MB. gltfpack on the gun models is the next cut, and needs a tool download.
+- ~~Frame-time p95 is 0.1 ms under budget~~ (2026-12-07): that figure was the 60 Hz screen refresh, not work. Measured per frame in a 60 s Hardpoint bot match at 2880×1620: game logic p95 3.7 ms, logic + drawing p95 12.1 ms (9 of 1,652 frames over 16.7 ms).
+- ~~Menu downloads are still 45 MB~~ (2026-12-07): models are packed as `.glb`, which GitHub Pages gzips (it sent `.bin` raw). Gun models 11.7 → 5.7 MB over the wire, all models 18.4 → 7.1 MB, lossless. PeerJS now loads only when you open or join a room: main JS 330 → 305.5 kB gz.
 
 ## Fixed after the review (same day)
 

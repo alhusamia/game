@@ -12,7 +12,7 @@ else bake().catch(e => { info.textContent = 'Bake failed: ' + e.message; console
 
 async function bake() {
   info.textContent = `Baking ${id}…`;
-  const gl = await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}assets/models/maps/${cfg.model.file}/scene.gltf`), g = fitModel(gl.scene, cfg.model);
+  const gl = await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}assets/models/maps/${cfg.model.file}/scene.glb`), g = fitModel(gl.scene, cfg.model);
   const [W, D] = cfg.size, NX = Math.round(W / C), NZ = Math.round(D / C), top = new Float32Array(NX * NZ).fill(-1), body = new Uint8Array(NX * NZ);
   // 1. every triangle, sampled at a quarter voxel: a voxel blocks a standing body if any surface passes through 0.3–1.9 m; its height is the highest surface
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), q = new THREE.Vector3();
