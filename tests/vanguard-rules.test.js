@@ -97,3 +97,10 @@ test('the winner is judged from your own team (online, friends play on team 1 to
   assert.equal(won(true, null, 0, 1), true); // free-for-all: first place wins
   assert.equal(won(true, null, 0, 2), false);
 });
+
+test('Hardpoint: only a team alone in the zone holds it', async () => {
+  const { holder, HILL_ORDER } = await import('../src/vanguard/config/match-rules.js');
+  assert.equal(holder([2, 0]), 0); assert.equal(holder([0, 1]), 1);
+  assert.equal(holder([1, 1]), -1); assert.equal(holder([0, 0]), -1);
+  assert.deepEqual([...HILL_ORDER].sort(), [0, 1, 2]);
+});

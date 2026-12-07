@@ -9,7 +9,7 @@ import { $, DEG, V3, angDiff, clamp } from '../core/util.js';
 import { chars, player } from '../game/characters.js';
 import { KS } from '../game/killstreaks.js';
 import { MYSTREAKS, W, has, streakCost } from '../game/loadout.js';
-import { FLAGS, TAGS, TEAMCOL } from '../game/modes.js';
+import { FLAGS, HILL, HILLS, TAGS, TEAMCOL } from '../game/modes.js';
 import { currentSpread } from '../game/weapon.js';
 import { DIRS, numPool } from '../render/fx.js';
 import { camera } from '../render/scene.js';
@@ -52,7 +52,7 @@ export function updateHUD(dt) {
   const P = player;
   if (FFA) { put('scoreA', 'text', P.kills); put('scoreB', 'text', Math.max(0, ...chars.filter(c => c !== P).map(c => c.kills))); }
   else { put('scoreA', 'text', match.score[0]); put('scoreB', 'text', match.score[1]); }
-  const oh = FLAGS.map(f => `<b style="--c:${f.owner < 0 ? '#8A919C' : TEAMCOL[f.owner]};--p:${f.capTeam < 0 ? 'transparent' : TEAMCOL[f.capTeam] + '66'};--v:${f.owner === f.capTeam && f.owner >= 0 ? 1 : f.prog.toFixed(2)}">${f.n}</b>`).join('');
+  const oh = FLAGS.map(f => `<b style="--c:${f.owner < 0 ? '#8A919C' : TEAMCOL[f.owner]};--p:${f.capTeam < 0 ? 'transparent' : TEAMCOL[f.capTeam] + '66'};--v:${f.owner === f.capTeam && f.owner >= 0 ? 1 : f.prog.toFixed(2)}">${f.n}</b>`).join('') + (HILLS.length ? `<i>${Math.floor(Math.max(0, Math.ceil(HILL.t)) / 60)}:${String(Math.max(0, Math.ceil(HILL.t)) % 60).padStart(2, '0')}</i>` : ''); // Hardpoint: time until the zone moves
   if ($('objs').dataset.h !== oh) { $('objs').dataset.h = oh; $('objs').innerHTML = oh; }
   const tl = Math.ceil(match.timeLeft), tStr = !isFinite(tl) ? 'RANGE' : match.overtime ? 'OVERTIME' : `${Math.floor(tl / 60)}:${String(tl % 60).padStart(2, '0')}`;
   put('timer', 'text', tStr);

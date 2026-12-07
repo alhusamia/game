@@ -1,8 +1,8 @@
-// Mode rules at runtime: win checks, Domination flags, Kill Confirmed tags, bot objectives.
+// Mode rules at runtime: win checks, Domination flags, the Hardpoint zone, Kill Confirmed tags, bot objectives.
 import * as THREE from 'three';
 import { SND } from '../audio/sound.js';
 import { FFA, MODE, MODE_ID } from '../config/modes.js';
-import { isOver, tied as isTied, won } from '../config/match-rules.js';
+import { HILL_ORDER, holder, isOver, tied as isTied, won } from '../config/match-rules.js';
 import { match } from '../core/state.js';
 import { V3, rnd } from '../core/util.js';
 import { chars, player } from './characters.js';
@@ -27,24 +27,43 @@ const DOM = { radius: 4.5, capTime: 5, tick: 2.5 };
 const letterTex = n => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
   g.strokeStyle = '#fff'; g.lineWidth = 8; g.beginPath(); g.arc(64, 64, 52, 0, 7); g.stroke(); g.fillStyle = '#fff'; g.font = '700 64px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, 64, 68);
   return new THREE.CanvasTexture(c); };
-export const FLAGS = MODE_ID !== 'dom' ? [] : (MAP.data?.flags || [[-24, 0], [0, 0], [24, 0]]).map(([x, z], i) => { const n = 'ABC'[i]; // (model maps bring their own spots)
+const SPOTS = MAP.data?.flags || [[-24, 0], [0, 0], [24, 0]]; // (model maps bring their own spots)
+function zone(x, z, n) {
   const pos = new V3(x, 0, z), ring = new THREE.Mesh(new THREE.RingGeometry(DOM.radius - .2, DOM.radius, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .75, depthWrite: false }));
   const disc = new THREE.Mesh(new THREE.CircleGeometry(DOM.radius - .2, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .1, depthWrite: false }));
   for (const m of [ring, disc]) { m.rotation.x = -Math.PI / 2; m.position.copy(pos).setY(.03); scene.add(m); }
   const icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: letterTex(n), depthTest: false, transparent: true, sizeAttenuation: false })); icon.scale.setScalar(.045); icon.position.copy(pos).setY(4.2); icon.renderOrder = 10; scene.add(icon); // fixed on-screen size, seen through walls
   return { n, pos, owner: -1, capTeam: -1, prog: 0, ring, disc, icon };
-});
+}
+export const FLAGS = MODE_ID === 'dom' ? SPOTS.map(([x, z], i) => zone(x, z, 'ABC'[i])) : []; // (Hardpoint: holds just the live zone)
+// --- Hardpoint: one zone at a time, moving centre → A → C every minute; the team alone in it scores each second ---
+export const HP = { move: 60, tick: 1 }, HILLS = MODE_ID === 'hp' ? HILL_ORDER.map(i => zone(...SPOTS[i], 'ABC'[i])) : [], HILL = { i: 0, t: HP.move, acc: 0 };
+export function setHill(i, t = HP.move) { // (online: the host's zone)
+  if (HILL.i !== i || !FLAGS.length) { HILL.i = i; HILLS.forEach((z, j) => { z.ring.visible = z.disc.visible = z.icon.visible = j === i; }); FLAGS[0] = HILLS[i]; setFlag(HILLS[i], -1, -1, 0); }
+  HILL.t = t;
+}
+if (HILLS.length) setHill(0);
 // --- Kill Confirmed: glowing tags dropped by the fallen ---
 export const TAGS = [], tagGeo = new THREE.BoxGeometry(.16, .22, .03), tagMat = TEAMCOL.map(c => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.4, metalness: .6, roughness: .3 }));
 export function dropTag(v) { const mesh = new THREE.Mesh(tagGeo, tagMat[v.team]); mesh.position.copy(v.pos).setY(.8); scene.add(mesh); TAGS.push({ pos: v.pos.clone(), team: v.team, mesh, t: match.time }); }
 export function resetMode() {
   for (const t of TAGS) scene.remove(t.mesh); TAGS.length = 0;
   for (const f of FLAGS) { Object.assign(f, { owner: -1, capTeam: -1, prog: 0 }); flagColor(f); } DOM.acc = 0;
+  if (HILLS.length) { setHill(0); HILL.acc = 0; }
 }
 export function setFlag(f, owner, capTeam, prog) { const re = f.owner !== owner; Object.assign(f, { owner, capTeam, prog }); if (re) flagColor(f); } // online: the host's flag state
 function flagColor(f) { const c = f.owner < 0 ? 0xffffff : new THREE.Color(TEAMCOL[f.owner]).getHex(); f.ring.material.color.setHex(c); f.disc.material.color.setHex(c); f.icon.material.color.setHex(c); }
+const inZone = (c, f) => c.alive && Math.hypot(c.pos.x - f.pos.x, c.pos.z - f.pos.z) < DOM.radius && c.pos.y < 3;
+function hillStep(h) {
+  if ((HILL.t -= h) <= 0) { setHill((HILL.i + 1) % HILLS.length); banner(`HARDPOINT MOVED · ${FLAGS[0].n}`); SND.click(); }
+  const f = FLAGS[0], n = [0, 0]; for (const c of chars) if (inZone(c, f)) n[c.team]++;
+  const t = holder(n); if (t !== f.owner) setFlag(f, t, t, t >= 0 ? 1 : 0); // contested or empty: white
+  if ((HILL.acc += h) < HP.tick) return; HILL.acc -= HP.tick;
+  if (t >= 0) { match.score[t]++; for (const c of chars) if (c.team === t && inZone(c, f)) c.caps++; checkEnd(); } // (caps: seconds on the hill)
+}
 export function modeStep(h) {
-  for (const f of FLAGS) {
+  if (HILLS.length) hillStep(h);
+  else for (const f of FLAGS) {
     const n = [0, 0]; for (const c of chars) if (c.alive && Math.hypot(c.pos.x - f.pos.x, c.pos.z - f.pos.z) < DOM.radius && c.pos.y < 3) n[c.team]++;
     const t = n[0] && !n[1] ? 0 : n[1] && !n[0] ? 1 : -1;
     if (t >= 0 && f.owner !== t) { // capturing: first drain the other side's progress, then fill your own (more people = faster, up to 3)
@@ -73,9 +92,9 @@ export function modeStep(h) {
 export function objectiveGoal(b) {
   const jitter = r => new V3(rnd(-r, r), 0, rnd(-r, r));
   if (FLAGS.length) {
-    if (Math.random() < .15) return null; // a few roam and hunt
+    if (Math.random() < (HILLS.length ? .1 : .15)) return null; // a few roam and hunt
     const want = FLAGS.filter(f => f.owner !== b.team || f.capTeam !== b.team);
-    if (!want.length) return FLAGS[b.slot % 3].pos.clone().add(jitter(3.5)); // all held: guard your assigned flag
+    if (!want.length) return FLAGS[b.slot % FLAGS.length].pos.clone().add(jitter(3.5)); // all held: guard your assigned flag
     const f = want.reduce((a, o) => (o.pos.distanceTo(b.pos) + ((FLAGS.indexOf(o) + b.slot) % 3) * 8) < (a.pos.distanceTo(b.pos) + ((FLAGS.indexOf(a) + b.slot) % 3) * 8) ? o : a);
     return f.pos.clone().add(jitter(2.5));
   }

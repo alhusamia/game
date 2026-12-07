@@ -6,3 +6,5 @@ export function isOver({ ffa, mode, limit, score, kills, overtime }) { // limit 
 }
 export const timeUp = (isTied, overtime) => overtime ? null : isTied ? 'overtime' : 'end'; // null: already in overtime, isOver() decides
 export const won = (ffa, score, team, place) => ffa ? place === 1 : score[team] > score[1 - team]; // team: yours (online, friends play on either side)
+export const holder = n => n[0] && !n[1] ? 0 : n[1] && !n[0] ? 1 : -1; // Hardpoint: the team alone in the zone (-1: empty or contested)
+export const HILL_ORDER = [1, 0, 2]; // Hardpoint's zone order over the map's three spots: centre first

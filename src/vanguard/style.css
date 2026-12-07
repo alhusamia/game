@@ -181,6 +181,7 @@ tr.me td{background:var(--accent-soft)}
 .ks.ready{border-color:var(--amber);box-shadow:0 0 12px rgba(245,166,35,.45)}.ks.ready b{color:var(--amber)}
 .ks kbd{position:absolute;top:5px;right:7px;font:600 10px var(--font);color:var(--text-tertiary)}
 #objs{position:absolute;top:80px;left:50%;transform:translateX(-50%);display:flex;gap:8px}
+#objs i{align-self:center;font:600 13px var(--font);font-style:normal;color:#F2F3F5;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 #objs b{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:700 14px var(--font);color:#F2F3F5;border:2px solid var(--c);background:conic-gradient(var(--p) calc(var(--v) * 1turn),rgba(11,13,16,.7) 0)}
 #banner{position:absolute;top:126px;left:50%;transform:translateX(-50%);padding:8px 18px;border-radius:var(--r-md);background:rgba(11,13,16,.82);border:1px solid var(--amber);color:var(--amber);font-weight:700;letter-spacing:.12em;font-size:14px;opacity:0;white-space:nowrap}
 #banner.enemy{border-color:var(--danger);color:var(--danger)}
