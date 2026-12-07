@@ -170,7 +170,7 @@ function hostMsg(m, pid) {
     if (t.pos.distanceTo(c.pos) > 160) return; // (no shot reaches past the map)
     const b = m.s === 'frag' && vec(m.b, 3), d = vec(m.d, 2), part = ['body', 'limb'].includes(m.p) ? m.p : undefined;
     if (b && t.pos.distanceTo(new V3(...b)) > 12) return; // (a blast reaches a few metres, not across the map)
-    damage(t, dmg, c, !!m.h, m.s === 'knife' || m.s === 'frag' ? m.s : undefined, b ? new V3(...b) : undefined, d ? new V3(d[0], 0, d[1]) : undefined, part); // (anything else would break the kill feed's killstreak lookup)
+    damage(t, dmg, c, !!m.h, ['knife', 'frag', 'chopper'].includes(m.s) ? m.s : undefined, b ? new V3(...b) : undefined, d ? new V3(d[0], 0, d[1]) : undefined, part); // (anything else would break the kill feed's killstreak lookup)
   }
 }
 
