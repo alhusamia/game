@@ -14,6 +14,7 @@ import { H, step } from '../game/sim.js';
 import { GFX, decals, parts, puff, shell, shells, updateFx } from './fx.js';
 import { efkDraw, efkUpdate } from './efk.js';
 import { heroCam, renderHero } from './hero.js';
+import { renderShowcase } from './showcase.js';
 import { camera, composer, flashLight, hipVfov, renderer, scene } from './scene.js';
 import { botRifle, poseSoldier } from './soldiers.js';
 import { grenadeAnim, inspectAnim, meleeAnim, reloadAnim, switchAnim } from './reload-anim.js';
@@ -68,7 +69,7 @@ renderer.setAnimationLoop(() => {
   if (!menu) adaptRes(raw);
   pad.forEach((p, i) => p(menu || match.state === 'results' ? [.035, .02, .025, .01][i] : 0));
   if (menu) {
-    warmed = false; renderHero(); return; // the deploy screen's enlarged print (render/hero.js)
+    warmed = false; if (match.state === 'loading') renderShowcase(raw); else renderHero(); return; // the weapon pick (render/showcase.js); the menu's enlarged print (render/hero.js)
   }
   if ((!match.paused || NET.on) && match.state !== 'results') { acc += dt; while (acc >= H) { step(H); acc -= H; } } // (an online match keeps running while you're in the pause menu)
   const bobT = W.prevBobT + (W.bobT - W.prevBobT) * (acc / H), mo = (S.motion ?? 100) / 100; // step phase, interpolated between sim steps (smooth at 120 / 144 Hz) · camera motion setting

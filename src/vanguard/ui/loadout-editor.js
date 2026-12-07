@@ -6,6 +6,7 @@ import { S, saveS } from '../core/settings.js';
 import { $ } from '../core/util.js';
 import { CLASSES, classWeapon, saveC, unlocked } from '../game/loadout.js';
 import { setHero } from '../render/hero.js';
+import { pickShowcase } from '../render/showcase.js';
 import { showPanel, toDeploy, wireSounds } from './screens.js';
 import { GUNS, SKINS, gunsReady, hasSkins } from '../render/gun-models.js';
 import { requestThumbs, showGun, thumbs, thumbsReady } from '../render/gunsmith.js';
@@ -13,15 +14,24 @@ import { requestThumbs, showGun, thumbs, thumbsReady } from '../render/gunsmith.
 // ---------- class picker + loadout editor ----------
 const skinOf = c => (hasSkins(c.primary) && SKINS[c.skin]?.c ? c.skin : ''); // the class's skin, if its gun takes one
 const attLabel = c => [SKINS[skinOf(c)]?.name, ...Object.entries(c.att).map(([sl, id]) => allowedAtt(c.primary, sl).find(a => a.id === id && !['iron', 'std', 'none'].includes(id))?.name)].filter(Boolean).join(' · ') || 'No attachments';
+const clsCard = (c, i) => `<button class="cls" aria-pressed="${i === S.cls}" data-i="${i}"><b>${c.name}</b>
+    <span>${unlocked(c.primary) ? WEAPONS[c.primary].full : `${WEAPONS[c.primary].name} · unlocks at level ${WEAPONS[c.primary].unlock}`}</span><span class="att">${attLabel(c)}</span></button>`;
 export function renderClasses() {
-  $('classes').innerHTML = CLASSES.map((c, i) => `<button class="cls" aria-pressed="${i === S.cls}" data-i="${i}"><b>${c.name}</b>
-    <span>${unlocked(c.primary) ? WEAPONS[c.primary].full : `${WEAPONS[c.primary].name} · unlocks at level ${WEAPONS[c.primary].unlock}`}</span><span class="att">${attLabel(c)}</span></button>`).join('');
+  $('classes').innerHTML = CLASSES.map(clsCard).join('');
   for (const b of $('classes').children) b.onclick = () => { if (+b.dataset.i === S.cls) return; S.cls = +b.dataset.i; saveS(); SND.click(); renderClasses(); $('classes').children[S.cls].focus(); };
   const c = CLASSES[S.cls] || CLASSES[0], w = classWeapon(c); setHero(w, c.skin); // the print: this class's real gun, its true length in the caption
   $('capClass').textContent = c.name; $('capGun').textContent = `${WEAPONS[w].full}${GUNS[w] ? ` · ${GUNS[w].len.toFixed(2)} m` : ''}`;
   $('pClass').innerHTML = CLASSES.map((c, i) => `<button aria-pressed="${i === S.cls}" data-i="${i}">${c.name}</button>`).join('');
   for (const b of $('pClass').children) b.onclick = () => { S.cls = +b.dataset.i; saveS(); SND.click(); renderClasses(); };
 }
+// the weapon pick (deploy screen): the same cards, the gun's stats, its gun in your hands (render/showcase.js)
+export function renderPick() {
+  $('pickCards').innerHTML = CLASSES.map(clsCard).join('');
+  for (const b of $('pickCards').children) b.onclick = () => pickClass(+b.dataset.i);
+  const c = CLASSES[S.cls] || CLASSES[0], w = classWeapon(c);
+  $('pickStats').innerHTML = Object.entries(statBars(stats(w, w === c.primary ? c.att : {}))).map(([k, v]) => `<div class="stat"><span>${k}</span><span class="bar"><i style="width:${v}%"></i></span><b>${Math.round(v)}</b></div>`).join('');
+}
+export function pickClass(i) { if (i === S.cls || !CLASSES[i]) return; S.cls = i; saveS(); SND.click(); renderClasses(); renderPick(); pickShowcase(); $('pickCards').children[i].focus(); }
 let editI = 0;
 // stat bars: the base bar up to the lower value, a green (+) or red (−) segment for the change. Normally the change is the class's attachments
 // against the stock gun; while an option is hovered it is that option against the current build.

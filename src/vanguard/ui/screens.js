@@ -13,8 +13,9 @@ import { startMatch } from '../game/match.js';
 import { ffaPlace, playerWon } from '../game/modes.js';
 import { lock } from '../input/input.js';
 import { A, camera, renderer, scene } from '../render/scene.js';
+import { pickShowcase, showcaseArt } from '../render/showcase.js';
 import { LOBBY, NET, hostStart, setDeployFlow, setHostGone } from '../net/sync.js';
-import { renderClasses } from './loadout-editor.js';
+import { pickClass, renderClasses, renderPick } from './loadout-editor.js';
 import { renderOnline } from './online.js';
 import { MAP, MAPS, MAP_ID } from '../world/maps.js';
 
@@ -54,14 +55,26 @@ export function toDeploy() {
 }
 const TIPS = ['Hold Tab for the scoreboard', 'Shift to sprint — you cannot fire while sprinting', 'Crouch while sprinting to slide', 'Recoil follows a pattern: learn it and pull against it', 'Right-click to aim down sights for tighter spread', 'Health regenerates after 5 seconds out of combat'];
 $('deployBtn').onclick = () => { if (NET.client) return; if (NET.host && hostStart()) return; deploy(); }; // online: the host's Deploy starts everyone (net/sync.js)
-function deploy() { // the deploy screen: map art, the mode's rules, a tip, a 3 s bar while the world's shaders compile
-  SND.confirm(); lock(); showPanel(null); setScreen('loading'); match.state = 'loading';
-  $('ldArt').hidden = !!MAP.practice; if (!MAP.practice) $('ldArt').src = A[`ui/maps/${MAP_ID}.jpg`]; $('ldRules').textContent = MODE.rules;
+function deploy() { // the deploy screen: map, the mode's rules, a tip, and the weapon pick (your class's gun in your hands) while the world's shaders compile
+  SND.confirm(); showPanel(null); setScreen('loading'); match.state = 'loading';
+  showcaseArt(MAP.practice ? null : A[`ui/maps/${MAP_ID}.jpg`]); $('ldRules').textContent = MODE.rules;
   $('tip').textContent = pick(TIPS); const bar = $('loadBar'); bar.style.transition = 'none'; bar.style.width = '0';
   requestAnimationFrame(() => { bar.style.transition = 'width 3s cubic-bezier(.2,.7,.2,1)'; bar.style.width = '100%'; });
-  const warm = renderer.compileAsync(scene, camera).catch(() => {});
-  Promise.all([warm, new Promise(r => setTimeout(r, 3000))]).then(() => { if (match.state === 'loading') { setScreen('hud'); startMatch(); } });
+  renderPick(); pickShowcase(); wireSounds();
+  const go = $('pickGo'), warm = renderer.compileAsync(scene, camera).catch(() => {}), wait = ms => new Promise(r => setTimeout(r, ms));
+  go.disabled = true; go.textContent = NET.on ? 'Match starting' : 'Loading';
+  $('pickKeys').textContent = NET.on ? '1 – 3 switch class' : '1 – 3 switch class · Enter deploy · Esc back';
+  const start = () => { if (match.state !== 'loading') return; lock(); setScreen('hud'); startMatch(); }; // (offline the Deploy press is the gesture the pointer lock needs)
+  if (NET.on) Promise.all([warm, wait(3000)]).then(start); // online: everyone starts together, as before (the pick is open for those 3 s)
+  else Promise.all([warm, wait(600)]).then(() => { if (match.state !== 'loading') return; go.disabled = false; go.textContent = 'Deploy'; });
+  go.onclick = () => { if (go.disabled) return; start(); };
 }
+addEventListener('keydown', e => { // the pick: 1–3 a class, Enter deploys, Esc back to the menu (offline)
+  if (match.state !== 'loading' || e.repeat) return;
+  const n = +(e.code.match(/^(?:Digit|Numpad)(\d)$/)?.[1] || 0); if (n) return pickClass(n - 1);
+  if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); $('pickGo').onclick(); }
+  else if (e.code === 'Escape' && !NET.on) { SND.back(); toDeploy(); }
+});
 setDeployFlow(deploy);
 setHostGone(() => { if (match.state !== 'deploy') toDeploy(); }); // the host left: back to the sheet (the panel says why)
 export function showDeath(k, head, src) {
