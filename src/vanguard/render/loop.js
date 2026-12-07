@@ -64,7 +64,7 @@ function warmShaders() {
   renderer.autoClear = false; renderer.render(vmScene, vmCam);
   for (const [o, v, f] of undo) { o.visible = v; o.frustumCulled = f; }
 }
-renderer.setAnimationLoop(() => {
+const frame = () => {
   const raw = Math.min(clock.getDelta(), .05), dt = raw * killcamScale(), menu = match.state === 'deploy' || match.state === 'loading'; // killcam: world time slows
   if (!menu) adaptRes(raw);
   pad.forEach((p, i) => p(menu || match.state === 'results' ? [.035, .02, .025, .01][i] : 0));
@@ -204,4 +204,6 @@ renderer.setAnimationLoop(() => {
   renderer.toneMappingExposure = MAP.light.vmExp ?? MAP.light.exp;
   if (P.alive && !kcCam && match.state !== 'results' && !scoped && !KS.chopper && !KS.missile && !view.tp) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, vmCam); }
   updateHUD(dt);
-});
+};
+renderer.setAnimationLoop(frame);
+if (import.meta.env.DEV) window.__frame = frame; // dev: step frames by hand when the browser has stopped animating a hidden page

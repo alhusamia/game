@@ -8,6 +8,7 @@ import { A, renderer, scene, sun } from '../render/scene.js';
 import { MODEL_MAPS, fitModel } from './model-maps.js';
 import SLUM from './mapdata/slum.json';
 import CITY from './mapdata/city.json';
+import SCHOOL from './mapdata/school.json';
 import { BOUNDS, CONC, MET, WALL, WOOD, addBox, perimeter, solid, barrels, bldg, both, deco, lampGeos, propGeos, stall, tint } from './builder.js';
 import { addTarget, rangeSign } from '../game/targets.js';
 
@@ -121,12 +122,14 @@ export const MAPS = {
     },
     links: [], // filled below from the stairs and ladders
   },
-  // SLUMS / CITY: made from downloaded models (Sketchfab, CC BY). Their fit (scale, crop, hidden parts) lives in MODEL_MAPS (world/model-maps.js);
+  // SLUMS / CITY / SCHOOL: made from downloaded models (Sketchfab, CC BY). Their fit (scale, crop, hidden parts) lives in MODEL_MAPS (world/model-maps.js);
   // collision boxes, spawns and flags are baked from the same fitted geometry into world/mapdata/<out>.json (bake-map.html on the dev server)
   slums: { name: 'Slums', desc: 'Slums · shanty village alleys', planters: [], ...MODEL_MAPS.slums, data: SLUM,
     floor: { hue: 32, sat: 14, l: 44, n: 3 }, light: { exp: .59, vmExp: .95, bg: .7, env: .85, fogNear: 75, fogFar: 340, fog: 0xd8ccb6, sun: 0xffdcae, si: 2.5 } },
   city: { name: 'City', desc: 'City · blocks and open streets', planters: [], ...MODEL_MAPS.city, data: CITY,
     floor: { hue: 210, sat: 4, l: 42, n: 2 }, light: { exp: .42, vmExp: .95, bg: .7, env: .85, fogNear: 75, fogFar: 340, fog: 0xd2d8e0, sun: 0xfff1dc, si: 2.4 } },
+  school: { name: 'School', desc: 'School · roofless classrooms, close quarters', planters: [], ...MODEL_MAPS.school, data: SCHOOL,
+    floor: { hue: 28, sat: 8, l: 46, n: 3 }, light: { exp: .5, vmExp: .95, bg: .7, env: .85, fogNear: 75, fogFar: 340, fog: 0xd9d2c6, sun: 0xffe6c4, si: 2.5 } },
   // FIRING RANGE (the Range mode only): covered booths on the west firing line, 8 lanes of targets at 10 / 25 / 40 / 60 m, an earth berm behind
   range: { name: 'Firing Range', desc: 'Range · 8 lanes, 10 to 60 m', planters: [[-36, -29.2], [-36, 29.2]], practice: true,
     floor: { hue: 38, sat: 16, l: 54, n: 4 }, light: { exp: .83, vmExp: 1, bg: .7, env: .85, fogNear: 75, fogFar: 340, fog: 0xe3d8c8, sun: 0xffe2bd, si: 2.6 },

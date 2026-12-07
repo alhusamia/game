@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MODEL_MAPS, fitModel } from '../world/model-maps.js';
 
-const C = .5; // voxel size (m)
+const C = MODEL_MAPS[new URLSearchParams(location.search).get('map')]?.voxel || .5; // voxel size (m): .5, or the map's own (narrow doorways)
 const id = new URLSearchParams(location.search).get('map'), cfg = MODEL_MAPS[id], info = document.getElementById('info');
 if (!cfg) info.textContent = `?map= one of: ${Object.keys(MODEL_MAPS).join(', ')}`;
 else bake().catch(e => { info.textContent = 'Bake failed: ' + e.message; console.error(e); });
