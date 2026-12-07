@@ -17,7 +17,7 @@ import { endMatch } from './match.js';
 import { scene } from '../render/scene.js';
 import { MAP, MD, MW, SPAWNS } from '../world/maps.js';
 import { clearNades } from './grenades.js';
-import { queue } from '../net/sync.js';
+import { NET, queue } from '../net/sync.js';
 
 // =====================================================================
 // MATCH STATE
@@ -62,9 +62,21 @@ function showHills() {
 if (HILLS.length) setHill(0);
 // --- Kill Confirmed: glowing tags dropped by the fallen ---
 export const TAGS = [], tagGeo = new THREE.BoxGeometry(.16, .22, .03), tagMat = TEAMCOL.map(c => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.4, metalness: .6, roughness: .3 }));
-export function dropTag(v) { const mesh = new THREE.Mesh(tagGeo, tagMat[v.team]); mesh.position.copy(v.pos).setY(.8); scene.add(mesh); TAGS.push({ pos: v.pos.clone(), team: v.team, mesh, t: match.time }); }
+let tagN = 0; // (online: tags are named by the host's count, so a friend's game knows which one was taken)
+export function dropTag(v, id = ++tagN, pos = v.pos) { const mesh = new THREE.Mesh(tagGeo, tagMat[v.team & 1]); mesh.position.copy(pos).setY(.8); scene.add(mesh); TAGS.push({ id, pos: pos.clone(), team: v.team & 1, mesh, t: match.time }); queue({ t: 'kc', k: 'drop', id, p: pos.toArray().map(r3), tm: v.team & 1 }); }
+function takeTag(tg, c) { // c: who grabbed it (null: it timed out)
+  if (c && c.team !== tg.team) { if (!NET.client) { match.score[c.team]++; c.tags++; } if (c.isPlayer) { banner('KILL CONFIRMED'); SND.ready(); } }
+  else if (c) { if (!NET.client) c.denies++; if (c.isPlayer) { banner('KILL DENIED'); SND.click(); } }
+  scene.remove(tg.mesh); TAGS.splice(TAGS.indexOf(tg), 1); queue({ t: 'kc', k: 'take', id: tg.id, by: c ? c.nid : -1 });
+}
+const spinTags = h => TAGS.forEach((tg, i) => { tg.mesh.rotation.y += h * 3; tg.mesh.position.y = .8 + Math.sin(match.time * 3 + i) * .08; });
+export function kcEvent(ev, byNid) { // a friend: a tag the host dropped, or one someone took
+  if (ev.k === 'drop' && Array.isArray(ev.p) && ev.p.length === 3 && ev.p.every(Number.isFinite) && !TAGS.some(t => t.id === ev.id)) dropTag({ team: ev.tm }, ev.id, new V3(...ev.p));
+  else if (ev.k === 'take') { const tg = TAGS.find(t => t.id === ev.id); if (tg) takeTag(tg, byNid(ev.by) || null); }
+}
+export const clientModeStep = h => { sdTick(h); spinTags(h); }; // a friend's game: what only shows (the host decides)
 export function resetMode() {
-  for (const t of TAGS) scene.remove(t.mesh); TAGS.length = 0;
+  for (const t of TAGS) scene.remove(t.mesh); TAGS.length = 0; tagN = 0;
   for (const f of FLAGS) { Object.assign(f, { owner: -1, capTeam: -1, prog: 0 }); flagColor(f); } DOM.acc = 0;
   if (HILLS.length) { setHill(0); HILL.acc = 0; }
   if (SDM) { Object.assign(SD, { att: Math.random() < .5 ? 0 : 1, round: 0, post: 0, hist: [] }); newRound(); }
@@ -98,13 +110,11 @@ export function modeStep(h) {
     }
   }
   if (FLAGS.length && (DOM.acc = (DOM.acc || 0) + h) >= DOM.tick) { DOM.acc -= DOM.tick; for (const f of FLAGS) if (f.owner >= 0) match.score[f.owner]++; checkEnd(); }
-  for (let i = TAGS.length - 1; i >= 0; i--) {
-    const tg = TAGS[i]; tg.mesh.rotation.y += h * 3; tg.mesh.position.y = .8 + Math.sin(match.time * 3 + i) * .08;
+  spinTags(h);
+  for (const tg of [...TAGS]) {
     const c = chars.find(o => o.alive && Math.hypot(o.pos.x - tg.pos.x, o.pos.z - tg.pos.z) < 1.4 && Math.abs(o.pos.y - tg.pos.y) < 1.5);
     if (!c && match.time - tg.t < 30) continue;
-    if (c && c.team !== tg.team) { match.score[c.team]++; c.tags++; if (c.isPlayer) { banner('KILL CONFIRMED'); SND.ready(); } }
-    else if (c) { c.denies++; if (c.isPlayer) { banner('KILL DENIED'); SND.click(); } }
-    scene.remove(tg.mesh); TAGS.splice(i, 1); if (c) checkEnd();
+    takeTag(tg, c); if (c) checkEnd();
   }
 }
 export function rotating(b) { // Hardpoint: in the live zone's last 15 s, each team's two bots nearest the next zone go and hold it early

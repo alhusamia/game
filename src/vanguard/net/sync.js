@@ -2,7 +2,7 @@
 // each friend's browser moves and shoots its own soldier exactly as offline and reports it. What travels:
 //   friend → host: hello, own state ~30/s (position, look, gun), shots (for everyone's tracers), hit claims, grenade throws
 //   host → friends: lobby, start (roster), snapshots ~20/s (every soldier, score, clock, flags, shots), events (hurt, kill, spawn, grenade, end)
-// Friendly fire stays off (config/modes.js foe()). Killstreaks and Kill Confirmed are offline-only for now.
+// Friendly fire stays off (config/modes.js foe()). Killstreaks are offline-only for now. Kill Confirmed: the host drops and hands out the tags (events).
 // Search & Destroy: the host plays every round; snapshots carry the side, the bomb and who's planting/defusing, events the defuse / blast / result.
 import { SND } from '../audio/sound.js';
 import { FFA, MODE, MODES, MODE_ID } from '../config/modes.js';
@@ -14,7 +14,7 @@ import { V3, clamp, pick } from '../core/util.js';
 import { chars, makeChar, player } from '../game/characters.js';
 import { CLASSES, classWeapon } from '../game/loadout.js';
 import { damage, endMatch, hurtFeedback, kill } from '../game/match.js';
-import { FLAGS, HILL, HILLS, sdEvent, sdSnap, sdSync, setFlag, setHill } from '../game/modes.js';
+import { FLAGS, HILL, HILLS, kcEvent, sdEvent, sdSnap, sdSync, setFlag, setHill } from '../game/modes.js';
 import { k as held } from '../input/input.js';
 import { spawn } from '../game/spawns.js';
 import { addNade } from '../game/grenades.js';
@@ -26,7 +26,7 @@ import { MAPS, MAP_ID } from '../world/maps.js';
 import { MAX_PLAYERS, NET, PROTOCOL, brokerError, broadcast, host, join, reset, send } from './net.js';
 
 export { NET };
-export const ONLINE_MODES = ['tdm', 'dom', 'hp', 'sd', 'ffa']; // (Kill Confirmed and the Range stay offline)
+export const ONLINE_MODES = ['tdm', 'dom', 'hp', 'kc', 'sd', 'ffa']; // (the Range stays offline)
 export const LOBBY = { players: [], teams: 'versus', bots: true, msg: '', err: false, started: false }; // players: { pid, name }
 let onLobby = () => {}; export const watchLobby = f => { onLobby = f; };
 const changed = () => onLobby();
@@ -39,7 +39,7 @@ const byNid = n => chars.find(c => c.nid === n);
 
 // ---------- lobby ----------
 export async function hostRoom() {
-  if (!ONLINE_MODES.includes(MODE_ID)) { LOBBY.msg = `${MODE.name} is offline only. Pick Team Deathmatch, Domination, Hardpoint, Search & Destroy or Free-for-all to play online.`; LOBBY.err = true; changed(); return; }
+  if (!ONLINE_MODES.includes(MODE_ID)) { LOBBY.msg = `${MODE.name} is offline only. Every mode but the Firing Range can be played online.`; LOBBY.err = true; changed(); return; }
   try { await host(); } catch (e) { LOBBY.msg = brokerError(e); LOBBY.err = true; changed(); return; }
   LOBBY.players = [{ pid: 'host', name: myName() }]; LOBBY.started = false; LOBBY.msg = ''; changed();
 }
@@ -114,7 +114,7 @@ export function netTick(h) {
     send({ t: 'st', p: [P.pos.x, P.pos.y, P.pos.z].map(r3), v: [P.vel.x, P.vel.z].map(r3), yaw: r3(P.yaw), pitch: r3(P.pitch), h: r3(P.h), wid: myWid(), sk: mySkin(), sp: P.sprinting ? 1 : 0, e: held('KeyE') ? 1 : 0 }); return; } // (e: holding the plant / defuse key)
   sendT = 1 / 20;
   broadcast({ t: 'snap', st: match.state, tl: Math.round(match.timeLeft), sc: match.score, fl: FLAGS.map(f => [f.owner, f.capTeam, r3(f.prog)]), hl: HILLS.length ? [HILL.i, r3(HILL.t)] : undefined, sd: sdSnap(),
-    ch: chars.map(c => [c.nid, r3(c.pos.x), r3(c.pos.y), r3(c.pos.z), r3(c.yaw), r3(c.pitch), r3(c.h), c.alive ? 1 : 0, Math.round(c.hp), r3(c.vel.x), r3(c.vel.z), c.isPlayer ? myWid() : c.wid, c.sprinting ? 1 : 0, c.kills, c.deaths, c.assists, c.isPlayer ? mySkin() : c.sk || '']),
+    ch: chars.map(c => [c.nid, r3(c.pos.x), r3(c.pos.y), r3(c.pos.z), r3(c.yaw), r3(c.pitch), r3(c.h), c.alive ? 1 : 0, Math.round(c.hp), r3(c.vel.x), r3(c.vel.z), c.isPlayer ? myWid() : c.wid, c.sprinting ? 1 : 0, c.kills, c.deaths, c.assists, c.isPlayer ? mySkin() : c.sk || '', c.caps, c.tags, c.denies]),
     ev: Q.splice(0) });
 }
 const r3 = x => Math.round(x * 1000) / 1000;
@@ -190,9 +190,9 @@ function applySnap(m) {
   m.fl?.forEach(([o, ct, p], i) => FLAGS[i] && setFlag(FLAGS[i], o, ct, p));
   for (const ev of m.ev || []) event(ev);
   sdSync(m.sd, byNid); // (after the events: a defuse's snip needs the bomb still there)
-  for (const [nid, x, y, z, yaw, pitch, h, alive, hp, vx, vz, wid, sp, k, d, a, sk = ''] of m.ch) {
+  for (const [nid, x, y, z, yaw, pitch, h, alive, hp, vx, vz, wid, sp, k, d, a, sk = '', cp = 0, tg = 0, dn = 0] of m.ch) {
     const c = byNid(nid); if (!c) continue;
-    Object.assign(c, { kills: k, deaths: d, assists: a });
+    Object.assign(c, { kills: k, deaths: d, assists: a, caps: +cp || 0, tags: +tg || 0, denies: +dn || 0 }); // (the scoreboard's objective column)
     if (c === player) { if (player.alive) player.hp = hp; continue; } // your own position is yours; your health is the host's
     c.net.tgt.set(x, y, z); if (!c.net.have) c.pos.set(x, y, z); c.net.have = true;
     Object.assign(c, { yaw, pitch, h, hp, sprinting: !!sp, aimHold: !sp }); c.vel.set(vx, 0, vz);
@@ -216,6 +216,7 @@ function event(ev) { // host events, replayed on a friend's game
     else showAlive(v, ...ev.p);
   } else if (ev.t === 'shot') { const c = byNid(ev.c); if (c && c !== player) shotFx(c, ev.e); }
   else if (ev.t === 'sd') sdEvent(ev, byNid);
+  else if (ev.t === 'kc') kcEvent(ev, byNid);
   else if (ev.t === 'nade') { const by = byNid(ev.by); if (by !== player) addNade(new V3(...ev.o), new V3(...ev.v), by, true, ev.k); }
 }
 let pending = null;

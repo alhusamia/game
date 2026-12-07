@@ -6,7 +6,7 @@ import { botStep } from './bots.js';
 import { chars } from './characters.js';
 import { streakStep } from './killstreaks.js';
 import { endMatch } from './match.js';
-import { modeStep, sdTick, tied } from './modes.js';
+import { clientModeStep, modeStep, tied } from './modes.js';
 import { timeUp } from '../config/match-rules.js';
 import { MODE_ID } from '../config/modes.js';
 import { playerStep } from './player.js';
@@ -34,7 +34,7 @@ export function step(h) {
     if (match.timeLeft <= 0) { match.timeLeft = 0; const t = timeUp(tied(), match.overtime); if (t === 'overtime') match.overtime = true; else if (t === 'end') endMatch(); }
   } else if (match.state === 'ending') { if ((match.endT -= h) <= 0) showResults(); }
   if ((match.state === 'live' || match.state === 'ending') && !NET.on) streakStep(h); // (killstreaks are offline-only for now)
-  if (match.state === 'live') { if (!NET.client) { modeStep(h); targetsStep(h); } else sdTick(h); grenadeStep(h); } // (a friend: S&D's fuse light and beeps)
+  if (match.state === 'live') { if (!NET.client) { modeStep(h); targetsStep(h); } else clientModeStep(h); grenadeStep(h); } // (a friend: S&D's fuse light and beeps, spinning dog tags)
   for (const c of chars) {
     if (NET.client) { if (c.isPlayer) { if (c.alive) { c.protectT -= h; playerStep(h); } } else netFollow(c, h); continue; } // a friend runs only their own soldier
     if (!c.alive) { if (match.state === 'live' && MODE_ID !== 'sd' && (c.respawnT -= h) <= 0) spawn(c); continue; }
