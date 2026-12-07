@@ -9,14 +9,14 @@ import { A, camera } from '../render/scene.js';
 // =====================================================================
 const AC = new (window.AudioContext || window.webkitAudioContext)();
 const master = AC.createGain(); master.connect(AC.destination);
-const sfx = AC.createGain(); sfx.connect(master);
+const sfx = AC.createGain(), muffle = AC.createBiquadFilter(); muffle.frequency.value = 20000; sfx.connect(muffle).connect(master); // muffle: low health closes it (setMuffle)
 const uiBus = AC.createGain(); uiBus.gain.value = .8; uiBus.connect(master);
 const musicBus = AC.createGain(); musicBus.gain.value = .6; musicBus.connect(master);
 // Reverb: tails sent to `verb` play through the outdoor or the small-room impulse; indoors, everything on sfx also gets
 // a share of the room (walls close by). setIndoor cross-fades the two in ~0.3 s.
 const verb = AC.createGain(), roomSend = AC.createGain(); roomSend.gain.value = 0; sfx.connect(roomSend);
 const openIR = AC.createConvolver(), roomIR = AC.createConvolver(), openG = AC.createGain(), roomG = AC.createGain(); roomG.gain.value = 0;
-const verbOut = AC.createGain(); verbOut.gain.value = .5; verbOut.connect(master); // (to master, not sfx: sfx feeds roomSend, that would loop)
+const verbOut = AC.createGain(); verbOut.gain.value = .5; verbOut.connect(muffle); // (to the muffle, not sfx: sfx feeds roomSend, that would loop)
 verb.connect(openIR).connect(openG).connect(verbOut); verb.connect(roomIR); roomSend.connect(roomIR); roomIR.connect(roomG).connect(verbOut);
 { const len = AC.sampleRate * .7, b = AC.createBuffer(2, len, AC.sampleRate); // outdoor: a soft 0.7 s wash until the recording loads
   for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
@@ -39,6 +39,10 @@ let indoor = false; const ROOM_SEND = 3; // room ~10 dB under the dry sound (mea
 export function setIndoor(on) { // listener under a roof / between close walls (render/loop.js asks every frame)
   if (on === indoor) return; indoor = on; const t = AC.currentTime;
   openG.gain.setTargetAtTime(on ? 0 : 1, t, .1); roomG.gain.setTargetAtTime(on ? 1 : 0, t, .1); roomSend.gain.setTargetAtTime(on ? ROOM_SEND : 0, t, .1); // τ .1 → ~95 % in 0.3 s
+}
+let muffleK = 0;
+export function setMuffle(k) { // 0 = clear … 1 = near death: the world's sounds close down to ~800 Hz (your heartbeat and the menus stay clear)
+  k = Math.round(k * 20) / 20; if (k === muffleK) return; muffleK = k; muffle.frequency.setTargetAtTime(20000 * Math.pow(800 / 20000, k), AC.currentTime, .12);
 }
 export const audio = { AC, master, sfx, verb }; // weapon voices (guns.js) and dev recording build on these
 export const applyVolume = () => { master.gain.value = S.volume; };
@@ -95,6 +99,7 @@ export const SND = {
     else if (kind === 'head') { tone(3400, .16, { type: 'triangle', vol: .13 }); tone(5100, .1, { type: 'sine', vol: .06 }); noise(.03, { freq: 6000, type: 'highpass', vol: .08 }); } // metallic helmet dink: ringing body + overtone + click
     else tone(2200, .035, { type: 'square', vol: .05 });
   },
+  heart(k) { tone(58, .11, { to: 42, vol: .32 * k, bus: master }); tone(52, .09, { to: 40, vol: .22 * k, delay: .17, bus: master }); }, // lub-dub, under the muffle
   hurt() { tone(120, .12, { to: 70, vol: .25 }); noise(.08, { freq: 600, vol: .15 }); },
   dry() { tone(1800, .02, { type: 'square', vol: .05 }); },
   step(run) { noise(.05, { freq: run ? 1400 : 1000, type: 'bandpass', vol: run ? .07 : .04, q: 1.5 }); },

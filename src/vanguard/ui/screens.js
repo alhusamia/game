@@ -1,5 +1,5 @@
 // Deploy, loading, death and results screens.
-import { SND, tone } from '../audio/sound.js';
+import { SND, setMuffle, tone } from '../audio/sound.js';
 import { STREAKS } from '../config/loadouts.js';
 import { FFA, MODE, MODES, MODE_ID } from '../config/modes.js';
 import { DIFF, XP, xpToNext } from '../config/tuning.js';
@@ -36,7 +36,7 @@ addEventListener('keydown', e => { // (capture: runs before the loadout / settin
   const back = document.querySelector(`#deploy [data-go="${panel}"]`); SND.back(); showPanel(null); back?.focus();
 }, true);
 export function toDeploy() {
-  match.state = 'deploy'; LOBBY.started = false; document.exitPointerLock?.(); setScreen('deploy'); // (LOBBY.started off: online, friends can join between matches)
+  match.state = 'deploy'; LOBBY.started = false; setMuffle(0); // (left at low health: the menus' sounds come back clear) document.exitPointerLock?.(); setScreen('deploy'); // (LOBBY.started off: online, friends can join between matches)
   for (const c of chars) if (c.mesh) c.mesh.visible = false;
   $('pLv').textContent = prof.level; $('pXp').style.width = (prof.xp / xpToNext(prof.level) * 100) + '%';
   const kd = prof.deaths ? (prof.kills / prof.deaths).toFixed(2) : prof.kills.toFixed(2);
@@ -93,7 +93,7 @@ export function boardHTML() {
     <tr><th style="padding-top:16px">Team B · <span class="tb mono">${match.score[1]}</span></th><th></th><th></th><th></th>${gap}<th></th></tr>${team(1)}</table>`;
 }
 export function showResults() {
-  match.state = 'results'; document.exitPointerLock?.(); setScreen('results');
+  match.state = 'results'; document.exitPointerLock?.(); setScreen('results'); setMuffle(0);
   const win = playerWon(), P = player;
   $('rWord').textContent = win ? 'VICTORY' : 'DEFEAT'; $('rWord').style.color = win ? 'var(--accent)' : 'var(--danger)';
   $('rScore').innerHTML = FFA ? `${ffaPlace()}${['st', 'nd', 'rd'][ffaPlace() - 1] || 'th'} of ${chars.length} · <span class="ta">${P.kills}</span> kills` : `<span class="ta">${match.score[0]}</span> — <span class="tb">${match.score[1]}</span>`;

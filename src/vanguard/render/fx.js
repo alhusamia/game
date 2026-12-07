@@ -2,8 +2,7 @@
 import * as THREE from 'three';
 import { SND } from '../audio/sound.js';
 import { match, view } from '../core/state.js';
-import { $, V3, angDiff, rnd } from '../core/util.js';
-import { player } from '../game/characters.js';
+import { $, V3, clamp, rnd } from '../core/util.js';
 import { rifle } from '../game/loadout.js';
 import { scene, std } from './scene.js';
 import { flashTex, vmScene } from './viewmodel.js';
@@ -190,4 +189,9 @@ export function dmgNumber(p, n, head, killed) {
 export function hitmarker(kind) { const h = $('hitm'); h.className = kind; view.hitT = kind === 'headkill' ? .22 : .12; SND.hit(kind);
   if (kind === 'headkill') { const p = $('hsPop'); p.classList.remove('show'); void p.offsetWidth; p.classList.add('show'); } } // headkill: a kill by headshot that no bullet cam shows (online, the killcam off, a second kill)
 
-export function showDmgDir(by) { const ang = angDiff(Math.atan2(-(by.pos.x - player.pos.x), -(by.pos.z - player.pos.z)), player.yaw); $('dmgDir').style.transform = `rotate(${-ang}rad)`; view.dirT = 1; }
+// damage arrows: up to 4 at once, each pinned to the spot its hit came from (not where the shooter goes next), turning as you turn; a bigger hit, a bigger arrow
+export const DIRS = [];
+export function showDmgDir(by, amount = 20) {
+  const x = by.pos.x, z = by.pos.z, d = DIRS.find(o => Math.hypot(o.x - x, o.z - z) < 2) || (DIRS.length < 4 ? DIRS[DIRS.push({}) - 1] : DIRS.reduce((a, b) => a.t < b.t ? a : b));
+  Object.assign(d, { x, z, t: 1.6, k: clamp(.75 + amount / 60, .75, 1.3) });
+}

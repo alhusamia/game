@@ -7,7 +7,7 @@ import { RULES } from '../config/tuning.js';
 import { WEAPONS, stats } from '../config/weapons.js';
 import { S } from '../core/settings.js';
 import { match, view } from '../core/state.js';
-import { $, angDiff, clamp, esc, pick, rnd } from '../core/util.js';
+import { $, DEG, angDiff, clamp, esc, pick, rnd } from '../core/util.js';
 import { chars } from './characters.js';
 import { KS, banner, botAirstrike, callUAV, closePicker, endChopper, endMissile, resetStreaks } from './killstreaks.js';
 import { G, MYSTREAKS, W, has, resetWeapon, streakCost } from './loadout.js';
@@ -53,7 +53,9 @@ export function damage(t, amount, by, head, src, at, dir, part) { // src: undefi
   return true;
 }
 export function hurtFeedback(t, amount, by, at) { // what a hit looks and sounds like (online friends get it from the host's events)
-  if (t.isPlayer) { SND.hurt(); showDmgDir(at ? { pos: at } : by); const fl = has('tough') ? .25 : 1; if (S.shake) view.shake = Math.max(view.shake, .5 * fl);
+  if (t.isPlayer) { SND.hurt(); const src = at ? { pos: at } : by; showDmgDir(src, amount); const fl = has('tough') ? .25 : 1;
+    const side = Math.sign(angDiff(Math.atan2(-(src.pos.x - t.pos.x), -(src.pos.z - t.pos.z)), t.yaw)) || 1, g = clamp(amount / 30, .4, 1.4) * fl, R = view.rec; // the gun in your hands is knocked: dips, rolls away from the hit, back a little
+    R.vx -= 1.6 * DEG * 35 * g; R.vr -= side * 2.4 * DEG * 35 * g; R.vz += .45 * g; if (S.shake) view.shake = Math.max(view.shake, .5 * fl);
     view.hurtT = Math.min(1, .45 + amount / 60); if (S.shake) view.punch += (Math.random() < .5 ? -1 : 1) * .045 * fl; // red flash + head roll
     if (S.shake) { view.kickP += rnd(.015, .04) * fl; view.kickY += rnd(-.025, .025) * fl; } } // flinch: kicks the camera only, the aim stays put (BOCW-style)
   if (t.mesh) { t.flashT = .1; t.mesh.userData.hitT = .18; }

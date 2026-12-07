@@ -1,16 +1,17 @@
 // In-match HUD and minimap.
 import '../world/dressing.js'; // load order: the whole world (incl. dressing) must exist first
+import { SND, setMuffle } from '../audio/sound.js';
 import { KSR, STREAKS } from '../config/loadouts.js';
 import { FFA, foe } from '../config/modes.js';
 import { RULES } from '../config/tuning.js';
 import { match, view } from '../core/state.js';
-import { $, DEG, V3, clamp } from '../core/util.js';
+import { $, DEG, V3, angDiff, clamp } from '../core/util.js';
 import { chars, player } from '../game/characters.js';
 import { KS } from '../game/killstreaks.js';
 import { MYSTREAKS, W, has, streakCost } from '../game/loadout.js';
 import { FLAGS, TAGS, TEAMCOL } from '../game/modes.js';
 import { currentSpread } from '../game/weapon.js';
-import { numPool } from '../render/fx.js';
+import { DIRS, numPool } from '../render/fx.js';
 import { camera } from '../render/scene.js';
 import { boardHTML } from './screens.js';
 import { MD, MW } from '../world/maps.js';
@@ -28,7 +29,7 @@ function sizeMinimap() { // 160×120 CSS px drawn at the screen's pixel density 
 }
 sizeMinimap();
 
-let hudTick = 0, lastFilter = '';
+let hudTick = 0, lastFilter = '', heartT = 0;
 const chev = new Map(), _p = new V3(); // teammate → its chevron
 // blood at the screen edges: splatter drawn once, shown more as health drops
 { const c = document.createElement('canvas'); c.width = 640; c.height = 360; const g = c.getContext('2d');
@@ -61,13 +62,16 @@ export function updateHUD(dt) {
   put('vignette', 'opacity', op(P.alive ? clamp((60 - hp) / 60, 0, 1) * .9 : 0));
   view.hurtT = Math.max(0, view.hurtT - dt * 2.5); put('dmgFlash', 'opacity', op(P.alive ? view.hurtT : 0));
   const low = P.alive ? clamp((55 - hp) / 55, 0, 1) : 0; put('blood', 'opacity', op(low * .85));
+  setMuffle(low); if (low > .35 && (heartT -= dt) <= 0) { heartT = 1.05 - low * .4; SND.heart(Math.min(1, (low - .35) / .4 + .3)); } // ~35 HP and under: a heartbeat, faster as it drops
   const filt = low > .02 ? `saturate(${(1 - low * .7).toFixed(2)}) contrast(${(1 + low * .12).toFixed(2)})` : ''; // colour drains as you get hurt
   if (filt !== lastFilter) { lastFilter = filt; $('game').style.filter = filt; }
   // crosshair gap follows the real spread cone
   const spread = currentSpread() * DEG / 2, gap = Math.max(5, Math.tan(spread) / Math.tan(camera.fov * DEG / 2) * innerHeight / 2);
   put('cross', '--gap', gap.toFixed(1) + 'px'); put('cross', 'opacity', op(P.alive && !P.sprinting && W.switchT <= 0 && !(KS.chopper || KS.missile) ? (view.tp ? 1 : 1 - W.ads) : 0)); for (const id of ['ammo', 'streak', 'health']) put(id, 'opacity', (KS.chopper || KS.missile) ? '0' : '1');
   view.hitT -= dt; put('hitm', 'opacity', view.hitT > 0 ? '1' : '0'); put('hitm', 'transform', `scale(${view.hitT > .06 ? 1.15 : 1})`);
-  view.dirT -= dt; put('dmgDir', 'opacity', op(clamp(view.dirT, 0, 1)));
+  const arrows = $('dmgDir').children; for (let i = 0; i < arrows.length; i++) { const d = DIRS[i], s = arrows[i].style; // (bearing from you to the hit's source, against where you face now)
+    if (!d || d.t <= 0 || !P.alive) { if (s.opacity !== '0') s.opacity = '0'; continue; } d.t -= dt;
+    s.transform = `rotate(${-angDiff(Math.atan2(-(d.x - P.pos.x), -(d.z - P.pos.z)), P.yaw)}rad) scale(${d.k})`; s.opacity = op(clamp(d.t / .6, 0, 1)); }
   const prompt = !P.alive || KS.chopper || KS.missile ? '' : W.reloadT > 0 ? 'Reloading' : W.mag === 0 ? (W.reserve ? 'Press R to reload' : 'Out of ammo') : P.protectT > 0 ? 'Spawn protected' : '';
   put('prompt', 'text', prompt);
   const ksHtml = MYSTREAKS.map((id, i) => { const cost = streakCost(id), n = KS.inv[id] || 0;
