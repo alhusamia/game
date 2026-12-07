@@ -90,7 +90,8 @@ export const SND = {
     else noise(.05, { freq: 3500, type: 'highpass', vol: .05 * v });
   },
   hit(kind) {
-    if (kind === 'kill') { tone(1600, .05, { type: 'triangle', vol: .12 }); tone(2400, .09, { type: 'triangle', vol: .12, delay: .05 }); }
+    if (kind === 'headkill') { tone(3400, .2, { type: 'triangle', vol: .14 }); tone(5100, .12, { type: 'sine', vol: .06 }); noise(.03, { freq: 6000, type: 'highpass', vol: .09 }); tone(1600, .05, { type: 'triangle', vol: .11, delay: .06 }); tone(2400, .1, { type: 'triangle', vol: .11, delay: .11 }); tone(95, .22, { to: 50, vol: .3 }); } // the helmet dink, the kill chirp after it, a low thump under both
+    else if (kind === 'kill') { tone(1600, .05, { type: 'triangle', vol: .12 }); tone(2400, .09, { type: 'triangle', vol: .12, delay: .05 }); }
     else if (kind === 'head') { tone(3400, .16, { type: 'triangle', vol: .13 }); tone(5100, .1, { type: 'sine', vol: .06 }); noise(.03, { freq: 6000, type: 'highpass', vol: .08 }); } // metallic helmet dink: ringing body + overtone + click
     else tone(2200, .035, { type: 'square', vol: .05 });
   },

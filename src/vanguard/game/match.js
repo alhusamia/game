@@ -82,10 +82,11 @@ export function kill(v, k, head, src, aimed) { // aimed: the victim's model alre
   if (v.isPlayer) { closePicker(); showDeath(k, head, src); if (KS.chopper) endChopper(); if (KS.missile) endMissile(); }
   if (!NET.client) checkEnd(); // (online, the host decides when it ends)
 }
+const HS_ICON = '<svg class="hs" viewBox="0 0 16 16" role="img" aria-label="headshot"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="8" r="1.7" fill="currentColor"/><path d="M8 0v4.2M8 11.8V16M0 8h4.2M11.8 8H16" stroke="currentColor" stroke-width="1.7"/></svg>'; // a scope reticle on the target: the kill was a headshot
 function feed(k, v, head, src) {
   const el = document.createElement('div'); el.className = 'kf';
   const nm = c => `<span class="${c.team ? 'tb' : 'ta'} ${c.isPlayer ? 'me' : ''}">${esc(c.name)}</span>`;
-  el.innerHTML = `${nm(k)}<span class="w">${src === 'knife' ? 'Combat knife' : src === 'frag' ? 'Frag grenade' : src ? STREAKS[src].name : (k.isPlayer ? G : k.G || WEAPONS.ar).name}${head ? ' ◎' : ''}</span>${nm(v)}`;
+  el.innerHTML = `${nm(k)}<span class="w">${src === 'knife' ? 'Combat knife' : src === 'frag' ? 'Frag grenade' : src ? STREAKS[src].name : (k.isPlayer ? G : k.G || WEAPONS.ar).name}${head ? HS_ICON : ''}</span>${nm(v)}`;
   $('feed').prepend(el); while ($('feed').children.length > 4) $('feed').lastChild.remove();
   setTimeout(() => el.style.opacity = '0', 4600); setTimeout(() => el.remove(), 5000);
 }

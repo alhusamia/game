@@ -38,8 +38,9 @@ function play(k, { vol = .9, rate = 1, delay = 0 } = {}) {
 }
 
 export const killcamOn = () => view.kc;
+export const killcamReady = () => !view.kc && !NET.on && S.killcam !== false; // a headshot kill now would get the bullet cam
 export function startKillcam(from, to, victim) { // called by the shot that kills with a headshot
-  if (view.kc || NET.on || S.killcam === false) return;
+  if (!killcamReady()) return;
   for (const p of [...parts, ...puffs]) if (p.visible && p.position.distanceTo(to) < 1.5) p.visible = false; // the blood waits for the bullet
   KC.from.copy(from); KC.to.copy(to);
   if (victim) KC.to.copy(headAt(victim)); // the middle of the skull, not the hit point on its surface

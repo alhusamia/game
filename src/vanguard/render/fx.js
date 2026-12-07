@@ -187,6 +187,7 @@ export function dmgNumber(p, n, head, killed) {
   el.p = p.clone(); el.life = .6;
 }
 
-export function hitmarker(kind) { const h = $('hitm'); h.className = kind; view.hitT = .12; SND.hit(kind); }
+export function hitmarker(kind) { const h = $('hitm'); h.className = kind; view.hitT = kind === 'headkill' ? .22 : .12; SND.hit(kind);
+  if (kind === 'headkill') { const p = $('hsPop'); p.classList.remove('show'); void p.offsetWidth; p.classList.add('show'); } } // headkill: a kill by headshot that no bullet cam shows (online, the killcam off, a second kill)
 
 export function showDmgDir(by) { const ang = angDiff(Math.atan2(-(by.pos.x - player.pos.x), -(by.pos.z - player.pos.z)), player.yaw); $('dmgDir').style.transform = `rotate(${-ang}rad)`; view.dirT = 1; }

@@ -158,7 +158,7 @@ export function endChopper() {
 function chopperFire() {
   const c = KS.chopper, o = camera.position.clone(), dir = coneDir(fromAngles(c.yaw, c.pitch), 1.4 * DEG / 2), hit = resolveShot(o, dir, player, 160);
   c.ammo--;
-  if (hit.target && foe(hit.target, player)) { const head = hit.part === 'head', k = damage(hit.target, head ? 70 : KSR.chopperDmg, player, head, 'chopper', undefined, dir, hit.part); hitmarker(k ? 'kill' : head ? 'head' : 'body'); burst(hit.point, null, 'flesh'); }
+  if (hit.target && foe(hit.target, player)) { const head = hit.part === 'head', k = damage(hit.target, head ? 70 : KSR.chopperDmg, player, head, 'chopper', undefined, dir, hit.part); hitmarker(k ? (head ? 'headkill' : 'kill') : head ? 'head' : 'body'); burst(hit.point, null, 'flesh'); }
   else if (hit.normal) { burst(hit.point, hit.normal, hit.surf); decal(hit.point, hit.normal); }
   if (c.ammo % 2) tracer(o.clone().add(new V3(0, -1.2, 0)), hit.point);
   SND.minigun(); if (S.shake) view.shake = Math.max(view.shake, .25);

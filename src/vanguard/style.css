@@ -82,6 +82,7 @@ input:focus-visible{outline:none;box-shadow:var(--glow-focus)}
 .kf{background:rgba(11,13,16,.65);border:1px solid var(--border-subtle);border-radius:var(--r-sm);padding:4px 10px;font-size:13px;font-weight:550;animation:kfIn 180ms var(--ease-out);transition:opacity 400ms}
 @keyframes kfIn{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
 .kf .w{color:var(--text-tertiary);margin:0 6px;font-size:11px;letter-spacing:.06em}
+.kf .hs{width:13px;height:13px;margin-left:5px;vertical-align:-2px;color:var(--amber)}
 .kf .me{text-decoration:underline;text-underline-offset:3px}
 #health{position:absolute;left:24px;bottom:24px;width:96px;height:96px}
 #health svg{width:100%;height:100%}
@@ -104,6 +105,10 @@ input:focus-visible{outline:none;box-shadow:var(--glow-focus)}
 #hitm i:nth-child(1){transform:rotate(45deg) translateY(-10px)}#hitm i:nth-child(2){transform:rotate(135deg) translateY(-10px)}
 #hitm i:nth-child(3){transform:rotate(225deg) translateY(-10px)}#hitm i:nth-child(4){transform:rotate(315deg) translateY(-10px)}
 #hitm.head i{background:var(--amber)}#hitm.kill i{background:var(--danger);height:13px}
+#hitm.headkill i{background:var(--danger);height:16px;width:3px;left:-1.5px;box-shadow:0 0 6px rgba(239,68,68,.7)}
+#hsPop{position:absolute;left:50%;top:calc(50% + 30px);transform:translateX(-50%);font:800 13px/1 var(--m-display,system-ui);letter-spacing:.24em;text-transform:uppercase;color:var(--amber);text-shadow:0 1px 3px rgba(0,0,0,.7);opacity:0;pointer-events:none}
+#hsPop.show{animation:hsPop 900ms cubic-bezier(.2,.7,.2,1) both}
+@keyframes hsPop{0%{opacity:0;transform:translateX(-50%) scale(1.35)}12%{opacity:1;transform:translateX(-50%) scale(1)}70%{opacity:1;transform:translateX(-50%) translateY(0)}100%{opacity:0;transform:translateX(-50%) translateY(-6px)}}
 #nums .chev{position:absolute;left:0;top:0;width:0;height:0;border:7px solid transparent;border-bottom:0;border-top:9px solid #4F9DFF;filter:drop-shadow(0 0 1px #000) drop-shadow(0 1px 1px #000);pointer-events:none}
 #nums div{position:absolute;font-weight:700;font-size:15px;text-shadow:0 1px 3px #000;transform:translate(-50%,-50%);white-space:nowrap}
 #dmgDir{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0}

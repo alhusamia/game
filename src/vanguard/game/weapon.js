@@ -9,7 +9,7 @@ import { DEG, clamp, lerp, rnd } from '../core/util.js';
 import { eye, player } from './characters.js';
 import { G, W, rifle } from './loadout.js';
 import { damage } from './match.js';
-import { startKillcam } from '../render/killcam.js';
+import { killcamReady, startKillcam } from '../render/killcam.js';
 import { GFX, blood, burst, decal, dmgNumber, hitmarker, puff, shell, tracer, trail } from '../render/fx.js';
 import { range, targetHit } from './targets.js';
 import { camera, flashLight } from '../render/scene.js';
@@ -43,7 +43,8 @@ export function playerFire() {
     else if (hit.normal) { decal(hit.point, hit.normal); burst(hit.point, hit.normal, hit.surf, dir); if (i === 0) SND.impact(hit.surf, hit.point); shotProp(hit.box, hit.point, dir, G.body); }
   }
   let kcHit = null; // a headshot kill: the bullet cam starts once the muzzle position is known
-  for (const [t, e] of hitsOn) { if (t.protectT > 0) continue; /* spawn-protected: no fake hitmarker */ const dmg = Math.round(e.dmg), k = damage(t, dmg, P, e.head, undefined, undefined, e.dir, e.part); hitmarker(k ? 'kill' : e.head ? 'head' : 'body'); dmgNumber(e.point, dmg, e.head, k); if (k && e.head) kcHit = [e.point, t]; }
+  for (const [t, e] of hitsOn) { if (t.protectT > 0) continue; /* spawn-protected: no fake hitmarker */ const dmg = Math.round(e.dmg), k = damage(t, dmg, P, e.head, undefined, undefined, e.dir, e.part), cam = k && e.head && !kcHit && killcamReady();
+    hitmarker(k ? (e.head && !cam ? 'headkill' : 'kill') : e.head ? 'head' : 'body'); dmgNumber(e.point, dmg, e.head, k); if (cam) kcHit = [e.point, t]; } // (a headshot kill the bullet cam will show gets its HEADSHOT there)
   netShot(P, first.point); // online: the others draw this shot
   const bu = view.tp && P.mesh?.userData, mz = bu ? bu.gun.position.clone().addScaledVector(aimDir, bu.gun.userData.len - .08) : muzzleWorld();
   if (kcHit) startKillcam(mz, kcHit[0], kcHit[1]);
