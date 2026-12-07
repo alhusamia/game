@@ -206,7 +206,7 @@ function event(ev) { // host events, replayed on a friend's game
     if (v.alive) { const u = v.mesh?.userData, d = vec(ev.d, 2), aimed = !!(u && d && Number.isFinite(ev.f)); // the host's hit: the ragdoll falls the same way on every game
       if (aimed) { u.hitDir.set(d[0], 0, d[1]).normalize(); u.hitK = clamp(ev.f, .5, 2.2); u.hitPart = ['head', 'body', 'limb', 'blast'].includes(ev.p) ? ev.p : 'body'; }
       kill(v, k, !!ev.h, ev.s || undefined, aimed); }
-    if (k === player && v !== player) hitmarker('kill'); } // (your shot only knew it hit: the host says it killed)
+    if (k === player && v !== player) hitmarker(ev.h && (!ev.s || ev.s === 'chopper') ? 'headkill' : 'kill'); } // (your shot only knew it hit: the host says it killed — by a headshot, as offline)
   else if (ev.t === 'spawn' && v) {
     if (v === player) { if (match.state === 'loading') pending = ev; else spawnMe(ev); } // (it can beat this game's own match start: held until then)
     else showAlive(v, ...ev.p);
