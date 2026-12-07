@@ -71,7 +71,7 @@ export function kill(v, k, head, src, aimed) { // aimed: the victim's model alre
   }
   hostKill(v, k, head, src); // (after the model has the hit: the event carries it)
   k.kills++; if (head) k.headshots++;
-  if (!src || src === 'knife' || src === 'frag') { // killstreak kills don't build streaks (knife kills do)
+  if ((!src || src === 'knife' || src === 'frag') && MODE_ID !== 'sd') { // killstreak kills don't build streaks (knife kills do)
     k.streak++; k.best = Math.max(k.best, k.streak);
     if (k.isPlayer && !NET.on) { for (const id of MYSTREAKS) if (k.streak === streakCost(id)) { KS.inv[id] = (KS.inv[id] || 0) + 1; banner(`${STREAKS[id].name.toUpperCase()} READY · PRESS ${4 + MYSTREAKS.indexOf(id)}`); SND.ready(); } }
     else if (!FFA && !NET.on) { if (k.streak === 3) callUAV(k.team, k); else if (k.streak === 5) botAirstrike(k, 'mortar'); else if (k.streak === 7) botAirstrike(k); } // no shared radar in FFA

@@ -104,3 +104,14 @@ test('Hardpoint: only a team alone in the zone holds it', async () => {
   assert.equal(holder([1, 1]), -1); assert.equal(holder([0, 0]), -1);
   assert.deepEqual([...HILL_ORDER].sort(), [0, 1, 2]);
 });
+test('Search & Destroy: who takes the round', async () => {
+  const { roundOutcome: R } = await import('../src/vanguard/config/match-rules.js');
+  assert.equal(R(0, [3, 2], null, false), -1);          // still on
+  assert.equal(R(0, [0, 2], null, false), 1);           // attackers wiped before a plant: defenders
+  assert.equal(R(0, [0, 2], 'planted', false), -1);     // ...after a plant: defenders still have to defuse
+  assert.equal(R(0, [2, 0], null, false), 0);           // defenders wiped: attackers
+  assert.equal(R(1, [2, 3], null, true), 0);            // clock out, no plant: defenders (team 0)
+  assert.equal(R(1, [2, 3], 'planted', true), -1);      // the clock stops once planted
+  assert.equal(R(1, [2, 3], 'exploded', false), 1);
+  assert.equal(R(1, [0, 3], 'defused', false), 0);
+});

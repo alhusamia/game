@@ -7,7 +7,7 @@ import { S, saveS } from '../core/settings.js';
 import { match, view } from '../core/state.js';
 import { $, V3, clamp, lerp, rnd } from '../core/util.js';
 import { chars, chest, eye, player } from '../game/characters.js';
-import { foe } from '../config/modes.js';
+import { MODE_ID, foe } from '../config/modes.js';
 import { KS, banner } from '../game/killstreaks.js';
 import { G, POSE, W, rifle } from '../game/loadout.js';
 import { H, step } from '../game/sim.js';
@@ -77,6 +77,8 @@ const frame = () => {
   const P = player;
   // camera
   const kcCam = killcamCam(raw); // headshot bullet cam owns the camera
+  const mate = !P.alive && view.deathCam && MODE_ID === 'sd' && match.time - view.deathCam.t > 2.5 && chars.find(c => c.alive && c.team === P.team); // S&D: out for the round, follow a teammate
+  view.spec = mate ? mate.name : ''; if (mate) $('death').classList.add('hidden'); // (the killed-by card makes way)
   if (kcCam) { /* render/killcam.js placed it */ }
   else if (KS.missile && P.alive) { const m = KS.missile; camera.position.copy(m.pos); camera.rotation.set(m.pitch, m.yaw, 0); $('chopInfo').textContent = `${Math.max(0, m.pos.y).toFixed(0)} m · ${W.firing ? 'BOOST' : ''}`; }
   else if (KS.chopper && P.alive) { // on-rails orbit 32 m above Foundry
@@ -106,6 +108,8 @@ const frame = () => {
     } else { camera.position.copy(eyeP); camera.rotation.set(P.pitch + shx + view.kickP, P.yaw + shy + view.kickY, roll); }
     if (W.slideT > 0 && P.onGround && (view.slideDustT -= dt) <= 0) { view.slideDustT = .045; puff(new V3(P.pos.x, P.pos.y + .08, P.pos.z), 0xa59e92, { size: .25, grow: 2.2, life: .8, rise: .18, alpha: .4, v: new V3(-P.vel.x * .12, 0, -P.vel.z * .12) }); }
     if (view.land > .55 && view.land < .62) for (let i = 0; i < 3; i++) puff(new V3(P.pos.x + rnd(-.3, .3), P.pos.y + .05, P.pos.z + rnd(-.3, .3)), 0xa59e92, { size: .3, grow: 2, life: .7, rise: .1, alpha: .35 });
+  } else if (mate) { // over the shoulder
+    const e = eye(mate), back = new V3(Math.sin(mate.yaw), 0, Math.cos(mate.yaw)); camera.position.lerp(e.clone().addScaledVector(back, 2.4).setY(e.y + .5), Math.min(1, dt * 6)); camera.lookAt(e.addScaledVector(back, -8));
   } else if (view.deathCam) {
     const kp = eye(view.deathCam.killer); camera.position.lerp(view.deathCam.from.clone().add(new V3(0, 1.2, 0)), dt * 2); camera.lookAt(kp);
   }

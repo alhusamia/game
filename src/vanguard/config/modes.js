@@ -1,4 +1,4 @@
-// Game modes (TDM / Domination / Hardpoint / Kill Confirmed / FFA) and the hostility rule.
+// Game modes (TDM / Domination / Hardpoint / Kill Confirmed / Search & Destroy / FFA) and the hostility rule.
 import { S } from '../core/settings.js';
 
 // ---------- game modes (chosen on the deploy screen; switching reloads, like maps) ----------
@@ -7,6 +7,7 @@ export const MODES = {
   dom: { name: 'Domination', short: 'Domination', desc: '6v6 · hold flags A B C · first to 150', limit: 150, rules: 'Stand in a flag zone to capture it. Each flag you hold scores a point every few seconds; first team to 150 wins.' },
   hp: { name: 'Hardpoint', short: 'Hardpoint', desc: '6v6 · hold the moving zone · first to 150', limit: 150, rules: 'One zone is live at a time and it moves every minute. Every second your team holds it alone scores a point; if both teams are inside, nobody scores. First team to 150 wins.' },
   kc: { name: 'Kill Confirmed', short: 'Kill Confirmed', desc: '6v6 · grab enemy tags to score · first to 50', limit: 50, rules: 'A kill only counts when someone picks up the dog tag it drops. Grab enemy tags to score; grab your own team’s to deny them.' },
+  sd: { name: 'Search & Destroy', short: 'S&D', desc: '6v6 · one life · plant or defuse · first to 6 rounds', limit: 6, rules: 'No respawns. Attackers plant the bomb at site A or B (hold E inside a site); defenders stop them, or defuse it (hold E at the bomb). Wipe the other team, or let the clock run out on defence, to take the round. Sides swap every round; first to 6 wins.' },
   ffa: { name: 'Free-for-all', short: 'FFA', desc: '12 players · no teams · first to 25 kills', limit: 25, rules: 'Everyone for themselves. First player to 25 kills wins.' },
   range: { name: 'Firing Range', short: 'Range', desc: 'no enemies · targets out to 60 m · try every weapon', limit: Infinity, practice: true, rules: 'No enemies and no clock. Steel targets from 10 to 60 m, so you can learn every gun’s recoil and drop.' },
 };

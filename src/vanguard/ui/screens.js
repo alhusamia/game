@@ -81,11 +81,12 @@ export function showDeath(k, head, src) {
   $('death').classList.remove('hidden'); $('killer').innerHTML = `<span class="tb">${esc(k.name)}</span>${k.bot ? '<span class="bot">BOT</span>' : ''}`;
   $('killerWep').textContent = (src === 'knife' ? 'Combat knife' : src === 'frag' ? 'Frag grenade' : src ? STREAKS[src].name : (k.G || WEAPONS.ar).full) + (head ? ' · headshot' : ''); W.firing = W.adsHeld = false;
   tone(200, .8, { to: 40, type: 'sawtooth', vol: .15 });
-  view.deathCam = { from: player.pos.clone().setY(player.pos.y + 1.6), killer: k };
+  view.deathCam = { from: player.pos.clone().setY(player.pos.y + 1.6), killer: k, t: match.time };
+  if (MODE_ID === 'sd') { $('death').querySelector('svg').style.display = 'none'; $('death').lastElementChild.textContent = 'Out for this round · watching your squad'; } // no respawns
 }
 
 export function boardHTML() {
-  const obj = c => MODE_ID === 'dom' || MODE_ID === 'hp' ? `<td class="mono">${c.caps}</td>` : MODE_ID === 'kc' ? `<td class="mono">${c.tags}/${c.denies}</td>` : '', objH = MODE_ID === 'dom' ? '<th>Caps</th>' : MODE_ID === 'hp' ? '<th>Hill s</th>' : MODE_ID === 'kc' ? '<th>Conf/Den</th>' : '', gap = objH ? '<th></th>' : '';
+  const obj = c => MODE_ID === 'dom' || MODE_ID === 'hp' || MODE_ID === 'sd' ? `<td class="mono">${c.caps}</td>` : MODE_ID === 'kc' ? `<td class="mono">${c.tags}/${c.denies}</td>` : '', objH = MODE_ID === 'dom' ? '<th>Caps</th>' : MODE_ID === 'hp' ? '<th>Hill s</th>' : MODE_ID === 'sd' ? '<th>Obj</th>' : MODE_ID === 'kc' ? '<th>Conf/Den</th>' : '', gap = objH ? '<th></th>' : '';
   const row = c => `<tr class="${c.isPlayer ? 'me' : ''}"><td><span class="${c.team ? 'tb' : 'ta'}">${esc(c.name)}</span>${c.bot ? '<span class="bot">BOT</span>' : ''}</td><td class="mono">${c.kills}</td><td class="mono">${c.deaths}</td><td class="mono">${c.assists}</td>${obj(c)}<td class="mono">${c.kills * 100 + c.assists * 50}</td></tr>`;
   if (FFA) return `<table><tr><th>Free-for-all · first to ${MODE.limit}</th><th>K</th><th>D</th><th>A</th><th>Score</th></tr>${[...chars].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths).map(row).join('')}</table>`;
   const team = t => chars.filter(c => c.team === t).sort((a, b) => (b.kills * 100 + b.assists * 50) - (a.kills * 100 + a.assists * 50)).map(row).join('');

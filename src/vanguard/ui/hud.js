@@ -9,7 +9,8 @@ import { $, DEG, V3, angDiff, clamp } from '../core/util.js';
 import { chars, player } from '../game/characters.js';
 import { KS } from '../game/killstreaks.js';
 import { MYSTREAKS, W, has, streakCost } from '../game/loadout.js';
-import { FLAGS, HILL, HILLS, TAGS, TEAMCOL, hillSoon, nextHill } from '../game/modes.js';
+import { FLAGS, HILL, HILLS, SD, TAGS, TEAMCOL, hillSoon, nextHill, sdAlive, sdPrompt } from '../game/modes.js';
+import { MODE_ID } from '../config/modes.js';
 import { currentSpread } from '../game/weapon.js';
 import { DIRS, numPool } from '../render/fx.js';
 import { camera } from '../render/scene.js';
@@ -52,10 +53,10 @@ export function updateHUD(dt) {
   const P = player;
   if (FFA) { put('scoreA', 'text', P.kills); put('scoreB', 'text', Math.max(0, ...chars.filter(c => c !== P).map(c => c.kills))); }
   else { put('scoreA', 'text', match.score[0]); put('scoreB', 'text', match.score[1]); }
-  const oh = FLAGS.map(f => `<b style="--c:${f.owner < 0 ? '#8A919C' : TEAMCOL[f.owner]};--p:${f.capTeam < 0 ? 'transparent' : TEAMCOL[f.capTeam] + '66'};--v:${f.owner === f.capTeam && f.owner >= 0 ? 1 : f.prog.toFixed(2)}">${f.n}</b>`).join('') + (HILLS.length ? `<i>${Math.floor(Math.max(0, Math.ceil(HILL.t)) / 60)}:${String(Math.max(0, Math.ceil(HILL.t)) % 60).padStart(2, '0')}${hillSoon() ? ` → ${nextHill().n}` : ''}</i>` : ''); // Hardpoint: time until the zone moves
+  const oh = FLAGS.map(f => `<b style="--c:${f.owner < 0 ? '#8A919C' : TEAMCOL[f.owner]};--p:${f.capTeam < 0 ? 'transparent' : TEAMCOL[f.capTeam] + '66'};--v:${f.owner === f.capTeam && f.owner >= 0 ? 1 : f.prog.toFixed(2)}">${f.n}</b>`).join('') + (HILLS.length ? `<i>${Math.floor(Math.max(0, Math.ceil(HILL.t)) / 60)}:${String(Math.max(0, Math.ceil(HILL.t)) % 60).padStart(2, '0')}${hillSoon() ? ` → ${nextHill().n}` : ''}</i>` : '') + (MODE_ID === 'sd' ? `<i>${sdAlive()[player.team]} v ${sdAlive()[1 - player.team]} · ${player.team === SD.att ? 'ATTACK' : 'DEFEND'}</i>` : ''); // Hardpoint: time until the zone moves; S&D: who's left, and your side
   if ($('objs').dataset.h !== oh) { $('objs').dataset.h = oh; $('objs').innerHTML = oh; }
   const tl = Math.ceil(match.timeLeft), tStr = !isFinite(tl) ? 'RANGE' : match.overtime ? 'OVERTIME' : `${Math.floor(tl / 60)}:${String(tl % 60).padStart(2, '0')}`;
-  put('timer', 'text', tStr);
+  put('timer', 'text', tStr); put('timer', 'color', SD.bomb ? '#EF4444' : ''); // S&D: the fuse
   const hp = Math.max(0, Math.round(P.hp));
   put('hpArc', '@stroke-dasharray', `${hp} 100`); put('hpArc', '@stroke', hp <= 35 ? '#EF4444' : '#F2F3F5'); put('hpNum', 'text', hp);
   put('mag', 'text', W.mag); put('reserve', 'text', W.reserve); put('mag', 'class', W.mag <= 3 ? 'crit' : W.mag <= 7 ? 'low' : '');
@@ -67,18 +68,18 @@ export function updateHUD(dt) {
   if (filt !== lastFilter) { lastFilter = filt; $('game').style.filter = filt; }
   // crosshair gap follows the real spread cone
   const spread = currentSpread() * DEG / 2, gap = Math.max(5, Math.tan(spread) / Math.tan(camera.fov * DEG / 2) * innerHeight / 2);
-  put('cross', '--gap', gap.toFixed(1) + 'px'); put('cross', 'opacity', op(P.alive && !P.sprinting && W.switchT <= 0 && !(KS.chopper || KS.missile) ? (view.tp ? 1 : 1 - W.ads) : 0)); for (const id of ['ammo', 'streak', 'health']) put(id, 'opacity', (KS.chopper || KS.missile) ? '0' : '1');
+  put('cross', '--gap', gap.toFixed(1) + 'px'); put('cross', 'opacity', op(P.alive && !P.sprinting && W.switchT <= 0 && !(KS.chopper || KS.missile) ? (view.tp ? 1 : 1 - W.ads) : 0)); for (const id of ['ammo', 'streak', 'health']) put(id, 'opacity', (KS.chopper || KS.missile || view.spec) ? '0' : '1');
   view.hitT -= dt; put('hitm', 'opacity', view.hitT > 0 ? '1' : '0'); put('hitm', 'transform', `scale(${view.hitT > .06 ? 1.15 : 1})`);
   const arrows = $('dmgDir').children; for (let i = 0; i < arrows.length; i++) { const d = DIRS[i], s = arrows[i].style; // (bearing from you to the hit's source, against where you face now)
     if (!d || d.t <= 0 || !P.alive) { if (s.opacity !== '0') s.opacity = '0'; continue; } d.t -= dt;
     s.transform = `rotate(${-angDiff(Math.atan2(-(d.x - P.pos.x), -(d.z - P.pos.z)), P.yaw)}rad) scale(${d.k})`; s.opacity = op(clamp(d.t / .6, 0, 1)); }
-  const prompt = !P.alive || KS.chopper || KS.missile ? '' : W.reloadT > 0 ? 'Reloading' : W.mag === 0 ? (W.reserve ? 'Press R to reload' : 'Out of ammo') : P.protectT > 0 ? 'Spawn protected' : '';
+  const prompt = view.spec ? `Spectating ${view.spec}` : !P.alive || KS.chopper || KS.missile ? '' : sdPrompt(P) || (W.reloadT > 0 ? 'Reloading' : W.mag === 0 ? (W.reserve ? 'Press R to reload' : 'Out of ammo') : P.protectT > 0 ? 'Spawn protected' : '');
   put('prompt', 'text', prompt);
   const ksHtml = MYSTREAKS.map((id, i) => { const cost = streakCost(id), n = KS.inv[id] || 0;
     if (!n && cost - P.streak > 1) return ''; // a card shows only when it's one kill away or ready
     return `<div class="ks ${n ? 'ready' : ''}"><kbd>${4 + i}</kbd><b>${STREAKS[id].name}${n > 1 ? ' ×' + n : ''}</b>${n ? 'READY' : `${Math.min(P.streak, cost)} / ${cost} kills`}<div class="p"><i style="width:${n ? 100 : Math.min(P.streak / cost, 1) * 100}%"></i></div></div>`; }).join('');
   if ($('streak').dataset.h !== ksHtml) { $('streak').dataset.h = ksHtml; $('streak').innerHTML = ksHtml; }
-  if (!P.alive) { const r = clamp(P.respawnT / RULES.respawn, 0, 1); $('ring').setAttribute('stroke-dasharray', `${(1 - r) * 100} 100`); $('ringNum').textContent = Math.max(1, Math.ceil(P.respawnT)); }
+  if (!P.alive && MODE_ID !== 'sd') { const r = clamp(P.respawnT / RULES.respawn, 0, 1); $('ring').setAttribute('stroke-dasharray', `${(1 - r) * 100} 100`); $('ringNum').textContent = Math.max(1, Math.ceil(P.respawnT)); }
   for (const n of numPool) {
     if (n.life <= 0) { n.el.style.display = 'none'; continue; }
     n.life -= dt; const p = n.p.clone(); p.y += (.6 - n.life) * .8; p.project(camera);
@@ -111,6 +112,7 @@ export function updateHUD(dt) {
   for (const b of KS.bombs) { mm.strokeStyle = '#EF4444'; mm.beginPath(); mm.arc(mx(b.pos.x), mz(b.pos.z), KSR.airRadius * MMS, 0, 7); mm.stroke(); }
   for (const f of FLAGS) { const fx = mx(f.pos.x), fz = mz(f.pos.z); mm.fillStyle = f.owner < 0 ? '#F2F3F5' : TEAMCOL[f.owner]; mm.font = '700 10px Inter, system-ui, sans-serif'; mm.textAlign = 'center'; mm.textBaseline = 'middle';
     mm.globalAlpha = .35; mm.beginPath(); mm.arc(fx, fz, 7, 0, 7); mm.fill(); mm.globalAlpha = 1; mm.fillText(f.n, fx, fz + .5); }
+  if (SD.bomb && (P.team === SD.att || match.time % .6 < .3)) { mm.fillStyle = '#EF4444'; mm.fillRect(mx(SD.bomb.pos.x) - 2.5, mz(SD.bomb.pos.z) - 2.5, 5, 5); } // the bomb (defenders: blinking)
   for (const t of TAGS) { mm.fillStyle = TEAMCOL[t.team]; mm.save(); mm.translate(mx(t.pos.x), mz(t.pos.z)); mm.rotate(Math.PI / 4); mm.fillRect(-2, -2, 4, 4); mm.restore(); }
   for (const cr of KS.crates) { mm.fillStyle = '#F5A623'; mm.fillRect(mx(cr.mesh.position.x) - 3, mz(cr.mesh.position.z) - 3, 6, 6); }
   if (P.alive) { mm.save(); mm.translate(mx(P.pos.x), mz(P.pos.z)); mm.rotate(-P.yaw); mm.fillStyle = '#F2F3F5';

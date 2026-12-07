@@ -5,7 +5,7 @@ import { xpToNext } from '../config/tuning.js';
 import { PRIMARIES, WEAPONS, allowedAtt, falloff, stats } from '../config/weapons.js';
 import { V3 } from '../core/util.js';
 import { eye, makeChar } from '../game/characters.js';
-import { FLAGS, HILLS } from '../game/modes.js';
+import { FLAGS, HILLS, sdSites } from '../game/modes.js';
 import { chooseSpawn } from '../game/spawns.js';
 import { A } from '../render/scene.js';
 import { makeWeapon } from '../render/weapon-models.js';
@@ -22,7 +22,7 @@ import { cellOf, findPath } from '../world/nav.js';
   console.assert(xpToNext(1) === 1000 && xpToNext(3) === 2000, 'level curve');
   console.assert(typeof A['sky/sky_2k.hdr'] === 'string' && A['sky/sky_2k.hdr'].endsWith('assets/sky/sky_2k.hdr'), 'asset keys map to served files');
   { const a = makeChar('a', 0, false), b2 = makeChar('b', 0, false), c2 = makeChar('c', 1, false); console.assert(!foe(a, a) && foe(a, c2) && foe(a, b2) === FFA, 'hostility rules per mode'); }
-  for (const f of [...FLAGS, ...HILLS]) console.assert(findPath(SPAWNS[0], f.pos).length > 0, `flag ${f.n} reachable on ${MAP_ID}`);
+  for (const f of [...FLAGS, ...HILLS, ...sdSites()]) console.assert(findPath(SPAWNS[0], f.pos).length > 0, `flag ${f.n} reachable on ${MAP_ID}`);
   for (const sp of SPAWNS) console.assert(findPath(SPAWNS[0], sp).length > 0 || String(cellOf(sp)) === String(cellOf(SPAWNS[0])), `map ${MAP_ID}: spawn ${sp.x},${sp.z} unreachable`);
   console.assert(Math.abs(falloff(45, WEAPONS.ar) - .85) < 1e-9 && falloff(10, WEAPONS.ar) === 1 && falloff(90, WEAPONS.ar) === .7, 'damage falloff');
   console.assert(stats('ar').mag === 30 && stats('ar', { mag: 'ext' }).mag === 45 && stats('ar', { mag: 'fast' }).mag === 27, 'magazine attachments');
