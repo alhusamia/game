@@ -112,9 +112,9 @@ export function netTick(h) {
   if (!NET.on || !LOBBY.started) return;
   sendT -= h; if (sendT > 0) return;
   if (NET.client) { sendT = 1 / 30; const P = player;
-    send({ t: 'st', p: [P.pos.x, P.pos.y, P.pos.z].map(r3), v: [P.vel.x, P.vel.z].map(r3), yaw: r3(P.yaw), pitch: r3(P.pitch), h: r3(P.h), wid: myWid(), sk: mySkin(), sp: P.sprinting ? 1 : 0, e: held('KeyE') ? 1 : 0 }); return; } // (e: holding the plant / defuse key)
+    send({ t: 'st', p: [P.pos.x, P.pos.y, P.pos.z].map(r3), v: [P.vel.x, P.vel.z].map(r3), yaw: r3(P.yaw), pitch: r3(P.pitch), h: r3(P.h), wid: myWid(), sk: mySkin(), sp: P.sprinting ? 1 : 0, e: held('KeyE') ? 1 : 0, n: lifeN }); return; } // (e: holding the plant / defuse key)
   sendT = 1 / 20;
-  broadcast({ t: 'snap', st: match.state, tl: Math.round(match.timeLeft), sc: match.score, fl: FLAGS.map(f => [f.owner, f.capTeam, r3(f.prog)]), hl: HILLS.length ? [HILL.i, r3(HILL.t)] : undefined, sd: sdSnap(),
+  broadcast({ t: 'snap', st: match.state, tl: Math.round(match.timeLeft), ot: match.overtime ? 1 : 0, sc: match.score, fl: FLAGS.map(f => [f.owner, f.capTeam, r3(f.prog)]), hl: HILLS.length ? [HILL.i, r3(HILL.t)] : undefined, sd: sdSnap(),
     ch: chars.map(c => [c.nid, r3(c.pos.x), r3(c.pos.y), r3(c.pos.z), r3(c.yaw), r3(c.pitch), r3(c.h), c.alive ? 1 : 0, Math.round(c.hp), r3(c.vel.x), r3(c.vel.z), c.isPlayer ? myWid() : c.wid, c.sprinting ? 1 : 0, c.kills, c.deaths, c.assists, c.isPlayer ? mySkin() : c.sk || '', c.caps, c.tags, c.denies]),
     ev: Q.splice(0) });
 }
@@ -159,6 +159,7 @@ function hostMsg(m, pid) {
     LOBBY.players.push({ pid, name: String(m.name || 'Player').slice(0, 16) }); broadcast(lobbyMsg()); changed();
   } else if (m.t === 'bye') { NET.conns.get(pid)?.close(); }
   else if (m.t === 'st' && c) { // their own game moves them; the host keeps the latest
+    if (c.net.n !== undefined && m.n !== c.net.n) return; // (sent before their game heard of this life's spawn: it would drag them back to where they died)
     c.net.tgt.set(...m.p); c.net.have = true; c.vel.set(m.v[0], 0, m.v[1]); c.yaw = m.yaw; c.pitch = m.pitch; c.h = m.h; c.sprinting = !!m.sp; c.aimHold = !m.sp; c.useKey = m.e === 1;
     if (m.wid && WEAPONS[m.wid] && (m.wid !== c.wid || (m.sk || '') !== (c.sk || ''))) setGun(c, m.wid, m.sk);
   } else if (m.t === 'fx' && c) { shotFx(c, m.e); queue({ t: 'shot', c: c.nid, e: m.e }); }
@@ -185,9 +186,11 @@ function clientMsg(m) {
   } else if (m.t === 'start') { applyRoster(m.roster, m.you); LOBBY.started = true; changed(); deployFlow(); }
   else if (m.t === 'snap') applySnap(m);
 }
+let hostSt; // the host's state in its last snapshot
 function applySnap(m) {
-  if (m.st && match.state !== m.st && !(m.st === 'live' && match.state === 'countdown')) { if (m.st === 'ending' && match.state === 'live') endMatch(); else if (m.st === 'live') match.state = 'live'; else if (m.st === 'countdown' && match.state === 'live') { match.state = 'countdown'; match.countdown = 3.999; match.lastCount = 4; } } // (S&D: the next round's countdown)
-  match.timeLeft = m.tl; match.score = m.sc;
+  const was = hostSt; hostSt = m.st;
+  match.timeLeft = m.tl; match.score = m.sc; match.overtime = !!m.ot; // (before the state: the end screen judges the final score)
+  if (m.st && match.state !== m.st && !(m.st === 'live' && match.state === 'countdown')) { if (m.st === 'ending' && match.state === 'live') endMatch(); else if (m.st === 'live') match.state = 'live'; else if (m.st === 'countdown' && match.state === 'live' && was === 'live') { /* only the host going live → countdown (S&D's next round), not its match-start countdown running a moment behind this game's */ match.state = 'countdown'; match.countdown = 3.999; match.lastCount = 4; } } // (S&D: the next round's countdown)
   if (m.hl) setHill(...m.hl); // Hardpoint: the live zone first, so its state lands on it
   m.fl?.forEach(([o, ct, p], i) => FLAGS[i] && setFlag(FLAGS[i], o, ct, p));
   for (const ev of m.ev || []) event(ev);
@@ -223,9 +226,10 @@ function event(ev) { // host events, replayed on a friend's game
   else if (ev.t === 'nade') { const by = byNid(ev.by); if (by !== player) addNade(new V3(...ev.o), new V3(...ev.v), by, true, ev.k); }
 }
 let pending = null;
-function spawnMe(ev) { spawn(player); player.pos.set(...ev.p); player.yaw = ev.y; player.pitch = 0; player.protectT = ev.pr; player.spawnPos = player.pos.clone(); }
+let lifeN, spawnSeq = 0; // a friend: the spawn its reports belong to (host: numbers each spawn of a friend)
+function spawnMe(ev) { lifeN = ev.n; spawn(player); player.pos.set(...ev.p); player.yaw = ev.y; player.pitch = 0; player.protectT = ev.pr; player.spawnPos = player.pos.clone(); }
 export function clientStarted() { if (pending) { spawnMe(pending); pending = null; } } // game/match.js startMatch(), on a friend's game
-export function hostSpawned(c, protect) { if (NET.host && LOBBY.started) queue({ t: 'spawn', v: c.nid, p: [c.pos.x, c.pos.y, c.pos.z].map(r3), y: r3(c.yaw), pr: protect }); }
+export function hostSpawned(c, protect) { if (NET.host && LOBBY.started) queue({ t: 'spawn', ...(c.remote && (c.net.tgt.copy(c.pos), { n: c.net.n = ++spawnSeq })), v: c.nid, p: [c.pos.x, c.pos.y, c.pos.z].map(r3), y: r3(c.yaw), pr: protect }); }
 export function hostHurt(t, by, amount, head, at, src) { if (NET.host && LOBBY.started) queue({ t: 'hurt', v: t.nid, k: by.nid, a: Math.round(amount), hp: Math.round(t.hp), h: head ? 1 : 0, at: at ? [at.x, at.y, at.z].map(r3) : 0, s: src || 0 }); }
 export function hostKill(v, k, head, src) { // d, f, p: the killing hit's direction (x, z), strength and body part, as the victim's model holds them
   if (!NET.host || !LOBBY.started) return; const u = v.mesh?.userData;
