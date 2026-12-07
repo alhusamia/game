@@ -49,12 +49,23 @@ function adaptRes(dt) {
   if (Math.abs(s - DYN.scale) < .01) return;
   DYN.scale = s; composer.setPixelRatio(DYN.max * s); // only the post-processing chain changes resolution; changing the canvas pixel ratio mid-game left the picture stuck in a corner
 }
+// shader warm-up: effect pools, decals, lens parts and their shadow variants stay hidden until first used, and three compiles a shader on first draw —
+// a mid-fight hitch (0.8–4.6 s measured on a cold shader cache). One throwaway render at the start of each match, everything shown and unculled,
+// compiles them all; the real frame is drawn over it in the same task, so it is never seen.
+let warmed = false;
+function warmShaders() {
+  const undo = [];
+  for (const s of [scene, vmScene]) s.traverse(o => { if (!o.visible || o.frustumCulled) { undo.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; } });
+  if (S.gfx) composer.render(0); else renderer.render(scene, camera); // the same path as the frame (shaders differ when drawn to the screen)
+  renderer.autoClear = false; renderer.render(vmScene, vmCam);
+  for (const [o, v, f] of undo) { o.visible = v; o.frustumCulled = f; }
+}
 renderer.setAnimationLoop(() => {
   const raw = Math.min(clock.getDelta(), .05), dt = raw * killcamScale(), menu = match.state === 'deploy' || match.state === 'loading'; // killcam: world time slows
   if (!menu) adaptRes(raw);
   pad.forEach((p, i) => p(menu || match.state === 'results' ? [.035, .02, .025, .01][i] : 0));
   if (menu) {
-    renderHero(); return; // the deploy screen's enlarged print (render/hero.js)
+    warmed = false; renderHero(); return; // the deploy screen's enlarged print (render/hero.js)
   }
   if ((!match.paused || NET.on) && match.state !== 'results') { acc += dt; while (acc >= H) { step(H); acc -= H; } } // (an online match keeps running while you're in the pause menu)
   const bobT = W.prevBobT + (W.bobT - W.prevBobT) * (acc / H), mo = (S.motion ?? 100) / 100; // step phase, interpolated between sim steps (smooth at 120 / 144 Hz) · camera motion setting
@@ -181,7 +192,9 @@ renderer.setAnimationLoop(() => {
   }
   const dp = dust.geometry.attributes.position; for (let i = 0; i < dp.count; i++) dp.setY(i, (dp.getY(i) + dt * .08) % 7.2); dp.needsUpdate = true;
 
-  renderer.autoClear = true; renderer.toneMappingExposure = MAP.light.exp; // the world's own exposure (world/maps.js); the gun and menus keep vmExp
+  renderer.toneMappingExposure = MAP.light.exp; // the world's own exposure (world/maps.js); the gun and menus keep vmExp
+  if (!warmed) { warmed = true; renderer.autoClear = true; warmShaders(); }
+  renderer.autoClear = true;
   if (S.gfx) composer.render(dt); else { renderer.render(scene, camera); efkDraw(null); }
   renderer.toneMappingExposure = MAP.light.vmExp ?? MAP.light.exp;
   if (P.alive && !kcCam && match.state !== 'results' && !scoped && !KS.chopper && !KS.missile && !view.tp) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, vmCam); }

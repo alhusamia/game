@@ -82,4 +82,5 @@ function blast(n) {
   }
   const d = camera.position.distanceTo(at); if (S.shake && d < 30) view.shake = Math.max(view.shake, clamp(1.4 - d / 18, .15, 1.2)); // the blast shakes you
 }
-export function clearNades() { for (const n of nades) { scene.remove(n.mesh); if (n.body) nadeGone(n.body); } nades.length = 0; for (const s of smokes) scene.remove(s.mesh); smokes.length = 0; }
+const smokeWarm = makeGrenade(false, true); smokeWarm.visible = false; // hidden in the scene so the match-start shader warm-up (loop.js) compiles a thrown smoke's program: a bot's first smoke hitched 84 ms
+export function clearNades() { scene.add(smokeWarm); for (const n of nades) { scene.remove(n.mesh); if (n.body) nadeGone(n.body); } nades.length = 0; for (const s of smokes) scene.remove(s.mesh); smokes.length = 0; }

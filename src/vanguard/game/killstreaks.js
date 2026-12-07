@@ -27,6 +27,7 @@ const PICK = { air: 'Precision Airstrike', mortar: 'Mortar Barrage', bomber: 'Ca
 export function banner(text, enemy = false) { const b = $('banner'); b.textContent = text; b.className = enemy ? 'enemy' : ''; void b.offsetWidth; b.classList.add('show'); }
 export function resetStreaks() {
   for (const cr of KS.crates) scene.remove(cr.mesh); for (const d of KS.drops) scene.remove(d); for (const t of KS.sentries) scene.remove(t.mesh);
+  scene.add(crateWarm);
   Object.assign(KS, { inv: {}, uav: [0, 0], chopper: null, missile: null, selecting: false, crates: [], drops: [], bombs: [], sentries: [] });
   $('airmap').classList.add('hidden'); $('chopperHud').style.display = 'none';
 }
@@ -44,11 +45,15 @@ export function activateStreak(id) {
   else if (id === 'chopper') startChopper();
   if (!PICK[id]) KS.inv[id]--; // map-aimed streaks are spent only once a target is chosen
 }
-const crateGeo = { box: new THREE.BoxGeometry(1.1, .8, 1.1), strap: new THREE.BoxGeometry(1.14, .82, .08) }; let crateMat = null; // shared by every crate (one per drop leaked GPU memory)
-function dropCrate(pos) {
-  crateMat ??= { wood: new THREE.MeshStandardMaterial({ ...TEX.wood, color: 0x9a8a6a, roughness: 1 }), strap: std(0xc9a227, { emissive: 0x3a2a00 }) }; // (made on first use: the wood texture is loaded by then)
+const crateGeo = { box: new THREE.BoxGeometry(1.1, .8, 1.1), strap: new THREE.BoxGeometry(1.14, .82, .08) }; const crateMat = { wood: new THREE.MeshStandardMaterial({ ...TEX.wood, color: 0x9a8a6a, roughness: 1 }), strap: std(0xc9a227, { emissive: 0x3a2a00 }) }; // shared by every crate (one per drop leaked GPU memory)
+function crateMesh() {
   const m = new THREE.Group(), b = new THREE.Mesh(crateGeo.box, crateMat.wood); b.position.y = .4; b.castShadow = true; m.add(b);
   for (const z of [-.3, .3]) { const st = new THREE.Mesh(crateGeo.strap, crateMat.strap); st.position.set(0, .4, z); m.add(st); }
+  return m;
+}
+const crateWarm = crateMesh(); crateWarm.visible = false; // kept hidden in the scene so the match-start shader warm-up (loop.js) compiles the crate's program: first drop hitched 2.6 s
+function dropCrate(pos) {
+  const m = crateMesh();
   if (blocked(new V3(pos.x, 0, pos.z), 1)) pos = player.pos.clone(); // never inside a wall (out of reach)
   m.position.set(clamp(pos.x, -38, 38), 25, clamp(pos.z, -28, 28)); scene.add(m);
   KS.crates.push({ mesh: m, t: KSR.careDelay, landed: false, y: Math.max(0, pos.y) });
