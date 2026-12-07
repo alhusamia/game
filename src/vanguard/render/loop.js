@@ -1,6 +1,6 @@
 // Frame loop: fixed-step simulation, camera, viewmodel animation, adaptive resolution, rendering.
 import * as THREE from 'three';
-import { pad, setIndoor } from '../audio/sound.js';
+import { pad, setAmbience, setIndoor } from '../audio/sound.js';
 import { MAP } from '../world/maps.js';
 import { MOVE } from '../config/tuning.js';
 import { S, saveS } from '../core/settings.js';
@@ -68,6 +68,7 @@ renderer.setAnimationLoop(() => {
   const raw = Math.min(clock.getDelta(), .05), dt = raw * killcamScale(), menu = match.state === 'deploy' || match.state === 'loading'; // killcam: world time slows
   if (!menu) adaptRes(raw);
   pad.forEach((p, i) => p(menu || match.state === 'results' ? [.035, .02, .025, .01][i] : 0));
+  setAmbience(!menu && match.state !== 'results');
   if (menu) {
     warmed = false; if (match.state === 'loading') renderShowcase(raw); else renderHero(); return; // the weapon pick (render/showcase.js); the menu's enlarged print (render/hero.js)
   }

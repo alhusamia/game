@@ -53,7 +53,8 @@ export function playerStep(h) {
     P.climbing = false;
     if (live && tap('Space') && P.onGround) { P.vy = MOVE.jump; W.slideT = 0; }
     P.vy -= MOVE.gravity * h;
-    moveChar(P, P.vel.x * h, P.vy * h, P.vel.z * h);
+    const air = !P.onGround, fall = -P.vy; moveChar(P, P.vel.x * h, P.vy * h, P.vel.z * h);
+    if (air && P.onGround && fall > 3.5) SND.land(fall); // boots and gear hitting the ground (not small step-downs)
   }
   const moved = Math.hypot(P.pos.x - before.x, P.pos.z - before.z);
   if (P.onGround && !P.climbing) { // one step phase drives the bob and the footsteps: 1.28 rad per metre, a footfall at each low point (bobT = π/2 + kπ)

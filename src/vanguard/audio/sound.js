@@ -38,12 +38,21 @@ export function smallRoom(sr, rt60 = .45) { // generated small-room impulse: a f
 let indoor = false; const ROOM_SEND = 3; // room ~10 dB under the dry sound (measured on the rifle shot and a footstep)
 export function setIndoor(on) { // listener under a roof / between close walls (render/loop.js asks every frame)
   if (on === indoor) return; indoor = on; const t = AC.currentTime;
+  ambIn.gain.setTargetAtTime(on ? .5 : 1, t, .1); ambLp.frequency.setTargetAtTime(on ? 700 : 20000, t, .1);
   openG.gain.setTargetAtTime(on ? 0 : 1, t, .1); roomG.gain.setTargetAtTime(on ? 1 : 0, t, .1); roomSend.gain.setTargetAtTime(on ? ROOM_SEND : 0, t, .1); // τ .1 → ~95 % in 0.3 s
 }
 let muffleK = 0;
 export function setMuffle(k) { // 0 = clear … 1 = near death: the world's sounds close down to ~800 Hz (your heartbeat and the menus stay clear)
   k = Math.round(k * 20) / 20; if (k === muffleK) return; muffleK = k; muffle.frequency.setTargetAtTime(20000 * Math.pow(800 / 20000, k), AC.currentTime, .12);
 }
+// ambience (Freesound, CC0): Gutek 486656 wind and distant city traffic, a 40 s seamless loop. Only under a match; indoors it's
+// quieter and dull (through the walls); your own unsuppressed shots dip it for a moment (duckAmbience).
+const ambIn = AC.createGain(), ambLp = AC.createBiquadFilter(), amb = AC.createGain(); amb.gain.value = 0; ambLp.frequency.value = 20000;
+ambIn.connect(ambLp).connect(amb).connect(muffle); // (not sfx: the indoor room reverb would wash it)
+fetch(A['sounds/ambience/city-wind.flac']).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { const s = AC.createBufferSource(); s.buffer = b; s.loop = true; s.connect(ambIn); s.start(); }).catch(() => {});
+let ambOn = false; const AMB = .45;
+export function setAmbience(on) { if (on === ambOn) return; ambOn = on; amb.gain.cancelScheduledValues(AC.currentTime); amb.gain.setTargetAtTime(on ? AMB : 0, AC.currentTime, on ? .8 : .25); }
+export function duckAmbience() { if (!ambOn) return; const t = AC.currentTime; amb.gain.cancelScheduledValues(t); amb.gain.setTargetAtTime(AMB * .4, t, .01); amb.gain.setTargetAtTime(AMB, t + .08, .5); }
 export const audio = { AC, master, sfx, verb }; // weapon voices (guns.js) and dev recording build on these
 export const applyVolume = () => { master.gain.value = S.volume; };
 applyVolume();

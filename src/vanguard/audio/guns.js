@@ -1,7 +1,7 @@
 // Weapon sounds. A gun listed in RECORDED plays its real recording (public/assets/sounds/guns/), with the action, brass,
 // bolt and pump layered on synthetically; enemies firing it are heard quieter, duller and late (sound travels 343 m/s).
 // Guns not recorded yet keep the original synthesised shot.
-import { SND, audio, noise, tone } from './sound.js';
+import { SND, audio, duckAmbience, noise, tone } from './sound.js';
 import { V3, angDiff, clamp, rnd } from '../core/util.js';
 import { player } from '../game/characters.js';
 import { A, camera } from '../render/scene.js';
@@ -93,7 +93,7 @@ function gun(id, quiet = false) {
     ringing[id]?.gain.setTargetAtTime(0, AC.currentTime, .025);
     if (quiet && quietBufs[id]) { const [, qr, qv, qc] = QUIET[id]; ringing[id] = sample(quietBufs[id], { rate: qr, vol: qv, cut: qc }); } // real suppressed recording
     else if (quiet) { ringing[id] = sample(R.near, { lp: 1300, hp: 120, vol: .3 * g, cut: .1, rate }); noise(.07, { freq: 900, to: 220, vol: .12 }); } // (still loading: shaped from the normal shot)
-    else ringing[id] = sample(R.near, { vol: .9 * g, rate, lp });
+    else { ringing[id] = sample(R.near, { vol: .9 * g, rate, lp }); duckAmbience(); }
     if (RECORDED[id].dry && !quiet) noise(V.tail[1] * 1.6, { freq: 1500, to: 180, vol: V.tail[0] * 1.3, bus: verb, delay: .01 }); // outdoor tail
     actionLayers(V, id); return;
   }
@@ -185,5 +185,17 @@ SND.grenade = (phase, pos, speed = 3) => {
   if (phase === 'boom') { const [d, pan] = at3d(pos); return boomAt(d, pan, .95); }
   if (phase === 'bounce') { const [d, pan] = at3d(pos); if (d > 40 || !nadeBufs.bounce) return; return sample(nadeBufs.bounce, { vol: clamp(speed / 12, .1, .5) * (1 - d / 40), from: (Math.random() * 3 | 0) * .45, dur: .42, pan, delay: d / 343, rate: jit(1.05, .1) }); }
   if (nadeBufs.pin) sample(nadeBufs.pin, { vol: phase === 'pin' ? .5 : .35, from: (phase === 'pin' ? Math.random() * 2 | 0 : 2) * .35, dur: .33, rate: jit(1, .05) }); // pin out / spoon flies off
+};
+// your body (Freesound, CC0): Shamewap 389678 jump landings, boots + gear (6 takes, 0.5 s slots); trettfilms 128227 injured grunts
+// (9 takes, 0.55 s slots); JustInvoke 138481 a bullet into flesh. All peak-matched.
+const body = SND.body = {}, synthHurt = SND.hurt; let gruntAt = 0, lastGrunt = -1;
+for (const k of ['land', 'grunts', 'hit-flesh']) fetch(A[`sounds/body/${k}.flac`]).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { body[k] = b; });
+SND.land = v => { if (body.land) sample(body.land, { vol: clamp((v - 2) / 8, .25, .7), from: (Math.random() * 6 | 0) * .5, dur: .48, rate: jit(1, .04) }); }; // v: fall speed m/s (a jump lands at ~5)
+SND.hurt = () => { // the hit, and a grunt (not on every bullet of a burst)
+  if (!body['hit-flesh']) return synthHurt();
+  sample(body['hit-flesh'], { vol: .45, rate: jit(1, .08) });
+  if (!body.grunts || AC.currentTime < gruntAt) return; gruntAt = AC.currentTime + rnd(.9, 1.6);
+  let i; do i = Math.random() * 9 | 0; while (i === lastGrunt); lastGrunt = i;
+  sample(body.grunts, { vol: .22, from: i * .55, dur: .53, delay: .05 });
 };
 Object.assign(SND, { gun, farShot, reload, recordings, quietRecordings: quietBufs, casings: casing }); // recordings: exposed so dev tools can audition a file
