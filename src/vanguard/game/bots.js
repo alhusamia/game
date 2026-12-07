@@ -10,7 +10,7 @@ import { chars, chest, eye, player } from './characters.js';
 import { KS } from './killstreaks.js';
 import { G, has } from './loadout.js';
 import { damage } from './match.js';
-import { FLAGS, objectiveGoal } from './modes.js';
+import { FLAGS, objectiveGoal, rotating } from './modes.js';
 import { GFX, blood, burst, puff, tracer } from '../render/fx.js';
 import { coneDir, fromAngles, los, moveChar, resolveShot, seen } from '../world/collision.js';
 import { addNade } from './grenades.js';
@@ -65,7 +65,7 @@ function botThink(b, D) {
   for (const o of chars) {
     if (!foe(o, b) || !o.alive) continue;
     const c = chest(o), dx = c.x - e.x, dz = c.z - e.z, dist = Math.hypot(dx, dz);
-    if (dist > (FLAGS.length ? 32 : 75)) continue; // Domination: don't stall in long-range duels, push the flags
+    if (dist > (FLAGS.length ? 32 : 75) || dist > 15 && rotating(b)) continue; // Domination / Hardpoint: don't stall in long-range duels, push the flags (rotating to the next zone: only fight what's close)
     const aware = Math.abs(angDiff(Math.atan2(-dx, -dz), b.yaw)) < 75 * DEG || (b.hurtBy === o && match.time - b.hurtT < 2) || dist < 5;
     if (aware && dist < bd && seen(e, c)) { best = o; bd = dist; }
   }
@@ -83,7 +83,7 @@ function botThink(b, D) {
     let goal;
     const radar = !FFA && KS.uav[b.team] > match.time ? chars.filter(o => o.alive && foe(o, b) && !(o.isPlayer && has('ghost'))) : [], obj = objectiveGoal(b);
     if (radar.length) goal = radar.reduce((a, o) => o.pos.distanceTo(b.pos) < a.pos.distanceTo(b.pos) ? o : a).pos;
-    else if (b.hurtBy && b.hurtBy.alive && match.time - b.hurtT < 4) goal = b.hurtBy.pos;
+    else if (b.hurtBy && b.hurtBy.alive && match.time - b.hurtT < 4 && !rotating(b)) goal = b.hurtBy.pos; // (rotating to the next zone: keep going)
     else if (obj) goal = obj;
     else if (b.lastSeen && match.time - b.lastSeenT < 6) goal = b.lastSeen;
     else goal = intel(b); // no radar: only what this bot or its team could actually know

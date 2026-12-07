@@ -37,10 +37,19 @@ function zone(x, z, n) {
 }
 export const FLAGS = MODE_ID === 'dom' ? SPOTS.map(([x, z], i) => zone(x, z, 'ABC'[i])) : []; // (Hardpoint: holds just the live zone)
 // --- Hardpoint: one zone at a time, moving centre → A → C every minute; the team alone in it scores each second ---
-export const HP = { move: 60, tick: 1 }, HILLS = MODE_ID === 'hp' ? HILL_ORDER.map(i => zone(...SPOTS[i], 'ABC'[i])) : [], HILL = { i: 0, t: HP.move, acc: 0 };
+export const HP = { move: 60, tick: 1, warn: 15 }, HILLS = MODE_ID === 'hp' ? HILL_ORDER.map(i => zone(...SPOTS[i], 'ABC'[i])) : [], HILL = { i: 0, t: HP.move, acc: 0 };
+export const nextHill = () => HILLS[(HILL.i + 1) % HILLS.length], hillSoon = () => HILL.t < HP.warn; // the zone after this one, shown (faint) for the live one's last 15 s
 export function setHill(i, t = HP.move) { // (online: the host's zone)
-  if (HILL.i !== i || !FLAGS.length) { HILL.i = i; HILLS.forEach((z, j) => { z.ring.visible = z.disc.visible = z.icon.visible = j === i; }); FLAGS[0] = HILLS[i]; setFlag(HILLS[i], -1, -1, 0); }
-  HILL.t = t;
+  if (HILL.i !== i || !FLAGS.length) {
+    const moved = FLAGS.length && match.state === 'live'; HILL.i = i; FLAGS[0] = HILLS[i]; setFlag(HILLS[i], -1, -1, 0);
+    if (moved) { banner(`HARDPOINT MOVED · ${HILLS[i].n}`); SND.click(); }
+  }
+  HILL.t = t; showHills();
+}
+function showHills() {
+  const nx = hillSoon() && nextHill();
+  HILLS.forEach(z => { const on = z === FLAGS[0], pre = z === nx; z.ring.visible = z.disc.visible = z.icon.visible = on || pre;
+    z.ring.material.opacity = on ? .75 : .3; z.disc.material.opacity = on ? .1 : .03; z.icon.material.opacity = on ? 1 : .45; });
 }
 if (HILLS.length) setHill(0);
 // --- Kill Confirmed: glowing tags dropped by the fallen ---
@@ -55,7 +64,7 @@ export function setFlag(f, owner, capTeam, prog) { const re = f.owner !== owner;
 function flagColor(f) { const c = f.owner < 0 ? 0xffffff : new THREE.Color(TEAMCOL[f.owner]).getHex(); f.ring.material.color.setHex(c); f.disc.material.color.setHex(c); f.icon.material.color.setHex(c); }
 const inZone = (c, f) => c.alive && Math.hypot(c.pos.x - f.pos.x, c.pos.z - f.pos.z) < DOM.radius && c.pos.y < 3;
 function hillStep(h) {
-  if ((HILL.t -= h) <= 0) { setHill((HILL.i + 1) % HILLS.length); banner(`HARDPOINT MOVED · ${FLAGS[0].n}`); SND.click(); }
+  if ((HILL.t -= h) <= 0) setHill((HILL.i + 1) % HILLS.length); else showHills();
   const f = FLAGS[0], n = [0, 0]; for (const c of chars) if (inZone(c, f)) n[c.team]++;
   const t = holder(n); if (t !== f.owner) setFlag(f, t, t, t >= 0 ? 1 : 0); // contested or empty: white
   if ((HILL.acc += h) < HP.tick) return; HILL.acc -= HP.tick;
@@ -88,11 +97,16 @@ export function modeStep(h) {
     scene.remove(tg.mesh); TAGS.splice(i, 1); if (c) checkEnd();
   }
 }
+export function rotating(b) { // Hardpoint: in the live zone's last 15 s, each team's two bots nearest the next zone go and hold it early
+  if (!HILLS.length || !hillSoon()) return false; const nx = nextHill().pos, d = c => c.pos.distanceTo(nx);
+  return chars.filter(c => c.alive && !c.isPlayer && c.team === b.team && d(c) < d(b)).length < 2;
+}
 // where a bot without a visible enemy should head for the objective (null = hunt as usual)
 export function objectiveGoal(b) {
   const jitter = r => new V3(rnd(-r, r), 0, rnd(-r, r));
   if (FLAGS.length) {
     if (Math.random() < (HILLS.length ? .1 : .15)) return null; // a few roam and hunt
+    if (rotating(b)) return nextHill().pos.clone().add(jitter(2.5));
     const want = FLAGS.filter(f => f.owner !== b.team || f.capTeam !== b.team);
     if (!want.length) return FLAGS[b.slot % FLAGS.length].pos.clone().add(jitter(3.5)); // all held: guard your assigned flag
     const f = want.reduce((a, o) => (o.pos.distanceTo(b.pos) + ((FLAGS.indexOf(o) + b.slot) % 3) * 8) < (a.pos.distanceTo(b.pos) + ((FLAGS.indexOf(a) + b.slot) % 3) * 8) ? o : a);
