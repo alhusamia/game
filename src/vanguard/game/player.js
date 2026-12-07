@@ -24,7 +24,7 @@ export function playerStep(h) {
   if (remote()) { P.vel.set(0, 0, 0); P.vy = 0; return; } // your body stands still while you fly the chopper / missile
   if (tap('KeyV')) { S.cam = { fp: 'tps', tps: 'chase', chase: 'fp' }[S.cam] || 'fp'; saveS(); } // camera: first person → over the shoulder → chase
   if (live) MYSTREAKS.forEach((id, i) => { if (tap('Digit' + (4 + i)) && KS.inv[id]) activateStreak(id); });
-  for (let i = KS.crates.length - 1; i >= 0; i--) { const cr = KS.crates[i]; if (cr.landed && cr.mesh.position.distanceTo(P.pos) < 1.8) openCrate(i); }
+  for (let i = KS.crates.length - 1; i >= 0; i--) { const cr = KS.crates[i]; if (cr.landed && cr.owner === player && cr.mesh.position.distanceTo(P.pos) < 1.8) openCrate(i); }
   for (let i = KS.drops.length - 1; i >= 0; i--) { const d = KS.drops[i]; if (d.position.distanceTo(P.pos) < 1.4) { // Scavenger ammo
     for (const sl of SLOT) sl.reserve = Math.min(sl.G.reserve * 1.5, sl.reserve + sl.G.mag); W.reserve = Math.min(G.reserve * 1.5, W.reserve + G.mag);
     scene.remove(d); KS.drops.splice(i, 1); tone(1200, .06, { type: 'triangle', vol: .1 }); tone(1600, .06, { type: 'triangle', vol: .1, delay: .06 }); } }

@@ -33,7 +33,7 @@ export function step(h) {
     match.timeLeft -= h;
     if (match.timeLeft <= 0) { match.timeLeft = 0; const t = timeUp(tied(), match.overtime); if (t === 'overtime') match.overtime = true; else if (t === 'end') endMatch(); }
   } else if (match.state === 'ending') { if ((match.endT -= h) <= 0) showResults(); }
-  if ((match.state === 'live' || match.state === 'ending') && !NET.on) streakStep(h); // (killstreaks are offline-only for now)
+  if ((match.state === 'live' || match.state === 'ending') ) streakStep(h); // (online: a friend's bombs only show; the host's do the damage)
   if (match.state === 'live') { if (!NET.client) { modeStep(h); targetsStep(h); } else clientModeStep(h); grenadeStep(h); } // (a friend: S&D's fuse light and beeps, spinning dog tags)
   for (const c of chars) {
     if (NET.client) { if (c.isPlayer) { if (c.alive) { c.protectT -= h; playerStep(h); } } else netFollow(c, h); continue; } // a friend runs only their own soldier

@@ -17,28 +17,33 @@ import { flashTex } from '../render/viewmodel.js';
 import { mmBg } from '../ui/hud.js';
 import { BOUNDS } from '../world/builder.js';
 import { blocked, coneDir, fromAngles, los, resolveShot, worldHit } from '../world/collision.js';
+import { NET, send } from '../net/net.js';
+import { queue } from '../net/sync.js';
 
 // ---------- killstreaks: UAV, care package, airstrike, chopper gunner (+ bot UAVs and airstrikes) ----------
 export const KS = { inv: {}, uav: [0, 0], chopper: null, missile: null, selecting: false, crates: [], drops: [], bombs: [], sentries: [] };
 export const remote = () => KS.chopper || KS.missile;
 export function closePicker() { if (!KS.selecting) return; KS.selecting = false; $('airmap').classList.add('hidden'); } // the strike map never outlives your life or the match // the player is flying something: body stands still, camera is elsewhere
 const PICK = { air: 'Precision Airstrike', mortar: 'Mortar Barrage', bomber: 'Carpet Bomber' }; // streaks aimed on the map
+const LATER = ['sentry', 'missile', 'chopper']; // not online yet (they need a turret, a camera and controls shared between games)
 
 export function banner(text, enemy = false) { const b = $('banner'); b.textContent = text; b.className = enemy ? 'enemy' : ''; void b.offsetWidth; b.classList.add('show'); }
 export function resetStreaks() {
   for (const cr of KS.crates) scene.remove(cr.mesh); for (const d of KS.drops) scene.remove(d); for (const t of KS.sentries) scene.remove(t.mesh);
   scene.add(crateWarm);
-  Object.assign(KS, { inv: {}, uav: [0, 0], chopper: null, missile: null, selecting: false, crates: [], drops: [], bombs: [], sentries: [] });
+  crateN = 0; Object.assign(KS, { inv: {}, uav: [0, 0], chopper: null, missile: null, selecting: false, crates: [], drops: [], bombs: [], sentries: [] });
   $('airmap').classList.add('hidden'); $('chopperHud').style.display = 'none';
 }
 export function callUAV(team, by) {
   KS.uav[team] = match.time + KSR.uavTime; SND.uav();
-  if (team === 0) banner(by.isPlayer ? 'UAV ONLINE' : `UAV ONLINE · ${by.name.toUpperCase()}`); else banner('ENEMY UAV ONLINE', true);
+  if (team === player.team) banner(by.isPlayer ? 'UAV ONLINE' : `UAV ONLINE · ${by.name.toUpperCase()}`); else banner('ENEMY UAV ONLINE', true);
+  queue({ t: 'ks', k: 'uav', tm: team, by: by.nid }); // (online: the host turns it on for everyone)
 }
 export function activateStreak(id) {
   if (KS.selecting || ((id === 'chopper' || id === 'missile') && remote())) return;
-  if (id === 'uav') callUAV(0, player);
-  else if (id === 'care') { dropCrate(player.pos.clone().add(new V3(-Math.sin(player.yaw) * 2, 0, -Math.cos(player.yaw) * 2))); banner('CARE PACKAGE INBOUND'); }
+  if (NET.on && LATER.includes(id)) { banner(`${STREAKS[id].name.toUpperCase()} · OFFLINE ONLY FOR NOW`, true); return; } // (kept for an offline match)
+  if (id === 'uav') { if (NET.client) send({ t: 'ks', k: 'uav' }); else callUAV(player.team, player); }
+  else if (id === 'care') { let pos = player.pos.clone().add(new V3(-Math.sin(player.yaw) * 2, 0, -Math.cos(player.yaw) * 2)); if (blocked(new V3(pos.x, 0, pos.z), 1)) pos = player.pos.clone(); dropCrate(pos, player); banner('CARE PACKAGE INBOUND'); }
   else if (PICK[id]) { KS.selecting = id; W.firing = false; document.exitPointerLock?.(); $('airTitle').textContent = `${PICK[id]} · choose the target`; $('airHelp').textContent = { air: 'Click a spot. 3 bombs land in a line along the direction you are facing.', mortar: 'Click a spot. 8 shells land scattered around it.', bomber: 'Click a spot. 10 bombs fall in a line through it, along the direction you are facing.' }[id] + ' Esc cancels.'; $('airmap').classList.remove('hidden'); drawAirMap(); }
   else if (id === 'sentry') placeSentry();
   else if (id === 'missile') startMissile();
@@ -52,16 +57,21 @@ function crateMesh() {
   return m;
 }
 const crateWarm = crateMesh(); crateWarm.visible = false; // kept hidden in the scene so the match-start shader warm-up (loop.js) compiles the crate's program: first drop hitched 2.6 s
-function dropCrate(pos) {
+let crateN = 0;
+function dropCrate(pos, owner, id = `${owner.nid ?? 0}.${++crateN}`) { // owner: the only one who can open it (online, everyone sees it fall)
+  if (KS.crates.some(c => c.id === id)) return; // (online: your own crate, echoed back by the host)
   const m = crateMesh();
-  if (blocked(new V3(pos.x, 0, pos.z), 1)) pos = player.pos.clone(); // never inside a wall (out of reach)
-  m.position.set(clamp(pos.x, -38, 38), 25, clamp(pos.z, -28, 28)); scene.add(m);
-  KS.crates.push({ mesh: m, t: KSR.careDelay, landed: false, y: Math.max(0, pos.y) });
+  m.position.set(clamp(pos.x, -BOUNDS.w / 2 + 2, BOUNDS.w / 2 - 2), 25, clamp(pos.z, -BOUNDS.d / 2 + 2, BOUNDS.d / 2 - 2)); scene.add(m);
+  KS.crates.push({ id, owner, mesh: m, t: KSR.careDelay, landed: false, y: Math.max(0, pos.y) });
   tone(140, 1.6, { to: 90, type: 'sawtooth', vol: .05 });
+  const msg = { t: 'ks', k: 'crate', id, by: owner.nid, p: [pos.x, pos.y, pos.z].map(r3) }; if (NET.client) { if (owner.isPlayer) send(msg); } else queue(msg);
 }
+const r3 = x => Math.round(x * 1000) / 1000;
+const removeCrate = cr => { scene.remove(cr.mesh); KS.crates.splice(KS.crates.indexOf(cr), 1); };
 export function openCrate(i) {
-  const r = Math.random(), id = r < .3 ? 'uav' : r < .5 ? 'mortar' : r < .65 ? 'sentry' : r < .8 ? 'air' : r < .9 ? 'missile' : 'chopper';
-  KS.inv[id] = (KS.inv[id] || 0) + 1; scene.remove(KS.crates[i].mesh); KS.crates.splice(i, 1);
+  const r = Math.random(), id = NET.on ? (r < .45 ? 'uav' : r < .75 ? 'mortar' : 'air') : r < .3 ? 'uav' : r < .5 ? 'mortar' : r < .65 ? 'sentry' : r < .8 ? 'air' : r < .9 ? 'missile' : 'chopper'; // (online: what works online)
+  const cr = KS.crates[i]; KS.inv[id] = (KS.inv[id] || 0) + 1; removeCrate(cr);
+  const msg = { t: 'ks', k: 'open', id: cr.id }; if (NET.client) send(msg); else queue(msg);
   const key = MYSTREAKS.indexOf(id); banner(`${STREAKS[id].name.toUpperCase()} ${key >= 0 ? `· PRESS ${4 + key}` : '· ACTIVATES NOW'}`); SND.ready();
   if (key < 0) { KS.inv[id]--; activateStreak(id); KS.inv[id] = Math.max(0, KS.inv[id] || 0); if (PICK[id]) KS.inv[id] = 1; } // not in this class: use it right away
 }
@@ -70,7 +80,7 @@ function airToWorld(e) { const r = $('airCanvas').getBoundingClientRect(); retur
 const ax = x => (x + BOUNDS.w / 2) * 480 / BOUNDS.w, az = z => (z + BOUNDS.d / 2) * 480 / BOUNDS.w; // world → air-map pixels (480 × 360, maps are 4:3)
 function drawAirMap(hover) {
   const x = $('airCanvas').getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(mmBg, 0, 0, 480, 360);
-  for (const c of chars) if (c.alive && (!foe(c, player) || KS.uav[0] > match.time)) { x.fillStyle = c.isPlayer ? '#F2F3F5' : foe(c, player) ? '#EF4444' : '#4F9DFF'; x.beginPath(); x.arc(ax(c.pos.x), az(c.pos.z), c.isPlayer ? 6 : 4, 0, 7); x.fill(); }
+  for (const c of chars) if (c.alive && (!foe(c, player) || KS.uav[player.team] > match.time)) { x.fillStyle = c.isPlayer ? '#F2F3F5' : foe(c, player) ? '#EF4444' : '#4F9DFF'; x.beginPath(); x.arc(ax(c.pos.x), az(c.pos.z), c.isPlayer ? 6 : 4, 0, 7); x.fill(); }
   if (hover) { x.strokeStyle = '#F5A623'; x.lineWidth = 2; const ring = (p, r) => { x.beginPath(); x.arc(ax(p.x), az(p.z), r * 480 / BOUNDS.w, 0, 7); x.stroke(); };
     for (const b of strikePlan(KS.selecting, hover)) ring(b.pos, KS.selecting === 'mortar' ? .8 : b.r);
     if (KS.selecting === 'mortar') { x.setLineDash([6, 5]); ring(hover, KSR.mortarSpread + KSR.mortarRadius); x.setLineDash([]); } }
@@ -85,17 +95,41 @@ function strikePlan(id, t, f = new V3(-Math.sin(player.yaw), 0, -Math.cos(player
   return [-1, 0, 1].map((k, i) => ({ pos: t.clone().addScaledVector(f, k * 6), t: KSR.airDelay + delay + i * .25, by, r: KSR.airRadius, dmg: KSR.airDamage, k: 1.2, src: 'air' }));
 }
 $('airCanvas').addEventListener('click', e => {
-  const id = KS.selecting; KS.bombs.push(...strikePlan(id, airToWorld(e)));
+  const id = KS.selecting, at = airToWorld(e), f = new V3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+  if (NET.client) send({ t: 'ks', k: 'strike', id, p: [r3(at.x), r3(at.z)], f: [r3(f.x), r3(f.z)] }); else strike(id, at, f, player); // (a friend's strike: the host drops it, and does the damage)
   KS.inv[id]--; KS.selecting = false; $('airmap').classList.add('hidden'); banner({ air: 'AIRSTRIKE INBOUND', mortar: 'MORTARS INBOUND', bomber: 'CARPET BOMBER INBOUND' }[id]); id === 'mortar' ? tone(300, .5, { to: 200, type: 'square', vol: .05 }) : SND.jets(); lock();
 });
 addEventListener('keydown', e => { if (e.code === 'Escape' && KS.selecting) { closePicker(); lock(); } }); // Esc only cancels the strike (the streak is kept), no pause
 export function botAirstrike(by, id = 'air') {
   const foes = chars.filter(c => c.alive && foe(c, by)); if (!foes.length) return;
-  const t = pick(foes).pos.clone(), a = rnd(0, Math.PI * 2); KS.bombs.push(...strikePlan(id, t, new V3(Math.cos(a), 0, Math.sin(a)), by, .8));
-  const what = id === 'mortar' ? 'MORTARS' : 'AIRSTRIKE'; banner(by.team === 0 ? `${what} INBOUND · ${by.name.toUpperCase()}` : `ENEMY ${what} INBOUND`, by.team === 1); if (id !== 'mortar') SND.jets();
+  const t = pick(foes).pos.clone(), a = rnd(0, Math.PI * 2); strike(id, t, new V3(Math.cos(a), 0, Math.sin(a)), by, .8);
+  strikeBanner(id, by);
 }
-function explode(pos, by, { r = KSR.airRadius, dmg = KSR.airDamage, k = 1.2, src = 'air' } = {}) {
-  for (const c of chars) {
+const strikeBanner = (id, by) => { const what = { mortar: 'MORTARS', bomber: 'CARPET BOMBER' }[id] || 'AIRSTRIKE'; banner(by.team === player.team ? `${what} INBOUND · ${by.name.toUpperCase()}` : `ENEMY ${what} INBOUND`, by.team !== player.team); if (id !== 'mortar') SND.jets(); };
+function strike(id, t, f, by, delay = 0) { // the host (or offline): the bombs fall here and do damage; friends get the same bombs to watch
+  const plan = strikePlan(id, t, f, by, delay); KS.bombs.push(...plan);
+  queue({ t: 'ks', k: 'bombs', id, by: by.nid, b: plan.map(b => [r3(b.pos.x), r3(b.pos.z), r3(b.t)]) });
+}
+// ---------- online: a friend's request on the host, the host's word on a friend's game (net/sync.js) ----------
+const fin = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite);
+export function ksHost(m, c) { // host: a friend used a streak (their game counted it from the host's kills)
+  if (!c || !c.alive) return;
+  if (m.k === 'uav') callUAV(c.team, c);
+  else if (m.k === 'strike' && PICK[m.id] && fin(m.p, 2) && fin(m.f, 2)) { const t = new V3(clamp(m.p[0], -BOUNDS.w / 2, BOUNDS.w / 2), 0, clamp(m.p[1], -BOUNDS.d / 2, BOUNDS.d / 2)); strike(m.id, t, new V3(m.f[0], 0, m.f[1]).normalize(), c); strikeBanner(m.id, c); }
+  else if (m.k === 'crate' && fin(m.p, 3) && typeof m.id === 'string') dropCrate(new V3(...m.p), c, m.id.slice(0, 16));
+  else if (m.k === 'open') { const cr = KS.crates.find(x => x.id === m.id && x.owner === c); if (cr) { removeCrate(cr); queue({ t: 'ks', k: 'open', id: cr.id }); } }
+}
+export function ksEvent(ev, byNid) { // a friend: what the host started
+  const by = byNid(ev.by);
+  if (ev.k === 'uav' && by && (ev.tm === 0 || ev.tm === 1)) callUAV(ev.tm, by);
+  else if (ev.k === 'bombs' && by && PICK[ev.id] && Array.isArray(ev.b)) { // to watch only: the host's bombs do the damage
+    for (const b of ev.b) if (fin(b, 3)) KS.bombs.push({ ...strikePlan(ev.id, new V3(b[0], 0, b[1]), undefined, by)[0], pos: new V3(b[0], 0, b[1]), t: b[2], vis: true });
+    if (by !== player) strikeBanner(ev.id, by); }
+  else if (ev.k === 'crate' && by && fin(ev.p, 3)) dropCrate(new V3(...ev.p), by, String(ev.id));
+  else if (ev.k === 'open') { const cr = KS.crates.find(x => x.id === ev.id); if (cr) removeCrate(cr); }
+}
+function explode(pos, by, { r = KSR.airRadius, dmg = KSR.airDamage, k = 1.2, src = 'air', vis = false } = {}) {
+  if (!vis) for (const c of chars) {
     if (!c.alive || !foe(c, by)) continue;
     const d = chest(c).distanceTo(pos.clone().setY(Math.max(1, pos.y))); if (d < r) { const k = damage(c, dmg * (1 - d / r * .7), by, false, src, pos); if (by.isPlayer) hitmarker(k ? 'kill' : 'body'); }
   }

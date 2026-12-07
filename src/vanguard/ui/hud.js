@@ -101,7 +101,7 @@ export function updateHUD(dt) {
   if ((hudTick -= dt) <= 0 && !$('board').classList.contains('hidden')) { hudTick = .25; $('board').innerHTML = boardHTML(); }
   // minimap: north-up, team dots, enemies only while they fire
   sizeMinimap(); mm.drawImage(mmBg, 0, 0, 160, 120);
-  const uav = KS.uav[0] > match.time;
+  const uav = KS.uav[player.team] > match.time;
   if (uav) { const a = (match.time * 2) % (Math.PI * 2); mm.strokeStyle = 'rgba(79,157,255,.35)'; mm.lineWidth = 2; mm.beginPath(); mm.moveTo(80, 60); mm.lineTo(80 + Math.cos(a) * 110, 60 + Math.sin(a) * 110); mm.stroke(); }
   for (const c of chars) {
     if (!c.alive || c.isPlayer) continue;

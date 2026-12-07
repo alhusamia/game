@@ -32,7 +32,7 @@ XP, levels and unlocks stay on each player's own machine.
 
 ## Not in this version
 
-- **Killstreaks** are single-player only.
+- **Killstreaks**: UAV, mortars, airstrike, carpet bomber and the care package work online (the host does the damage). Sentry, guided missile and attack chopper are offline-only for now.
 - **A friend who leaves mid-match** turns into a bot.
 - **If the host leaves,** the match ends for everyone, with a message.
 - **No relay server.** Some strict networks (corporate, university, some mobile) block direct connections; the joiner then sees "Could not reach that room". The fix, if friends hit it, is a free TURN relay tier, which needs an account.

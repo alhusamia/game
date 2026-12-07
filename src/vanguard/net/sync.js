@@ -14,6 +14,7 @@ import { V3, clamp, pick } from '../core/util.js';
 import { chars, makeChar, player } from '../game/characters.js';
 import { CLASSES, classWeapon } from '../game/loadout.js';
 import { damage, endMatch, hurtFeedback, kill } from '../game/match.js';
+import { ksEvent, ksHost } from '../game/killstreaks.js';
 import { FLAGS, HILL, HILLS, kcEvent, sdEvent, sdSnap, sdSync, setFlag, setHill } from '../game/modes.js';
 import { k as held } from '../input/input.js';
 import { spawn } from '../game/spawns.js';
@@ -161,6 +162,7 @@ function hostMsg(m, pid) {
     c.net.tgt.set(...m.p); c.net.have = true; c.vel.set(m.v[0], 0, m.v[1]); c.yaw = m.yaw; c.pitch = m.pitch; c.h = m.h; c.sprinting = !!m.sp; c.aimHold = !m.sp; c.useKey = m.e === 1;
     if (m.wid && WEAPONS[m.wid] && (m.wid !== c.wid || (m.sk || '') !== (c.sk || ''))) setGun(c, m.wid, m.sk);
   } else if (m.t === 'fx' && c) { shotFx(c, m.e); queue({ t: 'shot', c: c.nid, e: m.e }); }
+  else if (m.t === 'ks' && c) ksHost(m, c); // a friend used a killstreak
   else if (m.t === 'nade' && c) { addNade(new V3(...m.o), new V3(...m.v), c, true, m.k); queue({ ...m, by: c.nid }); }
   else if (m.t === 'hit' && c) { // a friend says they hit someone: check it makes sense, then it counts
     const t = byNid(m.v), dmg = clamp(+m.a || 0, 0, 300);
@@ -217,6 +219,7 @@ function event(ev) { // host events, replayed on a friend's game
   } else if (ev.t === 'shot') { const c = byNid(ev.c); if (c && c !== player) shotFx(c, ev.e); }
   else if (ev.t === 'sd') sdEvent(ev, byNid);
   else if (ev.t === 'kc') kcEvent(ev, byNid);
+  else if (ev.t === 'ks') ksEvent(ev, byNid);
   else if (ev.t === 'nade') { const by = byNid(ev.by); if (by !== player) addNade(new V3(...ev.o), new V3(...ev.v), by, true, ev.k); }
 }
 let pending = null;

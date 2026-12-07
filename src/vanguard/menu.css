@@ -129,7 +129,6 @@ kbd{font:700 10px/1 var(--m-display);border:1px solid var(--m-line-2);border-rad
 .net-n{display:inline-block;width:1.6em;color:var(--m-text-3);font-variant-numeric:tabular-nums}
 .net-cap,.net-msg{margin:0;font:500 13px/1.4 var(--m-display);color:var(--m-text-2)}
 .net-msg.err{color:var(--m-red-hi);font-weight:650}
-body.net #streak{display:none} /* killstreaks are offline-only for now */
 
 /* loadouts: a drawer from the left, the operator stays in view on the right */
 #loadout.sleeve{justify-content:flex-start;background:linear-gradient(90deg,rgba(13,15,16,.6) 0,rgba(13,15,16,.2) 50%,transparent 70%)}
