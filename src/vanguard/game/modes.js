@@ -1,6 +1,6 @@
 // Mode rules at runtime: win checks, Domination flags, the Hardpoint zone, Kill Confirmed tags, bot objectives.
 import * as THREE from 'three';
-import { SND, tone } from '../audio/sound.js';
+import { SND } from '../audio/sound.js';
 import { FFA, MODE, MODE_ID } from '../config/modes.js';
 import { HILL_ORDER, holder, isOver, roundOutcome, tied as isTied, won } from '../config/match-rules.js';
 import { match, view } from '../core/state.js';
@@ -177,7 +177,8 @@ function sdStep(h) {
   const B = SD.bomb;
   if (B) {
     B.t -= h; match.timeLeft = B.t; // the clock shows the fuse once it's down
-    const beep = B.t < 8 ? .25 : B.t < 20 ? .5 : 1; if ((B.beep -= h) <= 0) { B.beep = beep; bombMesh.userData.led.visible = true; tone(1650, .07, { vol: .14 * Math.max(.15, 1 - player.pos.distanceTo(B.pos) / 45), type: 'square' }); } else if (B.beep < beep - .1) bombMesh.userData.led.visible = false;
+    const beep = B.t < 8 ? .25 : B.t < 20 ? .5 : 1; if ((B.beep -= h) <= 0 && B.t > 1.5) { B.beep = beep; bombMesh.userData.led.visible = true; SND.bomb('beep', B.pos); } else if (B.t > 1.5 && B.beep < beep - .1) bombMesh.userData.led.visible = false;
+    if (B.t <= 1.5 && !B.alarm) { B.alarm = true; bombMesh.userData.led.visible = true; SND.bomb('alarm', B.pos); }
     if (B.t <= 0) { // the blast: lethal within ~6 m, hurts out to 14 m (walls don't stop it)
       bombMesh.visible = false; SD.bomb = null; explosion(B.pos, 2.4); const dist = player.pos.distanceTo(B.pos); SND.boom(dist); if (S.shake) view.shake = Math.max(view.shake, Math.max(0, 3.5 - dist / 8));
       for (const c of chars) { const d = chest(c).distanceTo(B.pos); if (c.alive && d < 14) damage(c, 400 * (1 - d / 14) ** 1.5, B.by, false, 'bomb', B.pos); }
@@ -187,10 +188,11 @@ function sdStep(h) {
     if (!c.alive) { c.act = 0; continue; }
     const want = c.isPlayer ? held('KeyE') : !(c.target && c.target.alive), site = !B && c.team === SD.att && FLAGS.find(f => inZone(c, f)), near = B && c.team !== SD.att && c.pos.distanceTo(B.pos) < SDR.reach;
     if (!want || !site && !near) { c.act = 0; continue; }
-    c.act = (c.act || 0) + h; if (!c.isPlayer) { c.path = []; c.pathT = match.time + .5; } // a bot stays put while its hands are busy
+    const was = c.act || 0; c.act = was + h; if (Math.floor(c.act / .3) > Math.floor(was / .3)) SND.bomb(site ? 'key' : 'tool', site ? c.pos : B.pos); // keys tapped in / the casing worked open
+    if (!c.isPlayer) { c.path = []; c.pathT = match.time + .5; } // a bot stays put while its hands are busy
     if (site && c.act >= SDR.plant) { SD.bomb = { pos: c.pos.clone().setY(c.pos.y), site, t: SDR.fuse, beep: 0, by: c }; c.caps++; c.robj++; c.act = 0; bombMesh.position.copy(c.pos); bombMesh.rotation.y = c.yaw; bombMesh.visible = true;
-      setFlag(site, SD.att, SD.att, 1); banner(`BOMB PLANTED · ${site.n}`, player.team !== SD.att); SND.click(); return; }
-    if (near && c.act >= SDR.defuse) { c.caps++; c.robj++; bombMesh.visible = false; SD.bomb = null; banner('BOMB DEFUSED', player.team === SD.att); return endRound(1 - SD.att, `${c.name} defused the bomb`); }
+      setFlag(site, SD.att, SD.att, 1); banner(`BOMB PLANTED · ${site.n}`, player.team !== SD.att); SND.bomb('armed', c.pos); return; }
+    if (near && c.act >= SDR.defuse) { c.caps++; c.robj++; SND.bomb('snip', B.pos); bombMesh.visible = false; SD.bomb = null; banner('BOMB DEFUSED', player.team === SD.att); return endRound(1 - SD.att, `${c.name} defused the bomb`); }
   }
   const w = roundOutcome(SD.att, [alive(0), alive(1)], B ? 'planted' : null, match.timeLeft <= 0);
   if (w >= 0) endRound(w, w === SD.att ? 'Defenders eliminated' : match.timeLeft <= 0 ? 'Time ran out' : 'Attackers eliminated');

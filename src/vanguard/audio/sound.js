@@ -92,6 +92,15 @@ export const SND = {
   confirm() { tone(130, .12, { to: 70, vol: .12, bus: uiBus }); // a low thump under it, for weight
     if (!ui('confirm', .5)) { tone(520, .07, { to: 880, type: 'triangle', vol: .1, bus: uiBus }); noise(.03, { freq: 1800, type: 'bandpass', vol: .06, bus: uiBus }); } },
   back() { if (!ui('back', .4)) { tone(420, .06, { to: 260, type: 'triangle', vol: .08, bus: uiBus }); noise(.012, { freq: 2400, type: 'highpass', vol: .04, bus: uiBus }); } },
+  bomb(kind, pos) { // Search & Destroy: the charge being armed / worked on / counting down, heard from where it is (a little always, so the fuse is never silent)
+    const d = pos.distanceTo(camera.position), rel = angDiff(Math.atan2(-(pos.x - camera.position.x), -(pos.z - camera.position.z)), player.yaw), k = Math.max(.12, 1 - d / 45), pan = -Math.sin(rel) * .7 * Math.min(1, d / 3);
+    if (kind === 'key') { tone([1180, 1320, 1480, 1240][Math.random() * 4 | 0], .06, { type: 'square', vol: .07 * k, pan }); noise(.008, { freq: 4000, type: 'highpass', vol: .05 * k, pan }); } // a keypad press
+    else if (kind === 'armed') { tone(140, .14, { to: 70, vol: .16 * k, pan }); tone(880, .09, { type: 'square', vol: .09 * k, pan, delay: .06 }); tone(1760, .16, { type: 'square', vol: .09 * k, pan, delay: .17 }); }
+    else if (kind === 'beep') tone(1650, .07, { vol: .14 * k, type: 'square', pan });
+    else if (kind === 'alarm') for (let i = 0, t = 0; i < 16; i++, t += .12 - i * .0045) tone(1000 * 1.075 ** i, .06, { type: 'square', vol: .13 * k, pan, delay: t }); // the last second and a half: beeps climbing in pitch and closing up
+    else if (kind === 'tool') { noise(.05, { freq: 2600, type: 'bandpass', q: 1.6, vol: .28 * k, pan }); tone(2200 + Math.random() * 900, .05, { type: 'triangle', vol: .1 * k, pan, delay: .015 }); tone(180, .04, { vol: .08 * k, pan }); } // prying, a screwdriver on the casing
+    else if (kind === 'snip') { noise(.035, { freq: 5200, type: 'bandpass', q: 3, vol: .2 * k, pan }); tone(2600, .05, { to: 1400, type: 'triangle', vol: .06 * k, pan }); tone(900, .6, { to: 160, vol: .1 * k, pan, delay: .12 }); } // the wire, then the readout powering down
+  },
   stepAt(pos, run) { // an enemy footstep: quieter with distance, panned to where it is
     const d = pos.distanceTo(camera.position), rel = angDiff(Math.atan2(-(pos.x - camera.position.x), -(pos.z - camera.position.z)), player.yaw);
     noise(.05, { freq: run ? 1300 : 950, type: 'bandpass', vol: clamp(1 - d / 22, 0, 1) * (run ? .08 : .05), q: 1.5, pan: -Math.sin(rel) * .8 });
