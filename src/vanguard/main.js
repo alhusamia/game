@@ -46,7 +46,8 @@ import './dev/debug.js';
 toDeploy();
 $('deployBtn').disabled = true; $('deployBtn').textContent = 'LOADING…';
 Promise.all([assetsReady, gunsReady, armsReady, mapModelReady]).then(() => { // (real gun models: render/gun-models.js)
-  for (const c of chars) if (!c.isPlayer) { c.mesh = makeSoldier(c.team); c.mesh.visible = false; }
+  const k = Math.random() < .5 ? 1 : 0; // mixed squads: the two looks alternate down the roster (random which comes first), so each team gets both
+  chars.forEach((c, i) => { if (!c.isPlayer) { c.mesh = makeSoldier(c.team, (i + k) % 2 ? 'swat' : 'op'); c.mesh.visible = false; } });
   view.playerBody = makeSoldier(0); view.playerBody.visible = false; view.playerBody.userData.gun.visible = false;
   $('deployBtn').disabled = false; $('deployBtn').textContent = 'DEPLOY';
   autoJoin(); // an invite link (?join=CODE) or a rejoin after loading the host's map

@@ -81,7 +81,7 @@ function applyRoster(roster, mine) { // both sides: the soldiers of this match, 
     let c;
     if (r.pid === mine) { c = player; c.name = 'You'; } else { const i = pool.findIndex(p => p.mesh?.userData.team === r.team); c = i >= 0 ? pool.splice(i, 1)[0] : makeChar(r.name, r.team, false); c.name = r.name; c.isPlayer = false; } // (a soldier's uniform tint is its team's)
     Object.assign(c, { nid: r.nid, team: r.team, bot: r.bot, remote: !r.bot && r.pid !== mine ? r.pid : null, wid: r.wid || c.wid || 'ar', aimHold: !r.bot });
-    if (c !== player) { c.G = stats(c.wid); c.mag = c.G.mag; if (!c.mesh) { c.mesh = makeSoldier(c.team); c.mesh.visible = false; } setGun(c, c.wid); c.net = { tgt: new V3(), have: false }; }
+    if (c !== player) { c.G = stats(c.wid); c.mag = c.G.mag; if (!c.mesh) { c.mesh = makeSoldier(c.team, Math.random() < .5 ? 'swat' : 'op'); c.mesh.visible = false; } setGun(c, c.wid); c.net = { tgt: new V3(), have: false }; }
     chars.push(c);
   }
   spare = pool;

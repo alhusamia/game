@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { match } from '../core/state.js';
 import { V3, clamp, rnd } from '../core/util.js';
-import { scene, soldierGLTF, std } from './scene.js';
+import { scene, soldierGLTF, std, swatGLTF } from './scene.js';
 import { makeFlash, popFlash } from './viewmodel.js';
 import { splat } from './fx.js';
 import { makeWeapon } from './weapon-models.js';
@@ -144,33 +144,41 @@ function ragPose(c, u, t) {
   if (t > 2.8) { m.visible = false; u.gun.visible = false; endRag(u); }
 }
 function endRag(u) { const w = physWorld(); if (w) dropRagdoll(w, u.rag); u.rag = null; }
-const BACK = {}; // the reversed walk / run clips, shared by every soldier
+const LOOKS = {}; // per look: its model and the game's clips fitted to it, shared by every soldier wearing it
+function look(id) {
+  if (LOOKS[id]) return LOOKS[id];
+  const gltf = id === 'swat' ? swatGLTF : soldierGLTF, clips = {}; let k; gltf.scene.traverse(o => k ??= o.userData.hipK);
+  for (const n of ['Idle', 'Walk', 'Run']) { let c = soldierGLTF.animations.find(a => a.name === n);
+    if (k) { c = c.clone(); c.tracks = c.tracks.filter(t => !t.name.endsWith('.position') || t.name.startsWith('mixamorigHips.')); for (const t of c.tracks) if (t.name.endsWith('.position')) t.values = t.values.map(v => v * k); } // a refit model keeps its own bone lengths; only the hips move, scaled to its leg length
+    clips[n] = c; }
+  for (const n of ['Walk', 'Run']) clips[n + 'B'] = clips[n].clone(); // walking backwards: the same cycle played in reverse
+  return LOOKS[id] = { gltf, clips };
+}
 export function hitReact(t, dir, part, k) { // where and how hard a soldier was hit drives the flinch, and the fall if it killed them
   const u = t.mesh?.userData; if (!u) return;
   u.hitDir.set(dir.x, 0, dir.z).normalize(); u.hitPart = part; u.hitK = clamp(k, .5, 2.2); u.hitLeg = Math.random() < .5 ? 'Left' : 'Right'; u.reactT = .42;
 }
 const IFF = [0, 1].map(team => new THREE.MeshStandardMaterial({ color: team ? 0xe8742a : 0x3b82f6, emissive: team ? 0x5a2200 : 0x0c2a66, roughness: .6 })); // team colour patches
-function iffPatches(g, team, B) { // team IFF on the operator model: a band round each upper arm and a marker on top of the helmet (glowing faintly, readable from any side)
+function iffPatches(g, team, B, band = .092) { // team IFF on the operator model: a band round each upper arm and a marker on top of the helmet (glowing faintly, readable from any side)
   const m = IFF[team], w = o => o.getWorldPosition(new V3()); g.updateMatrixWorld(true);
   const hang = (bone, geo, at, dir) => { const p = new THREE.Mesh(geo, m); p.position.copy(at); if (dir) p.quaternion.setFromUnitVectors(new V3(0, 1, 0), dir); p.updateMatrixWorld(); bone.attach(p); };
-  for (const s of ['Left', 'Right']) { const a = w(B[s + 'Arm']), e = w(B[s + 'ForeArm']); hang(B[s + 'Arm'], new THREE.CylinderGeometry(.092, .092, .06, 16, 1, true), a.clone().lerp(e, .38), e.clone().sub(a).normalize()); }
+  for (const s of ['Left', 'Right']) { const a = w(B[s + 'Arm']), e = w(B[s + 'ForeArm']); hang(B[s + 'Arm'], new THREE.CylinderGeometry(band, band, .06, 16, 1, true), a.clone().lerp(e, .38), e.clone().sub(a).normalize()); }
   const top = g.getObjectByName('mixamorigHeadTop_End'), h = w(B.Head); hang(B.Head, new THREE.BoxGeometry(.07, .02, .05), (top ? w(top) : h.clone().add(new V3(0, .2, 0))).add(new V3(0, .05, .02)));
 }
-export function makeSoldier(team) {
-  const g = SkeletonUtils.clone(soldierGLTF.scene), mats = [];
+export function makeSoldier(team, lookId = 'op') {
+  const L = look(lookId), g = SkeletonUtils.clone(L.gltf.scene), mats = [];
   g.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; if (o.isSkinnedMesh) { g.updateMatrixWorld(true); const ws = o.getWorldScale(new V3()).x; o.boundingSphere = new THREE.Sphere(o.worldToLocal(new V3(0, .95, 0)), 1.25 / ws); } // explicit bounds (whole body, any pose) in the mesh's own scale: off-screen soldiers are skipped
     o.material = o.material.clone(); o.material.color.set(team ? 0xf2d3a6 : 0xb4c6b6); mats.push(o.material); }); // team tint (warm sand / cool green) + IFF bands say which side
   const bone = n => g.getObjectByName('mixamorig' + n) || g.getObjectByName('mixamorig:' + n);
   const B = Object.fromEntries(['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'RightArm', 'RightForeArm', 'RightHand', 'LeftArm', 'LeftForeArm', 'LeftHand',
     'RightUpLeg', 'RightLeg', 'LeftUpLeg', 'LeftLeg', 'RightFoot', 'LeftFoot', 'HeadTop_End'].map(n => [n, bone(n)]));
-  iffPatches(g, team, B);
+  iffPatches(g, team, B, lookId === 'swat' ? .07 : undefined); // (the SWAT sleeves are slimmer)
   const bones = []; g.traverse(o => { if (o.isBone) bones.push(o); });
   const mixer = new THREE.AnimationMixer(g), act = {};
-  for (const n of ['Idle', 'Walk', 'Run']) { act[n] = mixer.clipAction(soldierGLTF.animations.find(a => a.name === n)); act[n].play(); act[n].setEffectiveWeight(n === 'Idle' ? 1 : 0); }
-  for (const n of ['Walk', 'Run']) { act[n + 'B'] = mixer.clipAction(BACK[n] ||= act[n].getClip().clone()); act[n + 'B'].play(); act[n + 'B'].setEffectiveWeight(0); } // walking backwards: the same cycle played in reverse, its own action so it can cross-fade with the forward one
+  for (const n of ['Idle', 'Walk', 'Run', 'WalkB', 'RunB']) { act[n] = mixer.clipAction(L.clips[n]); act[n].play(); act[n].setEffectiveWeight(n === 'Idle' ? 1 : 0); } // (the B clips: their own actions so backwards can cross-fade with forwards)
   const gun = botRifle(), muzzle = makeFlash(.55); scene.add(gun, muzzle);
   g.rotation.order = 'YXZ';
-  g.userData = { team, mixer, act, mats, B, bones, gun, muzzle, flashT: 0, flashK: 1, flashQ: false, kick: 0, hitT: 0, aimP: -.5, deadT: 0, death: 'back', snap: null,
+  g.userData = { team, look: lookId, mixer, act, mats, B, bones, gun, muzzle, flashT: 0, flashK: 1, flashQ: false, kick: 0, hitT: 0, aimP: -.5, deadT: 0, death: 'back', snap: null,
     reactT: 0, hitDir: new V3(0, 0, 1), hitK: 1, hitPart: 'body', hitLeg: 'Left', pooled: false };
   scene.add(g); return g;
 }
