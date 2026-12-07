@@ -4,7 +4,7 @@ Play online with up to 6 friends, for free, while the game stays a static site o
 
 ## How to play
 
-1. On the deploy screen, pick Team Deathmatch, Domination or Free-for-all, and a map.
+1. On the deploy screen, pick Team Deathmatch, Domination, Hardpoint, Search & Destroy or Free-for-all, and a map.
 2. Under **Play with friends**, type your name and click **Host a match**. You get a 5-letter room code; **Copy invite link** gives `…/vanguard.html?join=CODE`.
 3. Friends open the link, or type the code and click **Join**. If their map or mode differs, their page reloads into the host's and rejoins by itself.
 4. The host picks **Friends vs friends** or **Friends vs bots**, and **Fill with bots** or **No bots**, then clicks **Deploy**. That starts the match for everyone.
@@ -26,7 +26,7 @@ Play online with up to 6 friends, for free, while the game stays a static site o
 | Friends vs bots | All players on one team | 6 bots on the other side |
 | Free-for-all | Everyone against everyone | Fill to 12, or none |
 
-Team Deathmatch, Domination and Free-for-all work online. Kill Confirmed and the Firing Range are single-player only.
+Team Deathmatch, Domination, Hardpoint, Search & Destroy and Free-for-all work online (in Search & Destroy the host runs the rounds and the bomb; friends hold E to plant or defuse as usual). Kill Confirmed and the Firing Range are single-player only.
 
 XP, levels and unlocks stay on each player's own machine.
 

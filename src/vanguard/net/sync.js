@@ -3,6 +3,7 @@
 //   friend → host: hello, own state ~30/s (position, look, gun), shots (for everyone's tracers), hit claims, grenade throws
 //   host → friends: lobby, start (roster), snapshots ~20/s (every soldier, score, clock, flags, shots), events (hurt, kill, spawn, grenade, end)
 // Friendly fire stays off (config/modes.js foe()). Killstreaks and Kill Confirmed are offline-only for now.
+// Search & Destroy: the host plays every round; snapshots carry the side, the bomb and who's planting/defusing, events the defuse / blast / result.
 import { SND } from '../audio/sound.js';
 import { FFA, MODE, MODES, MODE_ID } from '../config/modes.js';
 import { RULES } from '../config/tuning.js';
@@ -13,7 +14,8 @@ import { V3, clamp, pick } from '../core/util.js';
 import { chars, makeChar, player } from '../game/characters.js';
 import { CLASSES, classWeapon } from '../game/loadout.js';
 import { damage, endMatch, hurtFeedback, kill } from '../game/match.js';
-import { FLAGS, HILL, HILLS, setFlag, setHill } from '../game/modes.js';
+import { FLAGS, HILL, HILLS, sdEvent, sdSnap, sdSync, setFlag, setHill } from '../game/modes.js';
+import { k as held } from '../input/input.js';
 import { spawn } from '../game/spawns.js';
 import { addNade } from '../game/grenades.js';
 import { GFX, hitmarker, puff, tracer } from '../render/fx.js';
@@ -24,7 +26,7 @@ import { MAPS, MAP_ID } from '../world/maps.js';
 import { MAX_PLAYERS, NET, PROTOCOL, brokerError, broadcast, host, join, reset, send } from './net.js';
 
 export { NET };
-export const ONLINE_MODES = ['tdm', 'dom', 'hp', 'ffa']; // (Kill Confirmed and the Range stay offline)
+export const ONLINE_MODES = ['tdm', 'dom', 'hp', 'sd', 'ffa']; // (Kill Confirmed and the Range stay offline)
 export const LOBBY = { players: [], teams: 'versus', bots: true, msg: '', err: false, started: false }; // players: { pid, name }
 let onLobby = () => {}; export const watchLobby = f => { onLobby = f; };
 const changed = () => onLobby();
@@ -37,7 +39,7 @@ const byNid = n => chars.find(c => c.nid === n);
 
 // ---------- lobby ----------
 export async function hostRoom() {
-  if (!ONLINE_MODES.includes(MODE_ID)) { LOBBY.msg = `${MODE.name} is offline only. Pick Team Deathmatch, Domination, Hardpoint or Free-for-all to play online.`; LOBBY.err = true; changed(); return; }
+  if (!ONLINE_MODES.includes(MODE_ID)) { LOBBY.msg = `${MODE.name} is offline only. Pick Team Deathmatch, Domination, Hardpoint, Search & Destroy or Free-for-all to play online.`; LOBBY.err = true; changed(); return; }
   try { await host(); } catch (e) { LOBBY.msg = brokerError(e); LOBBY.err = true; changed(); return; }
   LOBBY.players = [{ pid: 'host', name: myName() }]; LOBBY.started = false; LOBBY.msg = ''; changed();
 }
@@ -109,9 +111,9 @@ export function netTick(h) {
   if (!NET.on || !LOBBY.started) return;
   sendT -= h; if (sendT > 0) return;
   if (NET.client) { sendT = 1 / 30; const P = player;
-    send({ t: 'st', p: [P.pos.x, P.pos.y, P.pos.z].map(r3), v: [P.vel.x, P.vel.z].map(r3), yaw: r3(P.yaw), pitch: r3(P.pitch), h: r3(P.h), wid: myWid(), sk: mySkin(), sp: P.sprinting ? 1 : 0 }); return; }
+    send({ t: 'st', p: [P.pos.x, P.pos.y, P.pos.z].map(r3), v: [P.vel.x, P.vel.z].map(r3), yaw: r3(P.yaw), pitch: r3(P.pitch), h: r3(P.h), wid: myWid(), sk: mySkin(), sp: P.sprinting ? 1 : 0, e: held('KeyE') ? 1 : 0 }); return; } // (e: holding the plant / defuse key)
   sendT = 1 / 20;
-  broadcast({ t: 'snap', st: match.state, tl: Math.round(match.timeLeft), sc: match.score, fl: FLAGS.map(f => [f.owner, f.capTeam, r3(f.prog)]), hl: HILLS.length ? [HILL.i, r3(HILL.t)] : undefined,
+  broadcast({ t: 'snap', st: match.state, tl: Math.round(match.timeLeft), sc: match.score, fl: FLAGS.map(f => [f.owner, f.capTeam, r3(f.prog)]), hl: HILLS.length ? [HILL.i, r3(HILL.t)] : undefined, sd: sdSnap(),
     ch: chars.map(c => [c.nid, r3(c.pos.x), r3(c.pos.y), r3(c.pos.z), r3(c.yaw), r3(c.pitch), r3(c.h), c.alive ? 1 : 0, Math.round(c.hp), r3(c.vel.x), r3(c.vel.z), c.isPlayer ? myWid() : c.wid, c.sprinting ? 1 : 0, c.kills, c.deaths, c.assists, c.isPlayer ? mySkin() : c.sk || '']),
     ev: Q.splice(0) });
 }
@@ -156,7 +158,7 @@ function hostMsg(m, pid) {
     LOBBY.players.push({ pid, name: String(m.name || 'Player').slice(0, 16) }); broadcast(lobbyMsg()); changed();
   } else if (m.t === 'bye') { NET.conns.get(pid)?.close(); }
   else if (m.t === 'st' && c) { // their own game moves them; the host keeps the latest
-    c.net.tgt.set(...m.p); c.net.have = true; c.vel.set(m.v[0], 0, m.v[1]); c.yaw = m.yaw; c.pitch = m.pitch; c.h = m.h; c.sprinting = !!m.sp; c.aimHold = !m.sp;
+    c.net.tgt.set(...m.p); c.net.have = true; c.vel.set(m.v[0], 0, m.v[1]); c.yaw = m.yaw; c.pitch = m.pitch; c.h = m.h; c.sprinting = !!m.sp; c.aimHold = !m.sp; c.useKey = m.e === 1;
     if (m.wid && WEAPONS[m.wid] && (m.wid !== c.wid || (m.sk || '') !== (c.sk || ''))) setGun(c, m.wid, m.sk);
   } else if (m.t === 'fx' && c) { shotFx(c, m.e); queue({ t: 'shot', c: c.nid, e: m.e }); }
   else if (m.t === 'nade' && c) { addNade(new V3(...m.o), new V3(...m.v), c, true, m.k); queue({ ...m, by: c.nid }); }
@@ -182,11 +184,12 @@ function clientMsg(m) {
   else if (m.t === 'snap') applySnap(m);
 }
 function applySnap(m) {
-  if (m.st && match.state !== m.st && !(m.st === 'live' && match.state === 'countdown')) { if (m.st === 'ending' && match.state === 'live') endMatch(); else if (m.st === 'live') match.state = 'live'; }
+  if (m.st && match.state !== m.st && !(m.st === 'live' && match.state === 'countdown')) { if (m.st === 'ending' && match.state === 'live') endMatch(); else if (m.st === 'live') match.state = 'live'; else if (m.st === 'countdown' && match.state === 'live') { match.state = 'countdown'; match.countdown = 3.999; match.lastCount = 4; } } // (S&D: the next round's countdown)
   match.timeLeft = m.tl; match.score = m.sc;
   if (m.hl) setHill(...m.hl); // Hardpoint: the live zone first, so its state lands on it
   m.fl?.forEach(([o, ct, p], i) => FLAGS[i] && setFlag(FLAGS[i], o, ct, p));
   for (const ev of m.ev || []) event(ev);
+  sdSync(m.sd, byNid); // (after the events: a defuse's snip needs the bomb still there)
   for (const [nid, x, y, z, yaw, pitch, h, alive, hp, vx, vz, wid, sp, k, d, a, sk = ''] of m.ch) {
     const c = byNid(nid); if (!c) continue;
     Object.assign(c, { kills: k, deaths: d, assists: a });
@@ -212,6 +215,7 @@ function event(ev) { // host events, replayed on a friend's game
     if (v === player) { if (match.state === 'loading') pending = ev; else spawnMe(ev); } // (it can beat this game's own match start: held until then)
     else showAlive(v, ...ev.p);
   } else if (ev.t === 'shot') { const c = byNid(ev.c); if (c && c !== player) shotFx(c, ev.e); }
+  else if (ev.t === 'sd') sdEvent(ev, byNid);
   else if (ev.t === 'nade') { const by = byNid(ev.by); if (by !== player) addNade(new V3(...ev.o), new V3(...ev.v), by, true, ev.k); }
 }
 let pending = null;

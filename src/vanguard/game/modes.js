@@ -17,6 +17,7 @@ import { endMatch } from './match.js';
 import { scene } from '../render/scene.js';
 import { MAP, MD, MW, SPAWNS } from '../world/maps.js';
 import { clearNades } from './grenades.js';
+import { queue } from '../net/sync.js';
 
 // =====================================================================
 // MATCH STATE
@@ -149,53 +150,92 @@ const bombMesh = (() => { if (!SDM) return null; // a field-made charge: olive c
   m(.12, .025, .16, black, .17, .133, 0); m(.08, .006, .05, new THREE.MeshBasicMaterial({ color: 0x7dff6a }), .17, .147, -.04); // keypad, readout
   const led = new THREE.Mesh(new THREE.SphereGeometry(.022, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2a1a })); led.position.set(.17, .15, .05); g.add(led);
   g.userData.led = led; g.visible = false; scene.add(g); return g; })();
-function newRound() { // everyone back to their home edge, a 3 s countdown, attackers pick a site
-  sdSites(); const def = 1 - SD.att; FLAGS.length = 0; FLAGS.push(...SD.sites[def]);
+// Online: the host runs all of this; a friend's game shows it — the round (side, sites), the bomb and its fuse from each snapshot (sdSync),
+// the moments (defused, detonated, round result) as events (sdEvent), and sends its E key in its own state.
+function showRound() { // this round's sites (the defenders' pair), no bomb
+  sdSites(); FLAGS.length = 0; FLAGS.push(...SD.sites[1 - SD.att]);
   for (const z of SD.sites.flat()) { const on = FLAGS.includes(z); z.ring.visible = z.disc.visible = z.icon.visible = on; Object.assign(z, { owner: -1, capTeam: -1, prog: 0 }); flagColor(z); }
-  SD.bomb = null; SD.post = 0; SD.target = Math.random() < .5 ? 0 : 1; bombMesh.visible = false; match.timeLeft = SDR.round;
-  for (const c of chars) { c.act = 0; c.slot = Math.floor(rnd(0, 3)); c.rk0 = c.kills; c.robj = 0; }
+  SD.bomb = null; SD.post = 0; bombMesh.visible = false; for (const c of chars) c.act = 0;
 }
+function newRound() { // everyone back to their home edge, a 3 s countdown, attackers pick a site
+  showRound(); SD.target = Math.random() < .5 ? 0 : 1; match.timeLeft = SDR.round;
+  for (const c of chars) { c.slot = Math.floor(rnd(0, 3)); c.rk0 = c.kills; c.robj = 0; }
+}
+const roundBanner = () => banner(player.team === SD.att ? `ROUND ${SD.round + 1} · ATTACK · PLANT AT A OR B` : `ROUND ${SD.round + 1} · DEFEND A AND B`, player.team !== SD.att);
 function nextRound() {
   SD.att = 1 - SD.att; SD.round++; newRound(); clearNades(); $('center').innerHTML = '';
   for (const c of chars) spawn(c, true);
-  match.state = 'countdown'; match.countdown = 3.999; match.lastCount = 4;
-  banner(player.team === SD.att ? `ROUND ${SD.round + 1} · ATTACK · PLANT AT A OR B` : `ROUND ${SD.round + 1} · DEFEND A AND B`, player.team !== SD.att);
+  match.state = 'countdown'; match.countdown = 3.999; match.lastCount = 4; roundBanner();
 }
-function endRound(w, why) {
-  match.score[w]++; SD.post = SDR.post; SD.hist.push(w); for (const c of chars) c.act = 0;
+function plantAt(pos, yaw, site) { // the bomb goes down (host: just planted; a friend: the host's snapshot says so)
+  SD.bomb = { pos: pos.clone(), site, t: SDR.fuse, beep: 0 }; bombMesh.position.copy(pos); bombMesh.rotation.y = yaw; bombMesh.visible = true;
+  setFlag(site, SD.att, SD.att, 1); banner(`BOMB PLANTED · ${site.n}`, player.team !== SD.att); SND.bomb('armed', pos);
+}
+function defused() { if (SD.bomb) SND.bomb('snip', SD.bomb.pos); bombMesh.visible = false; SD.bomb = null; banner('BOMB DEFUSED', player.team === SD.att); }
+function detonate(pos) { bombMesh.visible = false; SD.bomb = null; explosion(pos, 2.4); const dist = player.pos.distanceTo(pos); SND.boom(dist); if (S.shake) view.shake = Math.max(view.shake, Math.max(0, 3.5 - dist / 8)); }
+function roundOver(w, why, mvp, line, hist) { // the result card (mvp: a soldier or null)
+  SD.post = SDR.post; SD.hist = hist; for (const c of chars) c.act = 0;
   const me = w === player.team; me ? SND.ready() : SND.click();
-  const pts = c => (c.kills - c.rk0) * 2 + c.robj * 3, mvp = chars.filter(c => c.team === w).reduce((a, c) => pts(c) > pts(a) ? c : a); // the winning side's best: kills, and the plant / defuse counts extra
-  const rk = mvp.kills - mvp.rk0, line = [rk ? `${rk} kill${rk > 1 ? 's' : ''}` : '', mvp.robj ? (w === SD.att ? 'planted' : 'defused') : ''].filter(Boolean).join(' · ');
-  const strip = SD.hist.map(t => `<i style="background:${TEAMCOL[t]}${t === player.team ? '' : ';opacity:.7'}"></i>`).join(''); // every round so far, in your colour or theirs
-  $('center').innerHTML = `<div class="display" style="color:var(${me ? '--accent' : '--danger'})">ROUND ${me ? 'WON' : 'LOST'}</div><div class="label">${why}</div>` +
-    `<div class="sd-card">${line ? `<div class="sd-mvp"><span class="label">Round MVP</span><b class="${w ? 'tb' : 'ta'}">${esc(mvp.name)}</b><span>${line}</span></div>` : ''}<div class="sd-hist">${strip}</div></div>`;
+  const strip = hist.map(t => `<i style="background:${TEAMCOL[t]}${t === player.team ? '' : ';opacity:.7'}"></i>`).join(''); // every round so far, in your colour or theirs
+  $('center').innerHTML = `<div class="display" style="color:var(${me ? '--accent' : '--danger'})">ROUND ${me ? 'WON' : 'LOST'}</div><div class="label">${esc(why)}</div>` +
+    `<div class="sd-card">${mvp && line ? `<div class="sd-mvp"><span class="label">Round MVP</span><b class="${mvp.team ? 'tb' : 'ta'}">${esc(mvp.name)}</b><span>${esc(line)}</span></div>` : ''}<div class="sd-hist">${strip}</div></div>`;
+}
+function endRound(w, why, by) { // by: who defused (each game names them its own way: "You")
+  match.score[w]++; const hist = [...SD.hist, w];
+  const pts = c => (c.kills - c.rk0) * 2 + c.robj * 3, mvp = chars.filter(c => c.team === w).reduce((a, c) => !a || pts(c) > pts(a) ? c : a, null); // the winning side's best: kills, and the plant / defuse counts extra
+  const rk = mvp ? mvp.kills - mvp.rk0 : 0, line = mvp ? [rk ? `${rk} kill${rk > 1 ? 's' : ''}` : '', mvp.robj ? (w === SD.att ? 'planted' : 'defused') : ''].filter(Boolean).join(' · ') : '';
+  roundOver(w, why, mvp, line, hist); queue({ t: 'sd', k: 'end', w, why, m: mvp ? mvp.nid : -1, l: line, h: hist, d: by ? by.nid : -1 });
   checkEnd(); // (6 rounds: the match ends here)
+}
+export function sdTick(h) { // both sides: the fuse burning (a friend's is corrected by each snapshot), its light and beeps
+  const B = SD.bomb; if (!B) return;
+  B.t -= h; match.timeLeft = Math.max(0, B.t); // the clock shows the fuse once it's down
+  const beep = B.t < 8 ? .25 : B.t < 20 ? .5 : 1; if ((B.beep -= h) <= 0 && B.t > 1.5) { B.beep = beep; bombMesh.userData.led.visible = true; SND.bomb('beep', B.pos); } else if (B.t > 1.5 && B.beep < beep - .1) bombMesh.userData.led.visible = false;
+  if (B.t <= 1.5 && !B.alarm) { B.alarm = true; bombMesh.userData.led.visible = true; SND.bomb('alarm', B.pos); }
 }
 const alive = t => chars.filter(c => c.alive && c.team === t).length;
 function sdStep(h) {
   if (SD.post > 0) { if ((SD.post -= h) <= 0) nextRound(); return; }
   const B = SD.bomb;
   if (B) {
-    B.t -= h; match.timeLeft = B.t; // the clock shows the fuse once it's down
-    const beep = B.t < 8 ? .25 : B.t < 20 ? .5 : 1; if ((B.beep -= h) <= 0 && B.t > 1.5) { B.beep = beep; bombMesh.userData.led.visible = true; SND.bomb('beep', B.pos); } else if (B.t > 1.5 && B.beep < beep - .1) bombMesh.userData.led.visible = false;
-    if (B.t <= 1.5 && !B.alarm) { B.alarm = true; bombMesh.userData.led.visible = true; SND.bomb('alarm', B.pos); }
+    sdTick(h);
     if (B.t <= 0) { // the blast: lethal within ~6 m, hurts out to 14 m (walls don't stop it)
-      bombMesh.visible = false; SD.bomb = null; explosion(B.pos, 2.4); const dist = player.pos.distanceTo(B.pos); SND.boom(dist); if (S.shake) view.shake = Math.max(view.shake, Math.max(0, 3.5 - dist / 8));
+      detonate(B.pos); queue({ t: 'sd', k: 'boom', p: B.pos.toArray() });
       for (const c of chars) { const d = chest(c).distanceTo(B.pos); if (c.alive && d < 14) damage(c, 400 * (1 - d / 14) ** 1.5, B.by, false, 'bomb', B.pos); }
       return endRound(SD.att, 'The bomb detonated'); }
   } else if ((match.timeLeft -= h) <= 0) match.timeLeft = 0;
-  for (const c of chars) { // planting / defusing: the player holds E; a bot does it when it has nobody to shoot
+  for (const c of chars) { // planting / defusing: a person holds E (a friend's game reports its key); a bot does it when it has nobody to shoot
     if (!c.alive) { c.act = 0; continue; }
-    const want = c.isPlayer ? held('KeyE') : !(c.target && c.target.alive), site = !B && c.team === SD.att && FLAGS.find(f => inZone(c, f)), near = B && c.team !== SD.att && c.pos.distanceTo(B.pos) < SDR.reach;
+    const want = c.isPlayer ? held('KeyE') : c.remote ? c.useKey : !(c.target && c.target.alive), site = !B && c.team === SD.att && FLAGS.find(f => inZone(c, f)), near = B && c.team !== SD.att && c.pos.distanceTo(B.pos) < SDR.reach;
     if (!want || !site && !near) { c.act = 0; continue; }
     const was = c.act || 0; c.act = was + h; if (Math.floor(c.act / .3) > Math.floor(was / .3)) SND.bomb(site ? 'key' : 'tool', site ? c.pos : B.pos); // keys tapped in / the casing worked open
-    if (!c.isPlayer) { c.path = []; c.pathT = match.time + .5; } // a bot stays put while its hands are busy
-    if (site && c.act >= SDR.plant) { SD.bomb = { pos: c.pos.clone().setY(c.pos.y), site, t: SDR.fuse, beep: 0, by: c }; c.caps++; c.robj++; c.act = 0; bombMesh.position.copy(c.pos); bombMesh.rotation.y = c.yaw; bombMesh.visible = true;
-      setFlag(site, SD.att, SD.att, 1); banner(`BOMB PLANTED · ${site.n}`, player.team !== SD.att); SND.bomb('armed', c.pos); return; }
-    if (near && c.act >= SDR.defuse) { c.caps++; c.robj++; SND.bomb('snip', B.pos); bombMesh.visible = false; SD.bomb = null; banner('BOMB DEFUSED', player.team === SD.att); return endRound(1 - SD.att, `${c.name} defused the bomb`); }
+    if (!c.isPlayer && !c.remote) { c.path = []; c.pathT = match.time + .5; } // a bot stays put while its hands are busy
+    if (site && c.act >= SDR.plant) { c.caps++; c.robj++; c.act = 0; plantAt(c.pos, c.yaw, site); SD.bomb.by = c; return; }
+    if (near && c.act >= SDR.defuse) { c.caps++; c.robj++; defused(); queue({ t: 'sd', k: 'defused' }); return endRound(1 - SD.att, `${c.name} defused the bomb`, c); }
   }
   const w = roundOutcome(SD.att, [alive(0), alive(1)], B ? 'planted' : null, match.timeLeft <= 0);
   if (w >= 0) endRound(w, w === SD.att ? 'Defenders eliminated' : match.timeLeft <= 0 ? 'Time ran out' : 'Attackers eliminated');
+}
+// --- online plumbing (net/sync.js calls these) ---
+export const sdSnap = () => SDM ? { a: SD.att, r: SD.round, b: SD.bomb ? [...SD.bomb.pos.toArray(), r3(bombMesh.rotation.y), FLAGS.indexOf(SD.bomb.site), r3(SD.bomb.t)] : 0, ac: chars.filter(c => c.act > 0).map(c => [c.nid, r3(c.act)]) } : undefined;
+const r3 = x => Math.round(x * 1000) / 1000;
+export function sdSync(m, byNid) { // a friend: the host's round, bomb and who's planting / defusing
+  if (!SDM || !m || !Number.isInteger(m.a) || !Number.isInteger(m.r)) return;
+  if (m.a !== SD.att || m.r !== SD.round) { SD.att = m.a & 1; SD.round = m.r; showRound(); $('center').innerHTML = ''; if (m.r > 0 || match.state === 'live') roundBanner(); }
+  const b = Array.isArray(m.b) && m.b.length === 6 && m.b.every(Number.isFinite) ? m.b : null;
+  if (b && !SD.bomb && FLAGS[b[4]]) plantAt(new V3(b[0], b[1], b[2]), b[3], FLAGS[b[4]]);
+  if (b && SD.bomb) { SD.bomb.t = b[5]; match.timeLeft = Math.max(0, b[5]); }
+  if (!b && SD.bomb && SD.post <= 0) { bombMesh.visible = false; SD.bomb = null; } // (gone without its event: just tidy up)
+  const acts = new Map((Array.isArray(m.ac) ? m.ac : []).map(([n, v]) => [n, +v || 0]));
+  for (const c of chars) { const v = acts.get(c.nid) || 0, was = c.act || 0; // keypad / tool sounds as the host's progress ticks over
+    if (v > was && Math.floor(v / .3) > Math.floor(was / .3)) SND.bomb(SD.bomb ? 'tool' : 'key', SD.bomb ? SD.bomb.pos : c.pos);
+    c.act = v; }
+}
+export function sdEvent(ev, byNid) { // a friend: a moment the host decided
+  if (!SDM) return;
+  if (ev.k === 'defused') defused();
+  else if (ev.k === 'boom' && Array.isArray(ev.p) && ev.p.length === 3 && ev.p.every(Number.isFinite)) detonate(new V3(...ev.p));
+  else if (ev.k === 'end' && (ev.w === 0 || ev.w === 1)) roundOver(ev.w, byNid(ev.d) ? `${byNid(ev.d).name} defused the bomb` : String(ev.why || '').slice(0, 60), byNid(ev.m) || null, String(ev.l || '').slice(0, 40), (Array.isArray(ev.h) ? ev.h : []).filter(t => t === 0 || t === 1).slice(-11));
 }
 export const sdPrompt = P => { // what the player can do right now (HUD prompt)
   if (!SDM || !P.alive || SD.post > 0 || match.state !== 'live') return '';
