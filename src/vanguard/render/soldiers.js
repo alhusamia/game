@@ -96,7 +96,8 @@ export function poseSoldier(c, dt) {
     rotateBoneWorld(B.Spine1, hx, .3 * k); rotateBoneWorld(B.Spine2, hx, .18 * k); rotateBoneWorld(B.Spine, up, d.dot(right) * .45 * k);
     m.position.addScaledVector(d, .1 * k); m.position.y -= .03 * k; m.updateMatrixWorld(true);
   }
-  rotateBoneWorld(B.Spine1, right, p * .35 + flinch); rotateBoneWorld(B.Spine2, right, p * .35);
+  u.ready = (u.ready ?? 1) + ((aiming ? 0 : 1) - (u.ready ?? 1)) * Math.min(1, dt * 10); const ready = u.ready, tp = p + (.1 - p) * ready; // aiming: the chest follows the aim; at low ready it stands a little taller and only the rifle dips (bending with it read as a hunch)
+  rotateBoneWorld(B.Spine1, right, tp * .35 + flinch); rotateBoneWorld(B.Spine2, right, tp * .35); rotateBoneWorld(B.Neck, right, .18 * ready); // (head up)
   const aim = new V3(-Math.sin(c.yaw) * Math.cos(u.aimP), Math.sin(u.aimP), -Math.cos(c.yaw) * Math.cos(u.aimP));
   const mix = (a, b, cc) => new V3().addScaledVector(aim, a).addScaledVector(up, b).addScaledVector(right, cc).normalize();
   pointBone(B.RightArm, B.RightForeArm, mix(.25, -.75, .35)); pointBone(B.RightForeArm, B.RightHand, mix(.75, .25, -.55));
