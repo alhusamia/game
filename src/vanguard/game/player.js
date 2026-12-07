@@ -28,10 +28,11 @@ export function playerStep(h) {
   for (let i = KS.drops.length - 1; i >= 0; i--) { const d = KS.drops[i]; if (d.position.distanceTo(P.pos) < 1.4) { // Scavenger ammo
     for (const sl of SLOT) sl.reserve = Math.min(sl.G.reserve * 1.5, sl.reserve + sl.G.mag); W.reserve = Math.min(G.reserve * 1.5, W.reserve + G.mag);
     scene.remove(d); KS.drops.splice(i, 1); tone(1200, .06, { type: 'triangle', vol: .1 }); tone(1600, .06, { type: 'triangle', vol: .1, delay: .06 }); } }
-  const ix = live ? (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0) : 0, iz = live ? (k('KeyW') ? 1 : 0) - (k('KeyS') ? 1 : 0) : 0;
+  const still = live && P.act > 0; // S&D: planting / defusing roots you to the spot, kneeling, hands busy
+  const ix = live && !still ? (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0) : 0, iz = live && !still ? (k('KeyW') ? 1 : 0) - (k('KeyS') ? 1 : 0) : 0;
   const fwd = new V3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)), right = new V3(Math.cos(P.yaw), 0, -Math.sin(P.yaw));
   const wish = fwd.multiplyScalar(iz).addScaledVector(right, ix); if (wish.lengthSq() > 0) wish.normalize();
-  const crouchKey = live && k('KeyC');
+  const crouchKey = live && k('KeyC') || still;
   const sprinting = live && k('ShiftLeft', 'ShiftRight') && iz > 0 && !W.adsHeld && !W.firing && !crouchKey && W.slideT <= 0; // firing or ADS cancels sprint
   if (live && tap('KeyC') && P.onGround && Math.hypot(P.vel.x, P.vel.z) > 6.5) { W.slideT = MOVE.slideTime * (has('double') ? 1.3 : 1); W.slideDir.set(P.vel.x, 0, P.vel.z).normalize(); noise(.6, { freq: 2400, to: 500, type: 'bandpass', vol: .1 }); }
   // height: crouch / slide / stand (can't stand up under a ceiling)
@@ -51,7 +52,7 @@ export function playerStep(h) {
     if (iz) { W.steps += 3 * h; if (W.steps > .9) { W.steps = 0; SND.step(false); } }
   } else {
     P.climbing = false;
-    if (live && tap('Space') && P.onGround) { P.vy = MOVE.jump; W.slideT = 0; }
+    if (live && !still && tap('Space') && P.onGround) { P.vy = MOVE.jump; W.slideT = 0; }
     P.vy -= MOVE.gravity * h;
     const air = !P.onGround, fall = -P.vy; moveChar(P, P.vel.x * h, P.vy * h, P.vel.z * h);
     if (air && P.onGround && fall > 3.5) SND.land(fall); // boots and gear hitting the ground (not small step-downs)
@@ -76,7 +77,7 @@ export function playerStep(h) {
   if (live && tap('KeyG')) startThrow(); // frag grenade
   if (live && tap('KeyH')) startThrow('smoke'); // smoke grenade
   meleeStep(h);
-  const busy = W.switchT > 0 || W.meleeT > 0 || W.grenT > 0 || P.climbing; // (both hands on the ladder)
+  const busy = W.switchT > 0 || W.meleeT > 0 || W.grenT > 0 || P.climbing || still; // (both hands on the ladder)
   // inspect: T, or by itself after 12 s standing still; firing, aiming, reloading, swapping, sprinting or moving off cancels it
   const doing = !live || busy || W.firing || W.adsHeld || W.reloadT > 0 || sprinting || W.ads > .05, moving = Math.hypot(P.vel.x, P.vel.z) > .3;
   W.idleT = doing || moving ? 0 : W.idleT + h;

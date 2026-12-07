@@ -9,7 +9,7 @@ import { $, DEG, V3, angDiff, clamp } from '../core/util.js';
 import { chars, player } from '../game/characters.js';
 import { KS } from '../game/killstreaks.js';
 import { MYSTREAKS, W, has, streakCost } from '../game/loadout.js';
-import { FLAGS, HILL, HILLS, SD, TAGS, TEAMCOL, hillSoon, nextHill, sdAlive, sdPrompt } from '../game/modes.js';
+import { FLAGS, HILL, HILLS, SD, TAGS, TEAMCOL, hillSoon, nextHill, sdAct, sdAlive, sdPrompt } from '../game/modes.js';
 import { MODE_ID } from '../config/modes.js';
 import { currentSpread } from '../game/weapon.js';
 import { DIRS, numPool } from '../render/fx.js';
@@ -74,7 +74,8 @@ export function updateHUD(dt) {
     if (!d || d.t <= 0 || !P.alive) { if (s.opacity !== '0') s.opacity = '0'; continue; } d.t -= dt;
     s.transform = `rotate(${-angDiff(Math.atan2(-(d.x - P.pos.x), -(d.z - P.pos.z)), P.yaw)}rad) scale(${d.k})`; s.opacity = op(clamp(d.t / .6, 0, 1)); }
   const prompt = view.spec ? `Spectating ${view.spec}` : !P.alive || KS.chopper || KS.missile ? '' : sdPrompt(P) || (W.reloadT > 0 ? 'Reloading' : W.mag === 0 ? (W.reserve ? 'Press R to reload' : 'Out of ammo') : P.protectT > 0 ? 'Spawn protected' : '');
-  put('prompt', 'text', prompt);
+  put('prompt', 'text', P.act > 0 ? '' : prompt);
+  const ab = sdAct(P); put('actBar', 'display', ab ? 'block' : 'none'); if (ab) { put('actLbl', 'text', ab.label); put('actFill', 'width', (ab.k * 100).toFixed(1) + '%'); } // S&D: plant / defuse progress
   const ksHtml = MYSTREAKS.map((id, i) => { const cost = streakCost(id), n = KS.inv[id] || 0;
     if (!n && cost - P.streak > 1) return ''; // a card shows only when it's one kill away or ready
     return `<div class="ks ${n ? 'ready' : ''}"><kbd>${4 + i}</kbd><b>${STREAKS[id].name}${n > 1 ? ' ×' + n : ''}</b>${n ? 'READY' : `${Math.min(P.streak, cost)} / ${cost} kills`}<div class="p"><i style="width:${n ? 100 : Math.min(P.streak / cost, 1) * 100}%"></i></div></div>`; }).join('');

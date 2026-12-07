@@ -133,6 +133,7 @@ const frame = () => {
   rifle.position.x -= lat * .016 * inert; // the gun lags against a strafe (diagonal runs read as a body moving, not a camera sliding)
   const sr = G.id === 'pistol' ? PISTOL_SPRINT : LONG_SPRINT;
   let rx = R.x + hr[0] * hk + view.swayY * 1.2 * inert + s * sr[0], rz = s * sr[2] + hr[2] * hk - lat * .06 * inert + view.swayX * .8 * inert + view.slideK * .35 + sb * (amp / 3 + .02 * s), ry = s * sr[1] + hr[1] * hk + view.swayX * 1.5 * inert + sb * .03 * s; // sprint: the gun swings with the stride // canted at the hip, lags behind turns, leans into strafes
+  vu.act ??= 0; spring(vu, 'act', P.act > 0 ? 1 : 0, 14, dt); const ak = clamp(vu.act, 0, 1); rifle.position.y -= ak * .07; rifle.position.x += ak * .05; rx -= ak * .45; rz += ak * .45; // S&D: the gun dropped to one side while the hands work the bomb
   const ra = reloadAnim(rifle, G, W); // magazine, action and support hand (render/reload-anim.js)
   const sa = switchAnim(rifle, G, W); // putting one gun away, bringing the next up
   const ia = inspectAnim(rifle, G, W); // T: turning the gun over to look at it

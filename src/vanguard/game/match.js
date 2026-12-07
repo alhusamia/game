@@ -88,7 +88,7 @@ const HS_ICON = '<svg class="hs" viewBox="0 0 16 16" role="img" aria-label="head
 function feed(k, v, head, src) {
   const el = document.createElement('div'); el.className = 'kf';
   const nm = c => `<span class="${c.team ? 'tb' : 'ta'} ${c.isPlayer ? 'me' : ''}">${esc(c.name)}</span>`;
-  el.innerHTML = `${nm(k)}<span class="w">${src === 'knife' ? 'Combat knife' : src === 'frag' ? 'Frag grenade' : src ? STREAKS[src].name : (k.isPlayer ? G : k.G || WEAPONS.ar).name}${head ? HS_ICON : ''}</span>${nm(v)}`;
+  el.innerHTML = `${nm(k)}<span class="w">${src === 'knife' ? 'Combat knife' : src === 'frag' ? 'Frag grenade' : src === 'bomb' ? 'Bomb' : src ? STREAKS[src].name : (k.isPlayer ? G : k.G || WEAPONS.ar).name}${head ? HS_ICON : ''}</span>${nm(v)}`;
   $('feed').prepend(el); while ($('feed').children.length > 4) $('feed').lastChild.remove();
   setTimeout(() => el.style.opacity = '0', 4600); setTimeout(() => el.remove(), 5000);
 }
