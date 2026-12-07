@@ -3,12 +3,12 @@ import * as THREE from 'three';
 import { pad, setIndoor } from '../audio/sound.js';
 import { MAP } from '../world/maps.js';
 import { MOVE } from '../config/tuning.js';
-import { S } from '../core/settings.js';
+import { S, saveS } from '../core/settings.js';
 import { match, view } from '../core/state.js';
 import { $, V3, clamp, lerp, rnd } from '../core/util.js';
 import { chars, chest, eye, player } from '../game/characters.js';
 import { foe } from '../config/modes.js';
-import { KS } from '../game/killstreaks.js';
+import { KS, banner } from '../game/killstreaks.js';
 import { G, POSE, W, rifle } from '../game/loadout.js';
 import { H, step } from '../game/sim.js';
 import { GFX, decals, parts, puff, shell, shells, updateFx } from './fx.js';
@@ -42,12 +42,15 @@ function spring(o, k, to, w, dt) { const n = Math.ceil(dt / .004), h = dt / n; f
 const CLIP = { Walk: 1.7, Run: 4.4 }; // ground speed of each soldier clip at 1× (m/s), measured from the planted feet
 const LONG_SPRINT = [-.15, .35, .55], PISTOL_SPRINT = [.3, .1, .2]; // sprint carry (pitch, yaw, roll): long guns canted, muzzle dipped down-left; the pistol held up, close
 // adaptive resolution: if frames get slow (< ~45 fps) render fewer pixels, then creep back up once it is smooth again
-const DYN = { scale: 1, max: Math.min(devicePixelRatio, 1.5), ema: 16, t: 0 };
+const DYN = { scale: 1, max: Math.min(devicePixelRatio, 1.5), ema: 16, t: 0, gfx: S.gfx };
 function adaptRes(dt) {
   DYN.ema += (dt * 1000 - DYN.ema) * .05; if ((DYN.t += dt) < 1) return; DYN.t = 0;
+  if (S.gfx && DYN.scale <= .55 && DYN.ema > 22) { S.gfx = false; saveS(); banner('RUNNING SLOW · HIGH QUALITY GRAPHICS OFF'); } // still slow at the lowest resolution: drop AO + bloom (they also draw the scene a second time); Settings turns it back on
   const s = clamp(DYN.ema > 22 ? DYN.scale - .1 : DYN.ema < 17.5 ? DYN.scale + .05 : DYN.scale, .55, 1);
-  if (Math.abs(s - DYN.scale) < .01) return;
-  DYN.scale = s; composer.setPixelRatio(DYN.max * s); // only the post-processing chain changes resolution; changing the canvas pixel ratio mid-game left the picture stuck in a corner
+  if (Math.abs(s - DYN.scale) < .01 && DYN.gfx === S.gfx) return;
+  DYN.scale = s; DYN.gfx = S.gfx;
+  // with post-processing the chain changes resolution (changing the canvas pixel ratio under it left the picture stuck in a corner); without it, the canvas itself
+  if (S.gfx) { if (renderer.getPixelRatio() !== DYN.max) renderer.setPixelRatio(DYN.max); composer.setPixelRatio(DYN.max * s); } else renderer.setPixelRatio(DYN.max * s);
 }
 // shader warm-up: effect pools, decals, lens parts and their shadow variants stay hidden until first used, and three compiles a shader on first draw —
 // a mid-fight hitch (0.8–4.6 s measured on a cold shader cache). One throwaway render at the start of each match, everything shown and unculled,
