@@ -39,10 +39,10 @@ export const assetsReady = Promise.all([
     const u = (bi % Wd + .5) / Wd, v = 1 - (Math.floor(bi / Wd) + .5) / Ht, lat = (v - .5) * Math.PI, lon = (u - .5) * 2 * Math.PI;
     sun.position.set(Math.cos(lon) * Math.cos(lat), Math.max(Math.sin(lat), .45), Math.sin(lon) * Math.cos(lat)).normalize().multiplyScalar(90); // keep shadows short enough to read
   }),
-  new GLTFLoader().loadAsync(A['models/operator/Operator.glb']).then(g => { soldierGLTF = g; }), // "Modern Tactical Soldier" (ItsKrish7, CC BY), simplified and rigged to the game's skeleton + clips
-  new GLTFLoader().loadAsync(A['models/operator/Swat.glb']).then(g => { swatGLTF = g; }), // "S.W.A.T. Operator" (Mateusz Woliński, CC BY), refit to the same skeleton (its clips come from Operator.glb)
+  new GLTFLoader().loadAsync(A['models/operator/Swat.glb']).then(g => { soldierGLTF = g; }), // "S.W.A.T. Operator" (Mateusz Woliński, CC BY), refit to the game's mixamo skeleton
+  new GLTFLoader().loadAsync(A['models/operator/clips.glb']).then(g => { soldierClips = g.animations; }), // its Idle / Walk / Run (the game's mixamo clips, fitted to its legs: only the hips move, ×0.9)
 ]);
-export let soldierGLTF = null, swatGLTF = null;
+export let soldierGLTF = null, soldierClips = null;
 Object.assign(sun.shadow.camera, { left: -52, right: 52, top: 52, bottom: -52, near: 1, far: 200 }); // (big maps widen this: world/maps.js)
 scene.add(sun);
 export const flashLight = new THREE.PointLight(0xffc070, 0, 9, 2); scene.add(flashLight);

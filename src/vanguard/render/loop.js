@@ -6,8 +6,8 @@ import { MOVE } from '../config/tuning.js';
 import { S, saveS } from '../core/settings.js';
 import { match, view } from '../core/state.js';
 import { $, V3, clamp, lerp, rnd } from '../core/util.js';
-import { chars, chest, eye, player } from '../game/characters.js';
-import { MODE_ID, foe } from '../config/modes.js';
+import { chars, eye, player } from '../game/characters.js';
+import { MODE_ID } from '../config/modes.js';
 import { KS, banner } from '../game/killstreaks.js';
 import { G, POSE, W, rifle } from '../game/loadout.js';
 import { H, step } from '../game/sim.js';
@@ -16,11 +16,11 @@ import { efkDraw, efkUpdate } from './efk.js';
 import { heroCam, renderHero } from './hero.js';
 import { renderShowcase } from './showcase.js';
 import { camera, composer, flashLight, hipVfov, renderer, scene } from './scene.js';
-import { botRifle, poseSoldier } from './soldiers.js';
+import { poseSoldier } from './soldiers.js';
 import { grenadeAnim, inspectAnim, meleeAnim, reloadAnim, switchAnim } from './reload-anim.js';
-import { realOptic, syncReal, wearSkin } from './gun-models.js';
+import { realOptic, syncReal } from './gun-models.js';
 import { poseArms } from './arms.js';
-import { fromAngles, los, seen, worldHit } from '../world/collision.js';
+import { worldHit } from '../world/collision.js';
 import { flash, grenadeArm, knifeArm, vm, vmCam, vmFlashLight, vmScene } from './viewmodel.js';
 import { updateHUD } from '../ui/hud.js';
 import { killcamCam, killcamScale } from './killcam.js';
@@ -40,7 +40,7 @@ const clock = new THREE.Clock();
 let acc = 0, camY = 1.68;
 // critically damped spring toward `to` (x'' = ω²(to − x) − 2ωx'): no overshoot, ~90 % there in 3.9/ω s; sub-stepped so a long frame stays stable
 function spring(o, k, to, w, dt) { const n = Math.ceil(dt / .004), h = dt / n; for (let i = 0; i < n; i++) { o[k + 'V'] = (o[k + 'V'] || 0) + (w * w * (to - o[k]) - 2 * w * (o[k + 'V'] || 0)) * h; o[k] += o[k + 'V'] * h; } }
-const CLIP = { Walk: 1.7, Run: 4.4 }; // ground speed of each soldier clip at 1× (m/s), measured from the planted feet
+const CLIP = { Walk: 1.5, Run: 4.1 }; // ground speed of each soldier clip at 1× (m/s), measured from the SWAT soldier's planted feet
 const LONG_SPRINT = [-.15, .35, .55], PISTOL_SPRINT = [.3, .1, .2]; // sprint carry (pitch, yaw, roll): long guns canted, muzzle dipped down-left; the pistol held up, close
 // adaptive resolution: if frames get slow (< ~45 fps) render fewer pixels, then creep back up once it is smooth again
 const DYN = { scale: 1, max: Math.min(devicePixelRatio, 1.5), ema: 16, t: 0, gfx: S.gfx };
@@ -98,14 +98,7 @@ const frame = () => {
     view.lean = lerp(view.lean, (clamp(-latV * .03, -.0105, .0105) - view.slideK * .1) * mo, Math.min(1, dt * 7)); // strafe lean at most 0.6°
     const bobY = -Math.abs(Math.sin(bobT)) * .006 * view.bobA * mo, roll = view.lean + view.punch; // the head barely moves (the gun carries the stride), and never rolls with it
     const eyeP = new V3(P.pos.x, P.pos.y + camY + bobY + view.dip * mo, P.pos.z), shx = view.shake ? rnd(-1, 1) * view.shake * .003 : 0, shy = view.shake ? rnd(-1, 1) * view.shake * .003 : 0;
-    view.tp = S.cam !== 'fp' && !(G.scope && W.ads > .5); // scoped weapons always aim through the scope
-    if (view.tp) { // over-the-shoulder (right side, pulls in when aiming) or chase camera, pulled in front of walls
-      const chase = S.cam === 'chase', f = fromAngles(P.yaw, P.pitch), r = new V3(Math.cos(P.yaw), 0, -Math.sin(P.yaw));
-      const want = eyeP.clone().addScaledVector(r, chase ? .1 : lerp(.78, .55, adsK)).add(new V3(0, chase ? .55 : .12, 0)).addScaledVector(f, -(chase ? 4.2 : lerp(2.4, 1.3, adsK)));
-      const d = want.clone().sub(eyeP), len = d.length(); d.divideScalar(len); const hit = worldHit(eyeP, d, len + .25);
-      camera.position.copy(eyeP).addScaledVector(d, hit ? Math.max(.2, hit.t - .25) : len);
-      camera.rotation.set(P.pitch + shx + view.kickP, P.yaw + shy + view.kickY, view.lean * .4 + view.punch);
-    } else { camera.position.copy(eyeP); camera.rotation.set(P.pitch + shx + view.kickP, P.yaw + shy + view.kickY, roll); }
+    camera.position.copy(eyeP); camera.rotation.set(P.pitch + shx + view.kickP, P.yaw + shy + view.kickY, roll);
     if (W.slideT > 0 && P.onGround && (view.slideDustT -= dt) <= 0) { view.slideDustT = .045; puff(new V3(P.pos.x, P.pos.y + .08, P.pos.z), 0xa59e92, { size: .25, grow: 2.2, life: .8, rise: .18, alpha: .4, v: new V3(-P.vel.x * .12, 0, -P.vel.z * .12) }); }
     if (view.land > .55 && view.land < .62) for (let i = 0; i < 3; i++) puff(new V3(P.pos.x + rnd(-.3, .3), P.pos.y + .05, P.pos.z + rnd(-.3, .3)), 0xa59e92, { size: .3, grow: 2, life: .7, rise: .1, alpha: .35 });
   } else if (mate) { // over the shoulder
@@ -155,13 +148,11 @@ const frame = () => {
   for (const p of parts) if (p.visible) { const u = p.userData; u.life -= dt; u.v.y -= 9 * dt; p.position.addScaledVector(u.v, dt); p.scale.multiplyScalar(u.shrink ?? .97);
     if (p.position.y < .03 && u.v.y < 0) { p.position.y = .03; u.v.y *= -.3; u.v.x *= .6; u.v.z *= .6; } if (u.life <= 0) p.visible = false; } // debris bounces
   for (const d of decals) if (d.visible && match.time - d.userData.born > 18) { d.material.opacity = Math.max(0, 1 - (match.time - d.userData.born - 18) / 2); if (d.material.opacity <= 0) d.visible = false; }
-  // your own soldier, seen in third person: same model as the bots, always shouldering the gun except while sprinting
+  // your own soldier (seen only from a killstreak's view): hidden again once that ends; shoulders the gun except while sprinting
   const body = view.playerBody;
   if (body && P.alive && !KS.chopper && !KS.missile) {
     const bu = body.userData;
-    if (view.tp && P.mesh !== body) { P.mesh = body; body.visible = bu.gun.visible = true; bu.deadT = 0; }
-    if (!view.tp && P.mesh === body) { P.mesh = null; body.visible = bu.gun.visible = bu.muzzle.visible = false; }
-    if (view.tp && bu.gunId !== G.id + (G.skin || '')) { scene.remove(bu.gun); bu.gun = wearSkin(botRifle(G.id), G.id, G.skin); bu.gunId = G.id + (G.skin || ''); scene.add(bu.gun); }
+    if (P.mesh === body) { P.mesh = null; body.visible = bu.gun.visible = bu.muzzle.visible = false; }
     P.aimHold = !P.sprinting && W.slideT <= 0; P.slideK = view.slideK;
   }
   // soldiers
@@ -171,7 +162,7 @@ const frame = () => {
     if (c.alive) {
       const sk = c.slideK || 0; m.position.copy(c.pos); m.position.y -= .42 * sk; m.rotation.set(0, c.yaw, 0); m.scale.set(1, lerp(c.h / MOVE.stand, 1, sk), 1); // sliding: posed low, not squashed
       const v0 = sk > .5 ? 0 : Math.hypot(c.vel.x, c.vel.z), v = u.spd = lerp(u.spd ?? v0, v0, 1 - Math.exp(-dt / .1)); // (smoothed: a friend's reported speed jitters)
-      // speed bands: each clip plays at the rate that matches its feet to the ground (0.8–1.35×), walk and run cross-fade between their bands
+      // speed bands: each clip plays at the rate that matches its feet to the ground (walk 0.8–1.35×, run 0.8–1.85×: up to a 7.5 m/s sprint), walk and run cross-fade between their bands
       const wRun = clamp((v - CLIP.Walk * 1.35) / (CLIP.Run * .8 - CLIP.Walk * 1.35), 0, 1), wWalk = clamp(v / 1.5, 0, 1) * (1 - wRun);
       // directional legs: hips turn toward the actual movement (up to ~65°), backwards plays the cycle in reverse; poseSoldier keeps the torso on the aim
       const fwdV = -c.vel.x * Math.sin(c.yaw) - c.vel.z * Math.cos(c.yaw), sideV = c.vel.x * Math.cos(c.yaw) - c.vel.z * Math.sin(c.yaw), ang = Math.atan2(sideV, fwdV), back = v > .4 && Math.abs(ang) > 1.75; // (past 100°)
@@ -180,23 +171,12 @@ const frame = () => {
       const A = u.act; A.Idle.setEffectiveWeight(1 - wWalk - wRun); A.Walk.setEffectiveWeight(wWalk * (1 - u.bk)); A.WalkB.setEffectiveWeight(wWalk * u.bk); A.Run.setEffectiveWeight(wRun * (1 - u.bk)); A.RunB.setEffectiveWeight(wRun * u.bk);
       // sync group: the stronger clip leads at its band rate, the other follows at the same normalised phase
       const [L, F] = wRun >= wWalk ? ['Run', 'Walk'] : ['Walk', 'Run'], dl = A[L].getClip().duration, df = A[F].getClip().duration;
-      A[L].timeScale = clamp(v / CLIP[L], .8, 1.35); A[F].timeScale = A[L].timeScale * df / dl;
+      A[L].timeScale = clamp(v / CLIP[L], .8, L === 'Run' ? 1.85 : 1.35); A[F].timeScale = A[L].timeScale * df / dl;
       const both = wWalk > 0 && wRun > 0; if (both && !u.synced) A[F].time = A[L].time / dl * df; u.synced = both;
       for (const n of ['Walk', 'Run']) { A[n + 'B'].timeScale = -A[n].timeScale; A[n + 'B'].time = A[n].getClip().duration - A[n].time; } // the reversed copy mirrors the forward phase
       u.mixer.update(dt);
     }
     poseSoldier(c, dt);
-    // third person: draw an enemy only if your soldier's own eyes could see it (the camera behind your shoulder must not
-    // reveal people around corners). Rechecked 10× a second, kept 0.3 s after last sight. Other layers = not drawn, no shadow.
-    if (!c.isPlayer) {
-      let show = true;
-      if (view.tp && P.alive && c.alive && foe(c, P)) {
-        if ((u.losT = (u.losT || 0) - dt) <= 0) { u.losT = .1; const e = eye(P); if (seen(e, eye(c)) || seen(e, chest(c))) u.seenUntil = match.time + .3; }
-        show = match.time < (u.seenUntil ?? -1);
-      }
-      if (u.shown !== show) { u.shown = show; m.traverse(o => o.layers.set(show ? 0 : 1)); }
-      u.gun.traverse(o => o.layers.set(show ? 0 : 1)); u.muzzle.traverse(o => o.layers.set(show ? 0 : 1)); // the gun is swapped each match: set every frame
-    }
     if (!c.alive) continue;
     c.flashT -= dt; const e = c.flashT > 0 ? 0x2a0707 : c.protectT > 0 ? 0x1a3a66 : 0; for (const mt of u.mats) mt.emissive.setHex(e); // hit: a faint warm tint, the blood and flinch do the talking
   }
@@ -207,7 +187,7 @@ const frame = () => {
   renderer.autoClear = true;
   if (S.gfx) composer.render(dt); else { renderer.render(scene, camera); efkDraw(null); }
   renderer.toneMappingExposure = MAP.light.vmExp ?? MAP.light.exp;
-  if (P.alive && !kcCam && match.state !== 'results' && !scoped && !KS.chopper && !KS.missile && !view.tp) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, vmCam); }
+  if (P.alive && !kcCam && match.state !== 'results' && !scoped && !KS.chopper && !KS.missile) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, vmCam); }
   updateHUD(dt);
 };
 renderer.setAnimationLoop(frame);

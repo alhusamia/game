@@ -15,7 +15,6 @@ const SET_ROWS = [
   ['shake', 'Camera shake', 'Small screen shake when firing and taking damage'],
   ['killcam', 'Headshot killcam', 'Slow-motion bullet camera on a headshot kill (offline only)'],
   ['gfx', 'High quality graphics', 'Ambient occlusion and bloom. Turn off if the game stutters'],
-  ['cam', 'Camera view', 'Also switch in a match with V', { fp: 'First person', tps: 'Over the shoulder', chase: 'Chase' }],
 ];
 let opener = null;
 export function openSettings() {

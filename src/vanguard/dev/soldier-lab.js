@@ -1,4 +1,4 @@
-// Soldier lab (dev only): the soldier model from several angles, both teams, in game-like daylight (?look=swat for the second look).
+// Soldier lab (dev only): the soldier model from several angles, both teams, in game-like daylight.
 import * as THREE from 'three';
 import { renderer, assetsReady, envTex } from '../render/scene.js';
 import { makeSoldier, poseSoldier } from '../render/soldiers.js';
@@ -20,7 +20,7 @@ await assetsReady; studio.environment = envTex; studio.environmentIntensity = .7
 const made = {};
 function soldier(team) { // posed once: idle frame + low-ready rifle hold, moved from the game scene into the studio
   if (made[team]) return made[team];
-  const m = makeSoldier(team, new URLSearchParams(location.search).get('look') || 'op'), u = m.userData, mv = new URLSearchParams(location.search).get('move'); // ?move=0.8: walking with the legs turned 0.8 rad (negative = left, add &back for reverse)
+  const m = makeSoldier(team), u = m.userData, mv = new URLSearchParams(location.search).get('move'); // ?move=0.8: walking with the legs turned 0.8 rad (negative = left, add &back for reverse)
   if (mv !== null) { u.act.Idle.setEffectiveWeight(0); u.act.Walk.setEffectiveWeight(1); u.legYaw = +mv; if (location.search.includes('back')) u.act.Walk.timeScale = -1; }
   u.mixer.update(.6);
   poseSoldier({ mesh: m, yaw: 0, pitch: 0, alive: true, target: null, pos: new THREE.Vector3() }, 1);

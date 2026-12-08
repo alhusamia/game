@@ -30,7 +30,6 @@ function muzzleWorld() { const p = rifle.userData.muzzle.clone(); rifle.localToW
 export function playerFire() {
   if (W.mag <= 0) { SND.dry(); W.firing = false; return; }
   W.mag--; range.shots++; const P = player, hitsOn = new Map(); let aimDir = fromAngles(P.yaw, P.pitch), o = camera.position.clone();
-  if (view.tp) { const e = eye(P), at = resolveShot(o, aimDir, P).point; o = e; aimDir = at.sub(e).normalize(); } // third person: shoot from your eyes at what the crosshair covers
   let first = null; const gf = GFX[G.id] || GFX.ar, pel = [];
   for (let i = 0; i < G.pellets; i++) { // shotguns fire 10 pellets; everything else fires 1
     const dir = coneDir(aimDir, (currentSpread() + G.pelletSpread) * DEG / 2), hit = resolveShot(o, dir, P);
@@ -46,7 +45,7 @@ export function playerFire() {
   for (const [t, e] of hitsOn) { if (t.protectT > 0) continue; /* spawn-protected: no fake hitmarker */ const dmg = Math.round(e.dmg), k = damage(t, dmg, P, e.head, undefined, undefined, e.dir, e.part), cam = k && e.head && !kcHit && killcamReady();
     hitmarker(k ? (e.head && !cam ? 'headkill' : 'kill') : e.head ? 'head' : 'body'); dmgNumber(e.point, dmg, e.head, k); if (cam) kcHit = [e.point, t]; } // (a headshot kill the bullet cam will show gets its HEADSHOT there)
   netShot(P, first.point); // online: the others draw this shot
-  const bu = view.tp && P.mesh?.userData, mz = bu ? bu.gun.position.clone().addScaledVector(aimDir, bu.gun.userData.len - .08) : muzzleWorld();
+  const mz = muzzleWorld();
   if (kcHit) startKillcam(mz, kcHit[0], kcHit[1]);
   if (bu) { bu.kick = 1; bu.flashT = G.quiet ? .02 : .05; bu.flashK = gf.flash; bu.flashQ = G.quiet; }
   if (gf.tracer && W.shots % gf.tracer === 0) tracer(mz, first.point); for (const q of pel) tracer(mz, q); // the shotgun: a few pellets' streaks

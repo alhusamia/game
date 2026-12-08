@@ -1,17 +1,4 @@
 Model Information:
-* title:	Modern Tactical Soldier
-* source:	https://sketchfab.com/3d-models/modern-tactical-soldier-ab88f581b1ba46f2a0bd33de06040533
-* author:	ItsKrish7 (https://sketchfab.com/f1ec06ea1594482bb780a65d0f9afb)
-
-Model License:
-* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-* requirements:	Author must be credited. Commercial use is allowed.
-
-If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
-This work is based on "Modern Tactical Soldier" (https://sketchfab.com/3d-models/modern-tactical-soldier-ab88f581b1ba46f2a0bd33de06040533) by ItsKrish7 (https://sketchfab.com/f1ec06ea1594482bb780a65d0f9afb) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-
----- Swat.glb ----
-Model Information:
 * title:	S.W.A.T. Operator- 4k Followers Special Remaster
 * source:	https://sketchfab.com/3d-models/swat-operator-4k-followers-special-remaster-f6923917c8014578b1c1cb2b4c249268
 * author:	Mateusz Woliński (https://sketchfab.com/jeandiz)
@@ -24,4 +11,5 @@ If you use this 3D model in your project be sure to copy paste this credit where
 This work is based on "S.W.A.T. Operator- 4k Followers Special Remaster" (https://sketchfab.com/3d-models/swat-operator-4k-followers-special-remaster-f6923917c8014578b1c1cb2b4c249268) by Mateusz Woliński (https://sketchfab.com/jeandiz) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 
 Parts credited by the author (all CC-BY): Gloves by bobeer, NVGs by VassKacsoHunor, Helmet by Simon Coenen, Soldier Uniform by Bzovius, Boots by Albin (blendswap), Balaclava by Shedmon, KRSV VECTOR by h1ggs (the rifle is not included here).
-Changes: refit to the game's soldier skeleton (Operator.glb), rifle removed, textures resized.
+Changes: refit to the game's mixamo soldier skeleton, rifle removed, textures resized.
+clips.glb holds the soldier's Idle / Walk / Run, the game's mixamo clips fitted to this model's legs.

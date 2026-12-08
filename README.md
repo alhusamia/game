@@ -73,7 +73,7 @@ http://localhost:5173/soldier-lab.html does the same for the soldier model (both
 
 ## Credits
 Vanguard's soldiers, guns, first-person arms and the Slums / City / School maps are third-party 3D models from Sketchfab under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-(each folder in `public/assets/models/` keeps its `LICENSE.txt`): Modern Tactical Soldier (ItsKrish7; simplified and rigged here), S.W.A.T. Operator (Mateusz Woliński, with parts by bobeer, VassKacsoHunor, Simon Coenen, Bzovius, Albin, Shedmon; refit to the same skeleton here), Slum Area Village Lowpoly (00amza), Low_poly City v2 (Riyan), Construction school (Stas Gunko; scaled ×1.3), AR-15 style rifle (Mateusz Woliński), FN Scar 17 (TristanGybels),
+(each folder in `public/assets/models/` keeps its `LICENSE.txt`): S.W.A.T. Operator (Mateusz Woliński, with parts by bobeer, VassKacsoHunor, Simon Coenen, Bzovius, Albin, Shedmon; refit to the game's skeleton here), Slum Area Village Lowpoly (00amza), Low_poly City v2 (Riyan), Construction school (Stas Gunko; scaled ×1.3), AR-15 style rifle (Mateusz Woliński), FN Scar 17 (TristanGybels),
 MP5 submachinegun (Michael Karel), KRSV VECTOR (h1ggs), M249 Machine Gun (Kendrick Russell), HK G28 Sniper Rifle (trolosqlfod), L115A3 (FREEZLER), Remington 870 Shotgun
 (Milin Andrei), Colt M1911 (Ole Gunnar Isager), First Person arms (DJMaesen). Textures were downsized, the models fitted to the game's rig.
 Sounds and textures elsewhere are CC0 (Freesound, Poly Haven); their sources are noted in the code next to where they are used.

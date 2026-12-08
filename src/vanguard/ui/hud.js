@@ -68,7 +68,7 @@ export function updateHUD(dt) {
   if (filt !== lastFilter) { lastFilter = filt; $('game').style.filter = filt; }
   // crosshair gap follows the real spread cone
   const spread = currentSpread() * DEG / 2, gap = Math.max(5, Math.tan(spread) / Math.tan(camera.fov * DEG / 2) * innerHeight / 2);
-  put('cross', '--gap', gap.toFixed(1) + 'px'); put('cross', 'opacity', op(P.alive && !P.sprinting && W.switchT <= 0 && !(KS.chopper || KS.missile) ? (view.tp ? 1 : 1 - W.ads) : 0)); for (const id of ['ammo', 'streak', 'health']) put(id, 'opacity', (KS.chopper || KS.missile || view.spec) ? '0' : '1');
+  put('cross', '--gap', gap.toFixed(1) + 'px'); put('cross', 'opacity', op(P.alive && !P.sprinting && W.switchT <= 0 && !(KS.chopper || KS.missile) ? 1 - W.ads : 0)); for (const id of ['ammo', 'streak', 'health']) put(id, 'opacity', (KS.chopper || KS.missile || view.spec) ? '0' : '1');
   view.hitT -= dt; put('hitm', 'opacity', view.hitT > 0 ? '1' : '0'); put('hitm', 'transform', `scale(${view.hitT > .06 ? 1.15 : 1})`);
   const arrows = $('dmgDir').children; for (let i = 0; i < arrows.length; i++) { const d = DIRS[i], s = arrows[i].style; // (bearing from you to the hit's source, against where you face now)
     if (!d || d.t <= 0 || !P.alive) { if (s.opacity !== '0') s.opacity = '0'; continue; } d.t -= dt;

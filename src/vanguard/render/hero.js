@@ -24,19 +24,15 @@ const T = new THREE.Vector3(.02, .8, -.2), BASE = Math.atan2(3.53, -2.7), DIST =
 }
 assetsReady.then(() => { heroScene.environment = envTex; heroScene.environmentIntensity = .12; });
 
-let op = null, want = 'ar', wantSkin = '', gunId = null, rest = [], looks = [], lastT = -1e9;
+let op = null, want = 'ar', wantSkin = '', gunId = null, rest = [];
 const pose = { yaw: .35, pitch: .06, alive: true, target: null, aimHold: true, pos: new THREE.Vector3(), slideK: 0, onGround: true, vel: new THREE.Vector3() }; // aiming a touch high: chest up, head clear of the pack
 export const heroReady = Promise.all([assetsReady, gunsReady]).then(() => {
-  looks = ['op', 'swat'].map(id => { const m = makeSoldier(0, id), u = m.userData; // both looks, one shown at a time; they share one gun
-    heroScene.add(m, u.muzzle); u.gun.removeFromParent(); u.muzzle.visible = false; m.visible = false; m.traverse(o => { if (o.isMesh) o.castShadow = true; }); // (made in the game scene; the backdrop owns them)
-    for (const [n, a] of Object.entries(u.act)) a.setEffectiveWeight(n === 'Walk' ? 1 : 0); // mid-stride, rifle up
-    return { m, rest: u.bones.map(b => b.quaternion.clone()) }; }); // the bind pose: restored before every frame's pose, so nothing accumulates
-  showLook(Math.random() < .5 ? 0 : 1); setHero(want, wantSkin);
+  op = makeSoldier(0); const u = op.userData; pose.mesh = op;
+  heroScene.add(op, u.muzzle); u.gun.removeFromParent(); u.muzzle.visible = false; op.traverse(o => { if (o.isMesh) o.castShadow = true; }); // (made in the game scene; the backdrop owns it)
+  for (const [n, a] of Object.entries(u.act)) a.setEffectiveWeight(n === 'Walk' ? 1 : 0); // mid-stride, rifle up
+  rest = u.bones.map(b => b.quaternion.clone()); // the bind pose: restored before every frame's pose, so nothing accumulates
+  setHero(want, wantSkin);
 });
-function showLook(i) { // the menu alternates the soldier's look each time it opens
-  const gun = op?.userData.gun; if (op) op.visible = false;
-  ({ m: op, rest } = looks[i]); op.visible = true; pose.mesh = op; if (gun) op.userData.gun = gun;
-}
 export function setHero(wid, skin = '') { // the chosen class's primary in its skin (its real model; the code-built one if a model failed)
   want = wid; wantSkin = skin; if (!op || gunId === wid + skin) return;
   const u = op.userData; heroScene.remove(u.gun); u.gun = wearSkin(botRifle(wid), wid, skin); u.gun.castShadow = true; heroScene.add(u.gun); gunId = wid + skin;
@@ -44,7 +40,6 @@ export function setHero(wid, skin = '') { // the chosen class's primary in its s
 // windows wider than 1920 px: the backdrop renders at half resolution into a target, then is drawn up to the screen (tone mapped there)
 let rt = null, shift = .19; const quad = new FullScreenQuad(new THREE.MeshBasicMaterial()), sz = new THREE.Vector2();
 export function renderHero() {
-  const now = performance.now(); if (op && now - lastT > 1000) showLook(looks[0].m === op ? 1 : 0); lastT = now; // back on the menu after a match: the other look
   thumbFrame(); renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight); renderer.autoClear = true;
   if (!document.getElementById('loadout').classList.contains('hidden')) return renderSmith(); // the loadout editor: the gunsmith instead of the operator
   if (op) { const u = op.userData; op.position.set(0, 0, 0); op.rotation.set(0, pose.yaw, 0); u.bones.forEach((b, i) => b.quaternion.copy(rest[i])); u.mixer.setTime(.55); u.aimP = pose.pitch; op.updateMatrixWorld(true); poseSoldier(pose, 1 / 60); } // (aim set outright: no ease-in) // a held moment: the same frame every time

@@ -2,7 +2,7 @@
 import { SND, noise, tone } from '../audio/sound.js';
 import { MOVE, RULES } from '../config/tuning.js';
 import { match, view } from '../core/state.js';
-import { S, saveS } from '../core/settings.js';
+import { S } from '../core/settings.js';
 import { V3, clamp } from '../core/util.js';
 import { player } from './characters.js';
 import { KS, activateStreak, openCrate, remote } from './killstreaks.js';
@@ -22,7 +22,6 @@ export function playerStep(h) {
   if (!P.alive) return;
   const live = match.state === 'live';
   if (remote()) { P.vel.set(0, 0, 0); P.vy = 0; return; } // your body stands still while you fly the chopper / missile
-  if (tap('KeyV')) { S.cam = { fp: 'tps', tps: 'chase', chase: 'fp' }[S.cam] || 'fp'; saveS(); } // camera: first person → over the shoulder → chase
   if (live) MYSTREAKS.forEach((id, i) => { if (tap('Digit' + (4 + i)) && KS.inv[id]) activateStreak(id); });
   for (let i = KS.crates.length - 1; i >= 0; i--) { const cr = KS.crates[i]; if (cr.landed && cr.owner === player && cr.mesh.position.distanceTo(P.pos) < 1.8) openCrate(i); }
   for (let i = KS.drops.length - 1; i >= 0; i--) { const d = KS.drops[i]; if (d.position.distanceTo(P.pos) < 1.4) { // Scavenger ammo
