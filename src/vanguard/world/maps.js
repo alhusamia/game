@@ -110,7 +110,7 @@ export const MAPS = {
       for (const x of [-18, 18]) { addBox(x, 0, 3, 44.4, .3, 'paint', 0x4b5157, Y1 - .3); for (const s of [-1.55, 1.55]) addBox(x + s, 0, .1, 44.4, 1, 'paint', RAIL, Y1); }
       // level 2: crane platforms on the mezzanines + a gantry walkway across the hall
       both(0, 34, 14, 9, .3, 'paint', 0x4b5157, Y2 - .3); for (const [x, z] of [[-6.5, 30], [6.5, 30], [-6.5, 38], [6.5, 38]]) both(x, z, .4, .4, Y2 - .3 - Y1, 'paint', 0x4b5157, Y1);
-      for (const x of [-7.05, 7.05]) both(x, 34, .1, 9, 1, 'paint', RAIL, Y2); both(0, 38.45, 14, .1, 1, 'paint', RAIL, Y2); both(4.25, 29.55, 5.5, .1, 1, 'paint', RAIL, Y2); // rails (open where the ladder and the gantry arrive) both(-1.4, 38.5, 1.6, 1.6, 1.2, 'wood', WOOD, Y2); both(3.4, 36, 1.2, 1.2, 1, 'wood', WOOD, Y2);
+      for (const x of [-7.05, 7.05]) both(x, 34, .1, 9, 1, 'paint', RAIL, Y2); both(0, 38.45, 14, .1, 1, 'paint', RAIL, Y2); both(4.25, 29.55, 5.5, .1, 1, 'paint', RAIL, Y2); both(-1.4, 37.6, 1.6, 1.6, 1.2, 'wood', WOOD, Y2); both(3.4, 36, 1.2, 1.2, 1, 'wood', WOOD, Y2); // rails (open where the ladder and the gantry arrive); crates on the platform (the big one against the back rail: at 38.5 it hung half off; behind a comment since the map was made, they never stood)
       addBox(0, 0, 2.2, 59, .3, 'paint', 0x4b5157, Y2 - .3); for (const s of [-1.15, 1.15]) addBox(s, 0, .1, 59, 1, 'paint', RAIL, Y2); // gantry walkway, platform to platform
       // roof: steel trusses, sheet roof with two skylight strips over the hall, hanging lamps
       for (const [z0, z1] of [[-45, -10], [-6, 6], [10, 45]]) deco(0, 13, (z0 + z1) / 2, 122, .25, z1 - z0, 'paint', 0x5d6064);
