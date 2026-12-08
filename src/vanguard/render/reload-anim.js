@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { clamp } from '../core/util.js';
 import { GRENADE, MELEE } from '../config/tuning.js';
-import { grenadeArm, knifeArm, setNadeKind } from './viewmodel.js';
+import { SHELL, grenadeArm, knifeArm, setNadeKind } from './viewmodel.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), ss = x => x * x * (3 - 2 * x);
 const seg = (pr, a, b) => ss(clamp((pr - a) / (b - a), 0, 1));
@@ -22,7 +22,7 @@ function along(pr, pts, out) { // eased travel through waypoints [[pr, position]
 const R0y = u => u.magY; // top of the magwell (the bolt catch sits just above it)
 const SLAP = { ar: 1, dmr: 1 }; // AR-pattern: an empty mag locks the bolt open; a palm on the bolt catch sends it home
 const STYLE = { pistol: 'pistol', sg: 'tube', sr: 'bolt', lmg: 'box' }; // everything else: a rifle / SMG box magazine
-const DROP = [.15, .3]; // an empty mag falls free between these points (then that same mesh comes back up as the new one)
+const DROP = [.15, .3];
 
 function rig(r) { // anchor points in the gun's own space, measured once per gun
   const u = r.userData; if (u.R) return u.R;
@@ -31,7 +31,7 @@ function rig(r) { // anchor points in the gun's own space, measured once per gun
   const grip = V(box.min.x - .014, c.y - (box.max.y - box.min.y) * .2, c.z), chRest = u.ch.position.clone(); // the hand holds the mag by its left side (stays in view)
   return u.R = { rest: V(...u.glove[1]), grip, magRest: u.mag.position.clone(), chRest, below: grip.clone().add(V(-.06, -.17, .05)), pre: grip.clone().add(V(-.01, -.07, .01)), // (below: the fresh mag comes from low in view, not from off-screen)
     ch: V(.03, chRest.y + .01, c.z - .03), // the hand reaches over to rack the charging handle on the right of the receiver (at the rear it would fill the view)
-    catch: V(box.min.x - .02, R0y(u) + .035, c.z - .01), top: V(c.x, box.max.y + .075, c.z), port: V(0, -.06, -.02), fetch: V(-.06, -.17, .06), h: V() };
+    catch: V(box.min.x - .02, R0y(u) + .035, c.z - .01), top: V(c.x, box.max.y + .075, c.z), port: V(0, -.042, -.005), fetch: V(-.06, -.17, .06), h: V() };
 }
 
 export function reloadAnim(r, G, W) { // poses magazine, action and support hand; returns the gun's offset [x, y, z, rx, ry, rz]
@@ -46,16 +46,18 @@ export function reloadAnim(r, G, W) { // poses magazine, action and support hand
   let carry = [], drop = E || pistol; // carry: [from, to] windows where the magazine rides in the hand
   if (style === 'tube') { // shotgun: roll it over, thumb shells one by one into the tube under the receiver, rack the pump if it was empty
     const n = Math.max(1, W.shells || 1), step = (ins - .1) / n, k = (pr - .1) / step, f = k - Math.floor(k), back = E ? .93 : .85, inP = seg(pr, 0, .1) * (1 - seg(pr, back, 1));
-    const sb = bump(pr, .1 + Math.ceil(clamp(k, 0, n)) * step, .05), rack = E ? shake(pr, .87, .08) : 0; // each shell thumbed home nudges the gun; the pump rack kicks it
-    out.splice(0, 6, -.05 * inP, .04 * inP + .008 * sb - .006 * rack, -.04 * inP + .01 * rack, .15 * inP - .025 * sb + .05 * rack, .08 * inP, -.6 * inP + .05 * sb); // rolled port-up toward the left hand, held out (pulled in, the stock filled the view)
+    const sb = k > 0 && k < n ? bump(pr, .1 + (Math.floor(k) + .78) * step, .06) : 0, rack = E ? shake(pr, .87, .08) : 0; // each shell thumbed home nudges the gun; the pump rack kicks it
+    out.splice(0, 6, -.08 * inP, .05 * inP + .008 * sb - .006 * rack, -.04 * inP + .01 * rack, .15 * inP - .025 * sb + .05 * rack, .08 * inP, -.95 * inP + .05 * sb); // rolled port-up toward the left hand, held out (pulled in, the stock filled the view)
     feel(out, pr, -1, back);
     pts.push([0, R.rest], [.08, R.fetch]);
-    const pre = R.port.clone().add(V(-.01, -.05, .04));
-    for (let i = 0; i < n; i++) { const ti = .1 + (i + 1) * step; pts.push([ti - step * .55, R.fetch], [ti - step * .2, pre], [ti, R.port]); }
+    // each shell: up from the pouch into view under the receiver, lined up under the loading port nose-first, then the thumb drives it up
+    // and forward into the tube; the hand drops back for the next. Waypoints are where the shell goes (the hand carries it at SHELL)
+    const at = d => R.port.clone().add(d).sub(SHELL), low = at(V(-.005, -.06, .05)), under = at(V(0, -.016, .012)), home = at(V(0, .012, -.045));
+    for (let i = 0; i < n; i++) { const t0 = .1 + i * step; pts.push([t0, R.fetch], [t0 + step * .4, low], [t0 + step * .6, under], [t0 + step * .82, home]); }
     const pump = E ? seg(pr, .84, .87) * (1 - seg(pr, .88, .91)) : 0;
     pts.push([ins + .1, R.rest]); along(pr, pts, h); h.z += pump * .07;
     u.mag.position.z = u.pumpZ + pump * .07; // u.mag is the pump on the shotgun
-    if (u.handShell) u.handShell.visible = pr > .1 && pr < ins && f > .3;
+    if (u.handShell) u.handShell.visible = pr > .1 && pr < ins && f > .12 && f < .84; // in the fingers from the pouch until it's in the tube
   } else if (style === 'pistol') { // tip it up, the mag drops from the grip, the other hand brings a fresh one up and slaps it in, slide slams home
     const back = E ? .93 : .84, inP = seg(pr, 0, .12) * (1 - seg(pr, back, 1)), j = shake(pr, ins, .14), sl = E ? shake(pr, .88, .1) : 0; // j: the palm drives the mag home; sl: the slide slams
     out.splice(0, 6, -.04 * inP, .07 * inP + .02 * j + .01 * sl, -.02 * inP + .012 * sl, .13 * inP - .12 * j - .1 * sl, .25 * inP, -.35 * inP + .06 * j); // up, muzzle high, grip toward the left hand

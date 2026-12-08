@@ -26,12 +26,13 @@ async function run() {
   const fit = () => { renderer.setSize(1280, 720); composer.setSize(1280, 720); for (const c of [camera, vmCam]) { c.aspect = 16 / 9; c.updateProjectionMatrix(); } }; // (again before each shot: a hidden tab's resize events undo it)
   const shot = async n => { const b = await new Promise(r => { fit(); step(1); renderer.domElement.toBlob(r, 'image/jpeg', .9); }); await fetch(`http://127.0.0.1:${port}/frame/${n}`, { method: 'POST', body: b }); };
   const guns = [...PRIMARIES, 'pistol'];
-  if (new URLSearchParams(location.search).has('reload')) { const log = []; // &reload: each gun's tactical (row 0) and empty (row 1) reload, 10 frames through it: n = 1000 + gun × 100 + row × 50 + k
-    for (const [i, id] of guns.entries()) for (const empty of [0, 1]) {
+  const q = new URLSearchParams(location.search), only = q.get('reload'), N = +(q.get('frames') || 10);
+  if (q.has('reload')) { const log = []; // &reload[=gun]: each gun's (or one gun's) tactical (row 0) and empty (row 1) reload, N (&frames, ≤ 50) frames through it: n = 1000 + gun × 100 + row × 50 + k
+    for (const [i, id] of guns.entries()) for (const empty of [0, 1]) { if (only && id !== only) continue;
       const g = stats(id); SLOT[0] = { G: g, mag: empty ? 0 : 1, reserve: g.reserve }; equip(0);
       Object.assign(player, { yaw: -Math.PI / 2, pitch: -.04 }); player.vel.set(0, 0, 0); W.adsHeld = false; W.reloadT = W.switchT = W.inspectT = 0; step(60);
       W.mag = empty ? 0 : 1; startReload();
-      for (let k = 0; k < 10; k++) { while (W.reloadT > 0 && 1 - W.reloadT / W.reloadDur < k / 10) step(1); log.push([id, empty, k, +W.reloadT.toFixed(2), W.mag]); await shot(1000 + i * 100 + empty * 50 + k); }
+      for (let k = 0; k < N; k++) { while (W.reloadT > 0 && 1 - W.reloadT / W.reloadDur < k / N) step(1); log.push([id, empty, k, +W.reloadT.toFixed(2), W.mag]); await shot(1000 + i * 100 + empty * 50 + k); }
       while (W.reloadT > 0) step(1);
       step(30);
     }

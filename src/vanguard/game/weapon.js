@@ -47,7 +47,6 @@ export function playerFire() {
   netShot(P, first.point); // online: the others draw this shot
   const mz = muzzleWorld();
   if (kcHit) startKillcam(mz, kcHit[0], kcHit[1]);
-  if (bu) { bu.kick = 1; bu.flashT = G.quiet ? .02 : .05; bu.flashK = gf.flash; bu.flashQ = G.quiet; }
   if (gf.tracer && W.shots % gf.tracer === 0) tracer(mz, first.point); for (const q of pel) tracer(mz, q); // the shotgun: a few pellets' streaks
   if (gf.trail && !G.quiet) trail(mz.clone().addScaledVector(aimDir, 1.5), first.point); // starts out past the barrel: at the eye it would be a wide smear
   puff(mz.clone().addScaledVector(aimDir, .1), 0xc9c4bb, { size: .05 * gf.flash, grow: 5, life: 1, rise: .3, alpha: G.quiet ? .1 : .16, v: aimDir.clone().multiplyScalar(.8) }); // muzzle smoke

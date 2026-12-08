@@ -108,11 +108,13 @@ export const knifeArm = (() => {
   a.visible = false; vm.add(a); return a;
 })();
 export function attachFlash(w) { flash.position.copy(w.userData.muzzle); flash.position.z -= .01; w.add(flash); } // the one muzzle flash, moved onto whichever gun is out
+export const SHELL = new THREE.Vector3(0, .032, -.01); // a shotgun shell in the support hand's fingers while loading (hand space)
 export function buildViewmodel(g) { // the equipped gun + gloved hands + muzzle flash
   const w = makeWeapon(g.id, g.att);
   w.userData.glove.forEach((p, i) => { const h = makeHand(i === 1, p, g.id); h.userData.hand = true; w.add(h); if (i) { w.userData.lhand = h; h.visible = g.id !== 'pistol'; } if (arms.root) h.traverse(o => { if (o.isMesh) o.visible = false; }); }); // real arms (render/arms.js): the code-built hands only mark where the hands go // support hand: its own object, it does the reloads (the pistol's only shows up to reload)
   if (g.id === 'sg') { const s = new THREE.Mesh(new THREE.CylinderGeometry(.0105, .0105, .066, 14), new THREE.MeshStandardMaterial({ color: 0x9a2020, roughness: .6 })); // a shell in the fingers while loading
-    s.rotation.x = Math.PI / 2; s.position.set(.0, .032, -.01); s.visible = false; w.userData.lhand.add(s); w.userData.handShell = s; }
+    s.rotation.x = Math.PI / 2; s.position.copy(SHELL); s.visible = false; w.userData.lhand.add(s); w.userData.handShell = s;
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(.0112, .0112, .014, 14), new THREE.MeshStandardMaterial({ color: 0xb08d3e, metalness: .8, roughness: .35 })); head.position.y = .027; s.add(head); } // brass head at the back (the nose goes in first)
   attachFlash(w); flash.userData.keep = true;
   if (wearReal(w, g.id)) { wearSkin(w, g.id, g.skin); attachFlash(w); return w; } // (again: the muzzle moved onto the real barrel's end) // a real model (render/gun-models.js): nothing left to merge
   // one draw per material for every part that doesn't move on its own (~70 draws → ~15); the magazine / pump, bolt / slide stay separate
