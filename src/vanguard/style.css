@@ -142,7 +142,7 @@ tr.me td{background:var(--accent-soft)}
 #podium{position:absolute;inset:0;pointer-events:none;overflow:hidden}#results:not(.podium) #podium{display:none}
 .pod{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:2px;opacity:0;transition:opacity 400ms var(--ease-out);white-space:nowrap;text-shadow:0 1px 6px rgba(0,0,0,.8)}
 .pod.in{opacity:1}.pod b{font-family:var(--font-display,inherit);font-size:28px;letter-spacing:.06em;color:var(--text-primary)}.pod.p1 b{font-size:40px;color:var(--accent)}
-.pod span{font-size:16px;font-weight:700}.pod i{font-style:normal;font-size:13px;color:var(--text-secondary)}
+.pod span{font-size:16px;font-weight:700;max-width:calc(33vw - 8px);overflow:hidden;text-overflow:ellipsis}.pod i{font-style:normal;font-size:13px;color:var(--text-secondary)}
 .xprow{display:flex;justify-content:space-between;padding:4px 0;font-size:13px;color:var(--text-secondary);animation:slideL 260ms var(--ease-out) both}
 @keyframes slideL{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
 .lvrow{display:flex;gap:12px;align-items:center;margin-top:12px}
