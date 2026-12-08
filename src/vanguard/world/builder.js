@@ -30,7 +30,7 @@ export const WALL = 0xa49e92, CONC = 0x7d7f82, WOOD = 0x7a5a3a, MET = 0x3f474f;
 export const propGeos = [], lampGeos = [];
 export const tint = (g, color) => { const c = new THREE.Color(color), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
 export const barrelList = []; // oil drums: drawn and moved by world/props.js (knocked about by shots and blasts offline); the box is what you bump into
-function barrel(x, z, color) {
+export function barrel(x, z, color) {
   const box = { min: new V3(x - .32, 0, z - .32), max: new V3(x + .32, .92, z + .32), surf: 'metal' };
   boxes.push(box); barrelList.push(box.prop = { x, z, color, box });
 }

@@ -9,7 +9,7 @@ import { MODEL_MAPS, fitModel } from './model-maps.js';
 import SLUM from './mapdata/slum.json';
 import CITY from './mapdata/city.json';
 import SCHOOL from './mapdata/school.json';
-import { BOUNDS, CONC, MET, WALL, WOOD, addBox, perimeter, solid, barrels, bldg, both, deco, lampGeos, propGeos, stall, tint } from './builder.js';
+import { BOUNDS, CONC, MET, WALL, WOOD, addBox, perimeter, solid, barrel, barrels, bldg, both, deco, lampGeos, propGeos, stall, tint } from './builder.js';
 import { addTarget, rangeSign } from '../game/targets.js';
 
 export const MAPS = {
@@ -44,8 +44,8 @@ export const MAPS = {
       // gantry crane over mid: 4 legs, top beams, cab + a container hanging from it (high parts don't block movement)
       for (const [x, z] of [[-5, -9], [5, -9]]) both(x, z, .9, .9, 11, 'paint', YEL);
       for (const z of [-9, 9]) addBox(0, z, 11.8, 1, 1, 'paint', YEL, 11);
-      both(-5, 0, 1, 19, 1, 'paint', YEL, 11); addBox(0, 0, 3, 4, 1.8, 'metal', 0x2f3237, 9.4);
-      deco(0, 9.2, 0, .08, .9, .08, 'metal', 0x222222); deco(0, 6, 0, 6, 2.6, 2.4, 'container', ORG);
+      both(-5, 0, 1, 19, 1, 'paint', YEL, 11); addBox(0, 0, 9, 1, 1, 'paint', YEL, 11); addBox(0, 0, 3, 4, 1.8, 'metal', 0x2f3237, 9.4);
+      deco(0, 8.6, 0, .08, .8, .08, 'metal', 0x222222); deco(0, 6, 0, 6, 2.6, 2.4, 'container', ORG); // (the cab hangs from a girder across the middle, the container from it by its cable: both had hung on nothing)
       addBox(0, 0, 6, 2.4, 2.6, 'container', BLU);                                   // mid container under the crane
       both(-6, 3, 1.4, 1.4, 1.2, 'wood', WOOD); both(-7, -3.4, 2.4, .6, 1, 'concrete', CONC);
       box(-24, -6, RED); box(-12, -6, GRN); box(-18, 6, WHT, ORG); box(-6, 6, GRY);  // inner rows (z = ±6)
@@ -89,7 +89,7 @@ export const MAPS = {
         for (const y of [.12, 1.45, 2.75]) for (const s of [-1, 1]) deco(x, y, z + s * .55, 6, .12, .06, 'paint', ORANGE);
         for (const y of [.24, 1.57]) for (const dx of [-2, 0, 2]) { const kind = Math.random(); if (kind < .45) deco(x + dx, y, z, 1.5, 1.05, 1, 'wood', WOOD); else if (kind < .8) for (const o of [-.4, .4]) deco(x + dx + o, y, z, .7, rnd(.5, .9), .9, 'paint', 0xa98a5e); else deco(x + dx, y, z, 1.6, .9, .95, 'paint', 0x3e6f9e); } };
       for (const [x, z] of [[-10, 8], [-22, 8], [-34, 8], [10, 8], [22, 8], [-16, 15], [16, 15], [-4, 15]]) { rack(x, z); rack(-x, -z); }
-      both(0, 0, 4, 4, 2.4, 'metal', 0x3d4a55); both(-28, 0, 1.6, 1.6, 1.4, 'wood', WOOD); both(-14, -1, 2.4, .8, 1.1, 'concrete', CONC); both(-40, 3, 6, 2.4, 2.6, 'container', 0x2f6db5);
+      addBox(0, 0, 4, 4, 2.4, 'metal', 0x3d4a55); both(-28, 0, 1.6, 1.6, 1.4, 'wood', WOOD); both(-14, -1, 2.4, .8, 1.1, 'concrete', CONC); both(-40, 3, 6, 2.4, 2.6, 'container', 0x2f6db5); // (the centre block: addBox, not both: its mirror is itself, and drawn twice its faces fought)
       // --- loading docks (spawns): trailers backed up to the roller doors ---
       for (const z of [-24, -8, 10]) { both(-50, z, 8, 2.6, 3.4, 'container', [0xb5452f, 0xe6e6e6, 0x3d8a5a][Math.abs(z) % 3]); both(-55.6, z, 2.6, 2.4, 2.2, 'paint', 0x2b2d30); }
       for (const z of [-24, -8, 10]) for (const m of [1, -1]) deco(-59.9 * m, 0, z * m, .1, 4.6, 4, 'container', 0x6b7076); // roller doors (in the wall: visual only)
@@ -144,7 +144,7 @@ export const MAPS = {
         const x = LINE + d; rangeSign(x, -27.4, `${d} m`);
         kinds.split('').forEach((k, i) => { if (k === 'm') addTarget('mover', x, lanes[i], { span: 2.3, speed: 2 }); else addTarget(k === 's' ? 'steel' : 'paper', x, lanes[i]); });
       }
-      barrels([[-37, -26, 0x2b4f7a], [-36.4, -25.6, 0x8c2a22]]);
+      barrel(-37, -26, 0x2b4f7a); barrel(-36.4, -25.6, 0x8c2a22); // (one pair: barrels() mirrors them, and the mirror pair stood buried in the berm)
     } },
 };
 { const d = MAPS.depot, P = (x, y, z) => new V3(x, y, z); // Depot's level links: stair flights (foot → top) and ladders (hang point → over the top)
