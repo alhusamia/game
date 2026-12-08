@@ -102,11 +102,11 @@ function botFire(b) { // (bots only run on the host when online; netShot shows t
   const o = eye(b), aim = fromAngles(b.yaw, b.pitch), hitsOn = new Map(); let hit, dir = aim;
   for (let i = 0; i < G2.pellets; i++) {
     dir = coneDir(aim, (G2.ads.base + 1.6 + G2.pelletSpread) * DEG / 2); const hh = resolveShot(o, dir, b); hit ||= hh;
-    if (hh.target) { const e = hitsOn.get(hh.target) || { dmg: 0, head: false, dir, part: hh.part }, d1 = partDmg(G2, hh.part) * falloff(hh.t, G2); e.dmg += d1; e.head ||= hh.part === 'head'; hitsOn.set(hh.target, e);
+    if (hh.target) { const e = hitsOn.get(hh.target) || { dmg: 0, head: false, dir, part: hh.part, point: hh.point }, d1 = partDmg(G2, hh.part) * falloff(hh.t, G2); e.dmg += d1; e.head ||= hh.part === 'head'; hitsOn.set(hh.target, e);
       if (hh.target !== player && hh.target.protectT <= 0 && foe(hh.target, b)) blood(hh.point, dir, clamp(d1 / 32, .45, 1.8), hh.part === 'head'); } // your own hits: the screen goes red instead
     else if (hh.normal) { burst(hh.point, hh.normal, hh.surf, dir); if (i === 0) SND.impact(hh.surf, hh.point); shotProp(hh.box, hh.point, dir, G2.body); }
   }
-  for (const [t, e] of hitsOn) { const dmg = Math.round(e.dmg); damage(t, dmg, b, e.head, undefined, undefined, e.dir, e.part); }
+  for (const [t, e] of hitsOn) { const dmg = Math.round(e.dmg); if (t !== player && t.protectT <= 0 && foe(t, b)) SND.fleshAt(e.point, dmg); damage(t, dmg, b, e.head, undefined, undefined, e.dir, e.part); } // (you being hit: the hurt sound instead)
   if (player.alive && foe(b, player) && !hitsOn.has(player)) { // a near miss: the round cracks / whizzes past your head
     const e = eye(player), s = clamp(e.clone().sub(o).dot(aim), 0, hit.t), c = o.clone().addScaledVector(aim, s), m = c.distanceTo(e);
     if (m < 2.5 && s > 5) SND.whiz(c, m);

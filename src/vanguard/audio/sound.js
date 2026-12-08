@@ -111,10 +111,14 @@ export const SND = {
     else if (surf === 'wood') { tone(240, .06, { to: 120, vol: .08 * v }); noise(.05, { freq: 900, vol: .06 * v }); }
     else noise(.05, { freq: 3500, type: 'highpass', vol: .05 * v });
   },
-  flesh(dmg, d, kill) { // your round landing in a body: a thud weighted by the hit (a pistol slaps, a rifle thumps, a sniper / full shotgun hit punches), later and duller with distance; a long-range kill (35 m+) adds a muffled far-off thud through the reverb
-    const w = clamp(dmg / 60, .4, 1.1), v = clamp(1 - d / 70, .3, 1), at = d / 343;
-    tone(175 - 45 * w, .07 + .05 * w, { to: 70 - 15 * w, vol: .28 * w * v, delay: at }); noise(.045 + .03 * w, { freq: 1100 - 350 * w, type: 'bandpass', q: .9, vol: .25 * w * v, delay: at });
+  flesh(dmg, d, kill, pan = 0, k = 1) { // your round landing in a body: a thud weighted by the hit (a pistol slaps, a rifle thumps, a sniper / full shotgun hit punches), later and duller with distance; a long-range kill (35 m+) adds a muffled far-off thud through the reverb
+    const w = clamp(dmg / 60, .4, 1.1), v = clamp(1 - d / 70, .3, 1) * k, at = d / 343;
+    tone(175 - 45 * w, .07 + .05 * w, { to: 70 - 15 * w, vol: .28 * w * v, delay: at, pan }); noise(.045 + .03 * w, { freq: (1100 - 350 * w) * (1 - d / 120), type: 'bandpass', q: .9, vol: .25 * w * v, delay: at, pan });
     if (kill && d >= 35) { noise(.6, { freq: 420, to: 110, vol: .14, delay: at + .04, attack: .01, bus: verb }); tone(62, .4, { to: 40, vol: .1, delay: at + .04, bus: verb }); }
+  },
+  fleshAt(pos, dmg) { // someone else's round landing in a body near you (bots shooting each other): the same thud, softer, from where it happened, gone past 45 m
+    const d = pos.distanceTo(camera.position); if (d > 45) return;
+    const rel = angDiff(Math.atan2(-(pos.x - camera.position.x), -(pos.z - camera.position.z)), player.yaw); this.flesh(dmg, d, false, -Math.sin(rel) * .8, .55 * (1 - d / 45));
   },
   hit(kind) {
     if (kind === 'headkill') { tone(3400, .2, { type: 'triangle', vol: .14 }); tone(5100, .12, { type: 'sine', vol: .06 }); noise(.03, { freq: 6000, type: 'highpass', vol: .09 }); tone(1600, .05, { type: 'triangle', vol: .11, delay: .06 }); tone(2400, .1, { type: 'triangle', vol: .11, delay: .11 }); tone(95, .22, { to: 50, vol: .3 }); } // the helmet dink, the kill chirp after it, a low thump under both

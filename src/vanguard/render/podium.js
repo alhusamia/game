@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { SND } from '../audio/sound.js';
 import { FFA } from '../config/modes.js';
+import { validAtt } from '../config/weapons.js';
 import { S } from '../core/settings.js';
 import { $, esc } from '../core/util.js';
 import { CLASSES } from '../game/loadout.js';
@@ -40,7 +41,7 @@ export function showPodium(top) {
   const used = [0, 0]; t0 = performance.now() / 1000;
   shown = top.slice(0, 3).map((c, i) => {
     const look = c.team ? 1 : 0, g = soldier(look, used[look]++), u = g.userData;
-    u.gun.removeFromParent(); const cl = c.isPlayer && (CLASSES[S.cls] || CLASSES[0]); u.gun = cl ? wearSkin(botRifle(cl.primary), cl.primary, cl.skin) : botRifle(c.wid || 'ar'); u.gun.castShadow = true; pScene.add(u.gun); g.visible = true; // (you: your class's gun in its skin; others: theirs, or an AR when not known, online)
+    u.gun.removeFromParent(); const cl = c.isPlayer && (CLASSES[S.cls] || CLASSES[0]); u.gun = cl ? wearSkin(botRifle(cl.primary, validAtt(cl.primary, cl.att)), cl.primary, cl.skin) : botRifle(c.wid || 'ar'); u.gun.castShadow = true; pScene.add(u.gun); g.visible = true; // (you: your class's gun in its skin, with its attachments; others: theirs, or an AR when not known, online)
     return { c, g, i, pose: { mesh: g, yaw: SLOT[i].yaw, pitch: -.55, alive: true, target: null, aimHold: false, pos: new THREE.Vector3(SLOT[i].x, SLOT[i].h, 0), slideK: 0, onGround: true, vel: new THREE.Vector3() }, lit: false };
   });
   $('podium').innerHTML = shown.map(({ c, i }) => `<div class="pod p${i + 1}"><b>${['1ST', '2ND', '3RD'][i]}</b><span class="${FFA ? '' : c.team ? 'tb' : 'ta'}">${esc(c.name)}</span><i class="mono">${c.kills} / ${c.deaths}</i></div>`).join('');
@@ -57,7 +58,8 @@ export function renderPodium() {
     s.g.position.copy(p.pos); s.g.rotation.set(0, p.yaw, 0); u.bones.forEach((b, j) => b.quaternion.copy(u.rest[j])); u.mixer.setTime(t * .9 + s.i); s.g.updateMatrixWorld(true); poseSoldier(p, 1 / 60); // idle, each a different moment of it
   }
   const a = w / h, d = Math.max(7.6, 2.5 / Math.tan(Math.atan(Math.tan(THREE.MathUtils.degToRad(15)) * a))), dz = d * (1 + .12 * (1 - ease(Math.min(1, t / 2.4)))); // fits the three across (narrow windows step back); a slow push in
-  cam.aspect = a; cam.position.set(0, 1.85, dz); cam.lookAt(0, 1.5, 0); // (room above for the names) cam.updateProjectionMatrix();
+  const m = ease(THREE.MathUtils.clamp((t - SLOT[0].at - .4) / 2.5, 0, 1)), ang = -.18 * m, r = dz * (1 - .22 * m); // once 1st is lit: a slow arc round the winner, closing in, settled as the card comes in
+  cam.aspect = a; cam.updateProjectionMatrix(); cam.position.set(Math.sin(ang) * r, 1.85 + .05 * m, Math.cos(ang) * r); cam.lookAt(0, 1.5 + .12 * m, 0); // (room above for the names)
   renderer.render(pScene, cam);
   for (const s of shown) { const el = labels[s.i]; if (!el) continue; s.g.userData.B.HeadTop_End.getWorldPosition(_v); _v.y += .28; _v.project(cam); el.style.transform = `translate(${(_v.x + 1) / 2 * w}px,${(1 - _v.y) / 2 * h}px) translate(-50%,-100%)`; }
 }

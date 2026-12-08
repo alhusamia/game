@@ -17,8 +17,8 @@ import { buildRagdoll, dropRagdoll } from '../world/ragdoll.js';
 const BOTMAT = { tan: std(0x8a7556, { roughness: .75 }), dark: std(0x1f2022, { metalness: .4, roughness: .55 }), metal: std(0x5a5b5d, { metalness: .8, roughness: .35 }) }, _hsl = {};
 const simpleMat = mt => { if (mt.transparent) return null; mt.color.getHSL(_hsl); return _hsl.s > .2 && _hsl.h > .04 && _hsl.h < .16 ? BOTMAT.tan : _hsl.l > .2 ? BOTMAT.metal : BOTMAT.dark; };
 const botGunCache = {};
-export function botRifle(wid = 'ar') {
-  if (hasReal(wid)) { const w = makeWeapon(wid), g = new THREE.Group(); if (wearReal(w, wid)) { for (const o of [...w.children]) if (!o.userData.att && !o.userData.real) o.removeFromParent(); // the real model, no hands / stand-ins
+export function botRifle(wid = 'ar', att = {}) { // att: the attachments to fit (the real model only: the merged code-built stand-in is cached plain)
+  if (hasReal(wid)) { const w = makeWeapon(wid, att), g = new THREE.Group(); if (wearReal(w, wid)) { for (const o of [...w.children]) if (!o.userData.att && !o.userData.real) o.removeFromParent(); // the real model, no hands / stand-ins
       w.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.add(w); g.userData.len = w.userData.len; return g; } }
   if (!botGunCache[wid]) {
     const r = makeWeapon(wid), byMat = new Map(); r.updateMatrixWorld(true);
