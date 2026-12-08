@@ -7,20 +7,20 @@ import { chars, eye } from './characters.js';
 import { resetWeapon } from './loadout.js';
 import { los } from '../world/collision.js';
 import { SPAWNS } from '../world/maps.js';
-import { freeAt } from '../world/nav.js';
+import { findPath, freeAt } from '../world/nav.js';
 import { hostSpawned } from '../net/sync.js';
 
-// spawn pool: each team's home spawns on its short edge, plus "field" spawns spread over open ground (point-mirrored, so
+// spawn pool: each team's home spawns on its short edge, plus "field" spawns spread over open ground (point-mirrored where both are open and have a way out, so
 // both teams get the same choices). Home is preferred while it is safe; the field takes over when home is contested (spawn flip)
 // and in FFA, where 12 players would otherwise share 14 predictable spots.
 let POOL = null;
 function pool() {
   if (POOL) return POOL;
   POOL = SPAWNS.map(p => Object.assign(p, { home: p.x < 0 ? 0 : 1, usedT: -99 }));
-  const open = (x, z) => [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([dx, dz]) => freeAt(new V3(x + dx, 0, z + dz))); // room to move, not wedged in a corner
+  const open = (x, z) => [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([dx, dz]) => freeAt(new V3(x + dx, 0, z + dz))) && findPath(new V3(x, 0, z), SPAWNS[0]).length > 0; // room to move, not wedged in a corner, and a way out (not inside a sealed hut: on Slums bots spawned in one and stood there)
   for (let x = -30; x <= -3; x += 4.5) for (let z = -25; z <= 25; z += 4.5) {
     const px = x + rnd(-.6, .6), pz = z + rnd(-.6, .6);
-    if (open(px, pz)) POOL.push(Object.assign(new V3(px, 0, pz), { home: -1, usedT: -99 }), Object.assign(new V3(-px, 0, -pz), { home: -1, usedT: -99 }));
+    for (const [x, z] of [[px, pz], [-px, -pz]]) if (open(x, z)) POOL.push(Object.assign(new V3(x, 0, z), { home: -1, usedT: -99 })); // each checked: the model maps aren't mirrored, and a mirror point can land in a wall
   }
   return POOL;
 }
