@@ -17,7 +17,7 @@ async function bake() {
   // 1. every triangle, sampled at a quarter voxel: a voxel blocks a standing body if any surface passes through 0.3–1.9 m; its height is the highest surface
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), q = new THREE.Vector3();
   const mark = (x, y, z) => { const i = Math.floor((x + W / 2) / C), j = Math.floor((z + D / 2) / C); if (i < 0 || j < 0 || i >= NX || j >= NZ) return; const n = i + j * NX; if (y > top[n]) top[n] = y; if (y > .3 && y < 1.9) body[n] = 1; };
-  g.traverse(o => { if (!o.isMesh) return; const pos = o.geometry.attributes.position, idx = o.geometry.index, tri = (idx ? idx.count : pos.count) / 3;
+  g.traverse(o => { if (!o.isMesh || (cfg.noCollide || []).some(n => o.userData.src.includes(n))) return; const pos = o.geometry.attributes.position, idx = o.geometry.index, tri = (idx ? idx.count : pos.count) / 3;
     for (let t = 0; t < tri; t++) { const [i0, i1, i2] = [0, 1, 2].map(k => idx ? idx.getX(t * 3 + k) : t * 3 + k); a.fromBufferAttribute(pos, i0); b.fromBufferAttribute(pos, i1); c.fromBufferAttribute(pos, i2);
       const n = Math.min(200, Math.ceil(Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)) / (C * .5)));
       for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) { q.copy(a).multiplyScalar(1 - (u + v) / n).addScaledVector(b, u / n).addScaledVector(c, v / n); mark(q.x, q.y, q.z); } } });
