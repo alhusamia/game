@@ -43,7 +43,7 @@ export function playerFire() {
   }
   let kcHit = null; // a headshot kill: the bullet cam starts once the muzzle position is known
   for (const [t, e] of hitsOn) { if (t.protectT > 0) continue; /* spawn-protected: no fake hitmarker */ const dmg = Math.round(e.dmg), k = damage(t, dmg, P, e.head, undefined, undefined, e.dir, e.part), cam = k && e.head && !kcHit && killcamReady();
-    hitmarker(k ? (e.head && !cam ? 'headkill' : 'kill') : e.head ? 'head' : 'body'); dmgNumber(e.point, dmg, e.head, k); if (cam) kcHit = [e.point, t]; } // (a headshot kill the bullet cam will show gets its HEADSHOT there)
+    hitmarker(k ? (e.head && !cam ? 'headkill' : 'kill') : e.head ? 'head' : 'body'); SND.flesh(dmg, e.point.distanceTo(o), k); dmgNumber(e.point, dmg, e.head, k); if (cam) kcHit = [e.point, t]; } // (a headshot kill the bullet cam will show gets its HEADSHOT there)
   netShot(P, first.point); // online: the others draw this shot
   const mz = muzzleWorld();
   if (kcHit) startKillcam(mz, kcHit[0], kcHit[1]);
