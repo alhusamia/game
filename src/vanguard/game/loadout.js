@@ -18,7 +18,7 @@ for (const [i, c] of CLASSES.entries()) { c.perks ||= { ...DEF_CLASSES[i % 3].pe
 export let PK = new Set(), MYSTREAKS = ['uav', 'care', 'air'];
 export const has = id => PK.has(id);
 export const streakCost = id => STREAKS[id].kills - (has('hard') ? 1 : 0);
-export const unlocked = wid => prof.level >= WEAPONS[wid].unlock;
+export const unlocked = wid => S.allGuns || prof.level >= WEAPONS[wid].unlock; // (Settings › Free weapons: no level needed)
 export const classWeapon = c => unlocked(c.primary) ? c.primary : 'ar'; // a class whose gun is still locked plays with the AR-15
 export let rifle = new THREE.Group(), POSE = { hip: [0, 0, 0], ads: [0, 0, 0], sprint: [0, 0, 0] }; vm.add(rifle);
 const BUILT = new Map();

@@ -1,7 +1,7 @@
 // Player settings + profile (levels / XP), saved in localStorage.
 
 // ---------- settings + profile (saved in this browser) ----------
-export const DEF = { sens: 1, ads: .6, fov: 90, invert: false, shake: true, killcam: true, volume: .8, diff: 1, gfx: true, cls: 0, map: 'foundry', mode: 'tdm', motion: 100, flash: 100 }; // motion: camera bob / lean / landing dip, %
+export const DEF = { sens: 1, ads: .6, fov: 90, invert: false, shake: true, killcam: true, volume: .8, diff: 1, gfx: true, cls: 0, map: 'foundry', mode: 'tdm', motion: 100, flash: 100, allGuns: false }; // motion: camera bob / lean / landing dip, %; allGuns: 'Free weapons', every gun open whatever the level
 export const S = Object.assign({}, DEF, JSON.parse(localStorage.getItem('vanguard-settings') || '{}'));
 export const flashK = () => (S.flash ?? 100) / 100; // 'Flashes' setting: scales muzzle flashes, explosion light and the killcam flash (photosensitive players)
 export const saveS = () => localStorage.setItem('vanguard-settings', JSON.stringify(S)); // hostility: every other player in FFA, the other team otherwise

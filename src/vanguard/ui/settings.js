@@ -2,6 +2,7 @@
 import { SND, applyVolume } from '../audio/sound.js';
 import { DEF, S, saveS } from '../core/settings.js';
 import { $ } from '../core/util.js';
+import { renderClasses } from './loadout-editor.js';
 
 // settings panel (live preview, saved)
 const SET_ROWS = [
@@ -9,6 +10,7 @@ const SET_ROWS = [
   ['ads', 'ADS sensitivity', 'Multiplier while aiming down sights', .1, 2, .05],
   ['fov', 'Field of view', 'Horizontal field of view in degrees', 70, 110, 1],
   ['volume', 'Master volume', 'Overall game volume', 0, 1, .05],
+  ['allGuns', 'Free weapons', 'Every gun unlocked, whatever your level: pick any of them for a class in Loadouts'],
   ['invert', 'Invert Y', 'Moving the mouse up looks down'],
   ['motion', 'Camera motion', 'How much the view bobs, leans and dips as you move (%)', 0, 100, 5],
   ['flash', 'Flashes', 'Brightness of muzzle flashes, explosion light and the killcam flash. Lower it if bright flashes bother you (%)', 0, 100, 5],
@@ -25,7 +27,7 @@ export function openSettings() {
     ? `<label class="set"><span>${label}<span class="sm">${desc}</span></span><span></span><input type="checkbox" data-k="${key}" ${S[key] ? 'checked' : ''}></label>`
     : `<label class="set"><span>${label}<span class="sm">${desc}</span></span><input type="range" data-k="${key}" min="${min}" max="${max}" step="${st}" value="${S[key]}"><output class="mono">${S[key]}</output></label>`).join('');
   for (const el of $('setRows').querySelectorAll('input, select')) el.oninput = () => {
-    S[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.tagName === 'SELECT' ? el.value : +el.value; if (el.nextElementSibling) el.nextElementSibling.textContent = el.value; saveS(); applyVolume();
+    S[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.tagName === 'SELECT' ? el.value : +el.value; if (el.nextElementSibling) el.nextElementSibling.textContent = el.value; saveS(); applyVolume(); if (el.dataset.k === 'allGuns') renderClasses(); // (the class cards' "unlocks at level" lines)
   };
   $('setRows').querySelector('input').focus();
 }
