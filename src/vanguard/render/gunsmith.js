@@ -25,15 +25,40 @@ export function gunModel(id, att = {}, skin = '') {
   const b = new THREE.Box3(); w.updateMatrixWorld(true); w.traverseVisible(o => { if (o.isMesh && o.material.visible !== false) b.expandByObject(o, true); }); const g = new THREE.Group(); // (attachments included: a suppressor stays in frame)
   w.position.copy(b.getCenter(new THREE.Vector3())).negate(); g.add(w); g.scale.setScalar(1 / (b.max.z - b.min.z)); return g;
 }
-let cur = null, curKey = '';
+let cur = null, curKey = '', shownAt = 0, low = -.15;
 export function showGun(id, att = {}, skin = '') { // (rebuilt only when the gun, its attachments or skin change)
   const k = id + JSON.stringify(att) + skin; if (k === curKey) return; curKey = k;
   if (cur) holder.remove(cur); cur = gunModel(id, att, skin); holder.add(cur);
+  shownAt = performance.now() / 1000; low = new THREE.Box3().setFromObject(cur).min.y; // (the stand sits under the gun's lowest point)
 }
 export function renderSmith() { // the drawer covers the left; the gun turns in the space on the right
+  stand.visible = false; holder.position.y = 0; holder.scale.setScalar(1);
   const t = performance.now() / 1000, w = innerWidth, h = innerHeight; holder.rotation.set(0, Math.sin(t * .45) * .38, Math.sin(t * .3) * .03);
   smithScene.background = new THREE.Color(BG); cam.aspect = w / h; cam.setViewOffset(w, h, -w * .21 * Math.min(1, (w / h - 1) / .78), -h * .04, w, h);
   renderer.render(smithScene, cam);
+}
+
+// the weapon pick's stand (deploy screen, render/showcase.js): a dark turntable with a lit red rim and a pool of light under it. A newly
+// picked gun spins in and settles onto it, then sways slowly to show both ends; drawn over the map's art, in the space right of the pick panel
+const stand = new THREE.Group(), standCam = new THREE.PerspectiveCamera(24, 1, .05, 50), RIM = new THREE.MeshBasicMaterial({ color: 0xe5482e, toneMapped: false }); // (= --m-red)
+{
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(.34, .355, .03, 72), new THREE.MeshStandardMaterial({ color: 0x1a1c1e, metalness: 0, roughness: .8, envMapIntensity: .15 }));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.343, .004, 8, 96), RIM); ring.rotation.x = Math.PI / 2; ring.position.y = .016;
+  const cv = Object.assign(document.createElement('canvas'), { width: 128, height: 128 }), g = cv.getContext('2d'), grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grad.addColorStop(0, 'rgba(255,240,225,.55)'); grad.addColorStop(.45, 'rgba(229,72,46,.16)'); grad.addColorStop(1, 'rgba(229,72,46,0)'); g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  pool.rotation.x = -Math.PI / 2; pool.position.y = -.02; stand.add(pool, top, ring); stand.visible = false; smithScene.add(stand);
+}
+const ease = x => 1 - (1 - x) ** 3;
+export function renderStand(left = 0) { // left: px the pick panel covers; the gun is centred in the rest, a little above the middle
+  const t = performance.now() / 1000, w = innerWidth, h = innerHeight, k = ease(Math.min(1, (t - shownAt) / 1.3)), T = Math.tan(THREE.MathUtils.degToRad(12));
+  holder.rotation.set(0, .6 * Math.sin((t - shownAt) * .4) - Math.PI * 2 * (1 - k), .025 * Math.sin(t * .7)); // one full spin as it lands, then a slow sway round its side (a full turn kept showing it end-on)
+  holder.scale.setScalar(.7 + .3 * k); holder.position.y = .06 * (1 - k) ** 2 + .012 * Math.sin(t * 1.4); // grows as it settles onto the stand (small while it turns end-on: in frame), then hovers a breath above it
+  stand.visible = true; stand.position.y = low - .07; RIM.color.setRGB(.9 + 1.6 * (1 - k), .28 + .6 * (1 - k), .18 + .5 * (1 - k)); // the rim flares as it lands
+  const room = Math.max(200, w - left), d = Math.max(2.5, h / (2 * T * .72 * room)); // the gun (1 m) no wider than 72 % of the room it has
+  standCam.position.set(d, d * .19, 0); standCam.lookAt(0, low * .5, 0); standCam.aspect = w / h;
+  standCam.setViewOffset(w, h, -(left + room / 2 - w / 2), h * .1, w, h); standCam.updateProjectionMatrix();
+  smithScene.background = null; renderer.render(smithScene, standCam);
 }
 
 // weapon-card pictures: id → JPEG data URL
@@ -43,7 +68,7 @@ export function requestThumbs(ids) { gunsReady.then(() => { want = ids; }); }
 export function thumbFrame() { // called at the start of a menu frame: draw each gun into a corner of the canvas, copy it out; the frame's render then paints over it
   if (!want) return; const ids = want; want = null;
   const W = 320, H = 128, px = renderer.getPixelRatio(), cv = Object.assign(document.createElement('canvas'), { width: W, height: H }), ctx = cv.getContext('2d'), src = renderer.domElement;
-  const keep = cur; if (keep) keep.visible = false; holder.rotation.set(0, 0, 0); smithScene.background = new THREE.Color(CARD);
+  const keep = cur; if (keep) keep.visible = false; stand.visible = false; holder.position.y = 0; holder.scale.setScalar(1); holder.rotation.set(0, 0, 0); smithScene.background = new THREE.Color(CARD);
   renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.setScissorTest(true);
   for (const id of ids) { if (thumbs[id]) continue; const g = gunModel(id); holder.add(g); renderer.render(smithScene, thumbCam); holder.remove(g);
     ctx.drawImage(src, 0, src.height - H * px, W * px, H * px, 0, 0, W, H); thumbs[id] = cv.toDataURL('image/jpeg', .85); }

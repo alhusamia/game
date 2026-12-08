@@ -159,7 +159,7 @@ kbd{font:700 10px/1 var(--m-display);border:1px solid var(--m-line-2);border-rad
 .m-panel::-webkit-scrollbar{width:8px}.m-panel::-webkit-scrollbar-thumb{background:var(--m-line-2)}
 
 /* deploy screen: the map's art, the mode's rules, a tip, the bar while the scene warms */
-#loading{display:block;background:transparent;color:var(--m-text)} /* the canvas draws the map's art and the gun in your hands (render/showcase.js) */
+#loading{display:block;background:transparent;color:var(--m-text)} /* the canvas draws the map's art and the gun on its stand (render/showcase.js) */
 #loading::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(13,15,16,.95) 0,rgba(13,15,16,.4) 45%,rgba(13,15,16,.1) 100%)}
 #loading .splash{position:absolute;z-index:1;left:var(--m-pad);bottom:var(--m-padv);width:min(560px,80vw);text-align:left}
 #loading .label{font:700 12px/1 var(--m-display);letter-spacing:.18em;text-transform:uppercase;color:var(--m-red)}
@@ -168,10 +168,18 @@ kbd{font:700 10px/1 var(--m-display);border:1px solid var(--m-line-2);border-rad
 #loading .splash .bar{height:3px;border-radius:0;background:rgba(232,230,225,.12);margin:22px 0 12px}
 #loading .splash .bar i{background:var(--m-red)}
 #loading .sm{font:500 14px/1.4 var(--m-display);color:var(--m-text-2)}
-#loading .splash{width:min(520px,40vw)}
+#loading .splash{width:min(520px,40vw);left:auto;right:var(--m-pad);text-align:right} /* bottom right, under the stand: the pick panel has the left column to itself */
+#loading .splash .display{font-size:clamp(48px,6.5vw,104px)}
 #loading::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(13,15,16,.82) 0,rgba(13,15,16,.4) 26%,rgba(13,15,16,0) 42%)} /* the left column reads over the art; the gun keeps the right */
 #loading .pick{position:absolute;z-index:1;left:var(--m-pad);top:var(--m-padv);width:min(360px,30vw);display:flex;flex-direction:column;gap:8px}
 .pick-cards{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+#pickCards .cls{animation:none} /* (re-drawn on every pick: the menu's entrance fade would replay each time) */
+.pick-guns{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:2px}
+.gchip{display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:3px 3px 5px;background:rgba(22,25,27,.78);border:1px solid var(--m-line);border-radius:2px;color:var(--m-text-2);cursor:pointer;font:700 10px/1 var(--m-display);letter-spacing:.08em;text-transform:uppercase;transition:border-color var(--m-dur) var(--m-ease),color var(--m-dur) var(--m-ease)}
+.gchip img{display:block;width:100%;aspect-ratio:2.5;object-fit:cover;background:var(--m-bg-2)}
+.gchip:not(:disabled):hover{border-color:var(--m-line-2);color:var(--m-text)}
+.gchip[aria-pressed="true"]{border-color:var(--m-red);color:var(--m-text)}
+.gchip:disabled{opacity:.35;cursor:default}.gchip:disabled img{filter:grayscale(1)}
 .pick-stats{margin:6px 0 4px;display:flex;flex-direction:column;gap:7px}
 .pick-stats .stat{display:grid;grid-template-columns:78px 1fr 28px;gap:10px;align-items:center;font:650 11px/1 var(--m-display);letter-spacing:.12em;text-transform:uppercase;color:var(--m-text-2)}
 .pick-stats .bar{height:4px;background:rgba(232,230,225,.12)}.pick-stats .bar i{display:block;height:100%;background:var(--m-text);transition:width 260ms var(--m-ease)}

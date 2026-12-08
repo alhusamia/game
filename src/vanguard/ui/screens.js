@@ -15,7 +15,7 @@ import { lock } from '../input/input.js';
 import { A, camera, renderer, scene } from '../render/scene.js';
 import { pickShowcase, showcaseArt } from '../render/showcase.js';
 import { LOBBY, NET, hostStart, setDeployFlow, setHostGone } from '../net/sync.js';
-import { pickClass, renderClasses, renderPick } from './loadout-editor.js';
+import { cycleGun, pickClass, renderClasses, renderPick } from './loadout-editor.js';
 import { renderOnline } from './online.js';
 import { MAP, MAPS, MAP_ID } from '../world/maps.js';
 
@@ -63,7 +63,7 @@ function deploy() { // the deploy screen: map, the mode's rules, a tip, and the 
   renderPick(); pickShowcase(); wireSounds();
   const go = $('pickGo'), warm = renderer.compileAsync(scene, camera).catch(() => {}), wait = ms => new Promise(r => setTimeout(r, ms));
   go.disabled = true; go.textContent = NET.on ? 'Match starting' : 'Loading';
-  $('pickKeys').textContent = NET.on ? '1 – 3 switch class' : '1 – 3 switch class · Enter deploy · Esc back';
+  $('pickKeys').textContent = NET.on ? '1 – 3 class · Q / E gun' : '1 – 3 class · Q / E gun · Enter deploy · Esc back';
   const start = () => { if (match.state !== 'loading') return; lock(); setScreen('hud'); startMatch(); }; // (offline the Deploy press is the gesture the pointer lock needs)
   if (NET.on) Promise.all([warm, wait(3000)]).then(start); // online: everyone starts together, as before (the pick is open for those 3 s)
   else Promise.all([warm, wait(600)]).then(() => { if (match.state !== 'loading') return; go.disabled = false; go.textContent = 'Deploy'; });
@@ -72,6 +72,7 @@ function deploy() { // the deploy screen: map, the mode's rules, a tip, and the 
 addEventListener('keydown', e => { // the pick: 1–3 a class, Enter deploys, Esc back to the menu (offline)
   if (match.state !== 'loading' || e.repeat) return;
   const n = +(e.code.match(/^(?:Digit|Numpad)(\d)$/)?.[1] || 0); if (n) return pickClass(n - 1);
+  if (e.code === 'KeyQ' || e.code === 'KeyE') return cycleGun(e.code === 'KeyE' ? 1 : -1);
   if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); $('pickGo').onclick(); }
   else if (e.code === 'Escape' && !NET.on) { SND.back(); toDeploy(); }
 });

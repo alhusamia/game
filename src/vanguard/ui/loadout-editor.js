@@ -24,13 +24,18 @@ export function renderClasses() {
   $('pClass').innerHTML = CLASSES.map((c, i) => `<button aria-pressed="${i === S.cls}" data-i="${i}">${c.name}</button>`).join('');
   for (const b of $('pClass').children) b.onclick = () => { S.cls = +b.dataset.i; saveS(); SND.click(); renderClasses(); };
 }
-// the weapon pick (deploy screen): the same cards, the gun's stats, its gun in your hands (render/showcase.js)
+// the weapon pick (deploy screen): the same cards, every gun as a chip, the gun's stats; the gun on its stand (render/showcase.js)
 export function renderPick() {
   $('pickCards').innerHTML = CLASSES.map(clsCard).join('');
   for (const b of $('pickCards').children) b.onclick = () => pickClass(+b.dataset.i);
   const c = CLASSES[S.cls] || CLASSES[0], w = classWeapon(c);
+  $('pickGuns').innerHTML = PRIMARIES.map(g => `<button class="gchip" aria-pressed="${g === w}" data-w="${g}" ${unlocked(g) ? '' : 'disabled'} title="${WEAPONS[g].full}${unlocked(g) ? '' : ` · unlocks at level ${WEAPONS[g].unlock}`}">${thumbs[g] ? `<img src="${thumbs[g]}" alt="">` : ''}<span>${WEAPONS[g].name.split(' ')[0]}</span></button>`).join(''); // every gun, one click: it becomes this class's
+  for (const b of $('pickGuns').children) b.onclick = () => pickGun(b.dataset.w);
+  showGun(w, w === c.primary ? c.att : {}, skinOf(c)); // on the stand (render/showcase.js): a new gun spins in
   $('pickStats').innerHTML = Object.entries(statBars(stats(w, w === c.primary ? c.att : {}))).map(([k, v]) => `<div class="stat"><span>${k}</span><span class="bar"><i style="width:${v}%"></i></span><b>${Math.round(v)}</b></div>`).join('');
 }
+export function pickGun(id) { const c = CLASSES[S.cls] || CLASSES[0]; if (!unlocked(id) || c.primary === id) return; c.primary = id; saveC(); SND.click(); renderClasses(); renderPick(); pickShowcase(); $('pickGuns').querySelector(`[data-w="${id}"]`)?.focus(); }
+export const cycleGun = d => { const open = PRIMARIES.filter(unlocked), c = CLASSES[S.cls] || CLASSES[0], i = open.indexOf(classWeapon(c)); pickGun(open[(i + d + open.length) % open.length]); }; // Q / E on the pick
 export function pickClass(i) { if (i === S.cls || !CLASSES[i]) return; S.cls = i; saveS(); SND.click(); renderClasses(); renderPick(); pickShowcase(); $('pickCards').children[i].focus(); }
 let editI = 0;
 // stat bars: the base bar up to the lower value, a green (+) or red (−) segment for the change. Normally the change is the class's attachments
@@ -69,4 +74,4 @@ $('editBtn').onclick = () => { SND.click(); showPanel(null); editI = S.cls; $('l
 $('loDone').onclick = () => { SND.back(); $('loadout').classList.add('hidden'); S.cls = editI; saveS(); toDeploy(); $('editBtn').focus(); };
 addEventListener('keydown', e => { if (e.code === 'Escape' && !$('loadout').classList.contains('hidden')) $('loDone').onclick(); });
 gunsReady.then(renderClasses); // (a skin shows on the class cards once its gun's model is in)
-requestThumbs(PRIMARIES); thumbsReady.then(() => { if (!$('loadout').classList.contains('hidden')) renderEditor(); }); // the weapon cards' pictures (render/gunsmith.js)
+requestThumbs(PRIMARIES); thumbsReady.then(() => { if (!$('loadout').classList.contains('hidden')) renderEditor(); if (!$('loading').classList.contains('hidden')) renderPick(); }); // the weapon cards' pictures (render/gunsmith.js)
