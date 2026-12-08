@@ -77,7 +77,7 @@ function botThink(b, D) {
     if (!foe(o, b) || !o.alive) continue;
     const c = chest(o), dx = c.x - e.x, dz = c.z - e.z, dist = Math.hypot(dx, dz);
     if (dist > (FLAGS.length ? 32 : 75) || dist > 15 && rotating(b)) continue; // Domination / Hardpoint: don't stall in long-range duels, push the flags (rotating to the next zone: only fight what's close)
-    const aware = Math.abs(angDiff(Math.atan2(-dx, -dz), b.yaw)) < 75 * DEG || (b.hurtBy === o && match.time - b.hurtT < 2) || dist < 5;
+    const aware = Math.abs(angDiff(Math.atan2(-dx, -dz), b.yaw)) < 75 * DEG || (b.hurtBy === o && match.time - b.hurtT < 2) || dist < 5 || (match.time - o.firedT < 1 && dist < (o.isPlayer && G.quiet ? 7 : 20)); // a shot fired close by turns its head (suppressed: only from right beside it)
     const rank = b.hurtBy === o && match.time - b.hurtT < 2.5 ? dist * .35 : dist; // whoever is shooting at it comes first, unless another is much closer (at 30 m an attacker ranks as one at 10 m)
     if (aware && rank < bd && seen(e, c)) { best = o; bd = rank; }
   }
