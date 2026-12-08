@@ -15,6 +15,7 @@ import { GFX, decals, parts, puff, shell, shells, updateFx } from './fx.js';
 import { efkDraw, efkUpdate } from './efk.js';
 import { heroCam, renderHero } from './hero.js';
 import { renderShowcase } from './showcase.js';
+import { renderPodium } from './podium.js';
 import { camera, composer, flashLight, hipVfov, renderer, scene } from './scene.js';
 import { poseSoldier } from './soldiers.js';
 import { grenadeAnim, inspectAnim, meleeAnim, reloadAnim, reloadCam, switchAnim } from './reload-anim.js';
@@ -72,6 +73,7 @@ const frame = () => {
   if (menu) {
     warmed = false; if (match.state === 'loading') renderShowcase(raw); else renderHero(); return; // the weapon pick (render/showcase.js); the menu's enlarged print (render/hero.js)
   }
+  if (match.state === 'results') { warmed = false; renderPodium(); return; } // the match is over: the top three on the podium, behind the results card
   if ((!match.paused || NET.on) && match.state !== 'results') { acc += dt; while (acc >= H) { step(H); acc -= H; } } // (an online match keeps running while you're in the pause menu)
   const bobT = W.prevBobT + (W.bobT - W.prevBobT) * (acc / H), mo = (S.motion ?? 100) / 100; // step phase, interpolated between sim steps (smooth at 120 / 144 Hz) · camera motion setting
   const P = player;

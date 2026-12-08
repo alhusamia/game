@@ -14,6 +14,7 @@ import { ffaPlace, playerWon } from '../game/modes.js';
 import { lock } from '../input/input.js';
 import { A, camera, renderer, scene } from '../render/scene.js';
 import { pickShowcase, showcaseArt } from '../render/showcase.js';
+import { showPodium } from '../render/podium.js';
 import { LOBBY, NET, hostStart, setDeployFlow, setHostGone } from '../net/sync.js';
 import { cycleGun, pickClass, renderClasses, renderPick } from './loadout-editor.js';
 import { renderOnline } from './online.js';
@@ -96,7 +97,8 @@ export function boardHTML() {
 }
 export function showResults() {
   match.state = 'results'; document.exitPointerLock?.(); setScreen('results'); setMuffle(0);
-  const win = playerWon(), P = player;
+  const win = playerWon(), P = player, score = c => c.kills * 100 + c.assists * 50;
+  showPodium([...chars].sort(FFA ? (a, b) => b.kills - a.kills || a.deaths - b.deaths : (a, b) => score(b) - score(a))); $('results').classList.add('podium'); cardAt = 0; clearTimeout(cardTimer); cardTimer = setTimeout(cardIn, 4800); // the podium first (render/podium.js), then this card
   $('rWord').textContent = win ? 'VICTORY' : 'DEFEAT'; $('rWord').style.color = win ? 'var(--accent)' : 'var(--danger)';
   $('rScore').innerHTML = FFA ? `${ffaPlace()}${['st', 'nd', 'rd'][ffaPlace() - 1] || 'th'} of ${chars.length} · <span class="ta">${P.kills}</span> kills` : `<span class="ta">${match.score[0]}</span> — <span class="tb">${match.score[1]}</span>`;
   $('rTable').innerHTML = boardHTML();
@@ -109,10 +111,11 @@ export function showResults() {
   const startLv = prof.level, startPct = prof.xp / xpToNext(prof.level); let xp = prof.xp + total, lv = prof.level;
   while (xp >= xpToNext(lv)) { xp -= xpToNext(lv); lv++; }
   Object.assign(prof, { level: lv, xp, matches: prof.matches + 1, wins: prof.wins + (win ? 1 : 0), kills: prof.kills + P.kills, deaths: prof.deaths + P.deaths }); saveP();
-  const t0 = performance.now(), bar = $('rBar'); $('rUp').textContent = ''; $('rLv').textContent = `Level ${startLv}`;
+  const bar = $('rBar'); $('rUp').textContent = ''; $('rLv').textContent = `Level ${startLv}`;
   bar.style.transition = 'none'; bar.style.width = startPct * 100 + '%';
   (function tick() {
-    const p = Math.min(1, (performance.now() - t0) / 800); $('rXp').textContent = Math.round(total * (1 - Math.pow(1 - p, 3)));
+    if (!cardAt) return requestAnimationFrame(tick); // (counts up once the card is in)
+    const p = Math.min(1, (performance.now() - cardAt) / 800); $('rXp').textContent = Math.round(total * (1 - Math.pow(1 - p, 3)));
     if (p < 1) return requestAnimationFrame(tick);
     bar.style.transition = 'width 600ms cubic-bezier(.16,1,.3,1)';
     if (lv > startLv) { bar.style.width = '100%'; setTimeout(() => { bar.style.transition = 'none'; bar.style.width = '0'; $('rLv').textContent = `Level ${lv}`; const newGuns = PRIMARIES.filter(w => WEAPONS[w].unlock > startLv && WEAPONS[w].unlock <= lv).map(w => WEAPONS[w].name);
@@ -124,4 +127,8 @@ export function showResults() {
 }
 $('again').onclick = () => { if (NET.client) return; SND.click(); $('deployBtn').onclick(); }; // (online, only the host starts the next match)
 $('toMenu').onclick = () => { SND.click(); toDeploy(); };
+let cardAt = 0, cardTimer = 0;
+function cardIn() { if (cardAt || match.state !== 'results') return; clearTimeout(cardTimer); cardAt = performance.now(); $('results').classList.remove('podium'); }
+$('results').addEventListener('pointerdown', cardIn); // skip the podium
+addEventListener('keydown', e => { if (match.state === 'results' && !cardAt && ['Space', 'Enter', 'Escape'].includes(e.code)) { e.preventDefault(); cardIn(); } });
 export function wireSounds() { for (const b of document.querySelectorAll('.btn,.seg button,#deploy button,.sleeve button')) if (!b.dataset.snd) { b.dataset.snd = 1; b.addEventListener('mouseenter', SND.hover); b.addEventListener('focus', SND.hover); } }

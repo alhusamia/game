@@ -51,7 +51,7 @@ function makeHand(left, [x, y, z], wid) { // grip hand (right) wraps a vertical 
   h.position.set(x, y, z); if (wid === 'pistol') h.scale.setScalar(.9); return h;
 }
 export const flashTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
-  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,250,220,1)'); g.addColorStop(.25, 'rgba(255,190,90,.9)'); g.addColorStop(1, 'rgba(255,120,30,0)');
+  const g = x.createRadialGradient(0, 0, 0, 0, 0, 32); g.addColorStop(0, 'rgba(255,250,220,1)'); g.addColorStop(.25, 'rgba(255,190,90,.9)'); g.addColorStop(1, 'rgba(255,120,30,0)'); // (centred on the origin: the gradient is placed in the translated space it is filled in; at 32,32 it sat off the corner and every spark / flash star drew nearly blank)
   x.fillStyle = g; x.translate(32, 32); for (let i = 0; i < 6; i++) { x.rotate(Math.PI / 3); x.fillRect(-3, 0, 6, 32); } x.beginPath(); x.arc(0, 0, 14, 0, 7); x.fill();
   return new THREE.CanvasTexture(c); })();
 // side flame: a ragged tongue of fire, bright at the muzzle and thinning toward the tip (texture base = muzzle)

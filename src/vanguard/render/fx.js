@@ -64,7 +64,7 @@ export function puff(p, color, { size = .3, grow = 1.5, life = .8, rise = .3, al
   const s = puffs[puffI++ % puffs.length], u = s.userData; s.position.copy(p); s.material.color.set(color); s.material.rotation = rnd(0, 6.3);
   Object.assign(u, { life, max: life, size, grow, alpha, rise }); u.v.set(rnd(-.15, .15), 0, rnd(-.15, .15)); if (v) u.v.add(v); s.visible = true;
 }
-const sparkPool = Array.from({ length: 16 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: flashTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, color: 0xffd28a })); s.visible = false; scene.add(s); s.userData.life = 0; return s; });
+const sparkPool = Array.from({ length: 16 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: flashTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, color: 0xffd28a })); s.renderOrder = 2; s.visible = false; scene.add(s); s.userData.life = 0; return s; }); // (after the blood mist: drawn under it, a helmet spark was hidden)
 let sparkI = 0;
 export function spark(p, size = .25, life = .05) { const s = sparkPool[sparkI++ % 16]; s.position.copy(p); s.scale.setScalar(size * rnd(.7, 1.2)); s.material.rotation = rnd(0, 6); s.userData.life = life; s.visible = true; }
 // ---------- explosions: flash, fireball, smoke column, dust ring, debris + embers, shockwave, scorch mark ----------
@@ -141,7 +141,7 @@ export function splat(p, n, size, { grow = false, keep = 18 } = {}) { const m = 
   Object.assign(u, { born: match.time, keep, size, k: grow ? 0 : 1, grow }); m.scale.setScalar(grow ? size * .25 : size); m.material.opacity = .9; m.visible = true; }
 const _tmp = new V3(), bloodMat = new THREE.MeshBasicMaterial({ color: 0x5e0b0b });
 export function blood(p, d, k = 1, head = false) { // a hit: mist and droplets thrown on along the shot, a little spatter back toward the shooter, a splash on the wall behind
-  const m = head ? 1.35 : 1; if (head) spark(_tmp.copy(p).addScaledVector(d, -.05), .2, .06); // a head hit glances off the helmet: a white spark with the dink (audio/sound.js hit)
+  const m = head ? 1.35 : 1; if (head) spark(_tmp.copy(p).addScaledVector(d, -.05), .34, .08); // a head hit glances off the helmet: a hot spark with the dink (audio/sound.js hit)
   for (let i = 0; i < 2 + Math.round(k * 1.5); i++) puff(_tmp.copy(p).addScaledVector(d, rnd(.04, .3)), i % 2 ? 0x7c1010 : 0x4c0707, { size: rnd(.13, .22) * k * m, grow: 2.8, life: rnd(.5, .9), rise: -.1, alpha: .72, v: d.clone().multiplyScalar(rnd(1, 2.6) * k) });
   for (let i = 0; i < 2; i++) puff(_tmp.copy(p).addScaledVector(d, -.06), i ? 0x6e0c0c : 0x8a1414, { size: rnd(.12, .18) * k * m, grow: 2.6, life: rnd(.45, .75), rise: -.05, alpha: .85, v: d.clone().multiplyScalar(-rnd(.4, .9)).add(new V3(rnd(-.3, .3), rnd(0, .3), rnd(-.3, .3))) }); // the side you see
   for (let i = 0; i < Math.round(6 * k * m); i++) { const q = parts[partI++ % parts.length], u = q.userData; q.material = bloodMat; q.position.copy(p); q.scale.setScalar(rnd(.2, .38)); q.visible = true;
