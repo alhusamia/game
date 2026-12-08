@@ -31,11 +31,17 @@ export function showGun(id, att = {}, skin = '') { // (rebuilt only when the gun
   if (cur) holder.remove(cur); cur = gunModel(id, att, skin); holder.add(cur);
   shownAt = performance.now() / 1000; low = new THREE.Box3().setFromObject(cur).min.y; // (the stand sits under the gun's lowest point)
 }
+// frame the gun (1 m long, at the origin) in the screen right of `left` px: no wider than `fill` of that room, never nearer than dMin; up: camera height per metre
+// back; y: the point looked at; lift: + raises the gun (fraction of the screen height)
+function fitCam(c, left, fill, dMin, up, y, lift) {
+  const w = innerWidth, h = innerHeight, room = Math.max(200, w - left), d = Math.max(dMin, h / (2 * Math.tan(THREE.MathUtils.degToRad(c.fov / 2)) * fill * room));
+  c.position.set(d, d * up, 0); c.lookAt(0, y, 0); c.aspect = w / h; c.setViewOffset(w, h, -(left + room / 2 - w / 2), h * lift, w, h); c.updateProjectionMatrix();
+}
 export function renderSmith() { // the drawer covers the left; the gun turns in the space on the right
   stand.visible = false; holder.position.y = 0; holder.scale.setScalar(1);
-  const t = performance.now() / 1000, w = innerWidth, h = innerHeight; holder.rotation.set(0, Math.sin(t * .45) * .38, Math.sin(t * .3) * .03);
-  smithScene.background = new THREE.Color(BG); cam.aspect = w / h; cam.setViewOffset(w, h, -w * .21 * Math.min(1, (w / h - 1) / .78), -h * .04, w, h);
-  renderer.render(smithScene, cam);
+  const t = performance.now() / 1000, drawer = document.querySelector('#loadout .panel'); holder.rotation.set(0, Math.sin(t * .45) * .38, Math.sin(t * .3) * .03);
+  fitCam(cam, drawer ? drawer.getBoundingClientRect().right : 0, .8, 3.7, .135, -.02, -.04); // (a fixed shot overflowed narrow screens: at 4:3 the gun ran under the drawer)
+  smithScene.background = new THREE.Color(BG); renderer.render(smithScene, cam);
 }
 
 // the weapon pick's stand (deploy screen, render/showcase.js): a dark turntable with a lit red rim and a pool of light under it. A newly
@@ -51,13 +57,11 @@ const stand = new THREE.Group(), standCam = new THREE.PerspectiveCamera(24, 1, .
 }
 const ease = x => 1 - (1 - x) ** 3;
 export function renderStand(left = 0) { // left: px the pick panel covers; the gun is centred in the rest, a little above the middle
-  const t = performance.now() / 1000, w = innerWidth, h = innerHeight, k = ease(Math.min(1, (t - shownAt) / 1.3)), T = Math.tan(THREE.MathUtils.degToRad(12));
+  const t = performance.now() / 1000, k = ease(Math.min(1, (t - shownAt) / 1.3));
   holder.rotation.set(0, .6 * Math.sin((t - shownAt) * .4) - Math.PI * 2 * (1 - k), .025 * Math.sin(t * .7)); // one full spin as it lands, then a slow sway round its side (a full turn kept showing it end-on)
   holder.scale.setScalar(.7 + .3 * k); holder.position.y = .06 * (1 - k) ** 2 + .012 * Math.sin(t * 1.4); // grows as it settles onto the stand (small while it turns end-on: in frame), then hovers a breath above it
   stand.visible = true; stand.position.y = low - .07; RIM.color.setRGB(.9 + 1.6 * (1 - k), .28 + .6 * (1 - k), .18 + .5 * (1 - k)); // the rim flares as it lands
-  const room = Math.max(200, w - left), d = Math.max(2.5, h / (2 * T * .72 * room)); // the gun (1 m) no wider than 72 % of the room it has
-  standCam.position.set(d, d * .19, 0); standCam.lookAt(0, low * .5, 0); standCam.aspect = w / h;
-  standCam.setViewOffset(w, h, -(left + room / 2 - w / 2), h * .1, w, h); standCam.updateProjectionMatrix();
+  fitCam(standCam, left, .72, 2.5, .19, low * .5, .1);
   smithScene.background = null; renderer.render(smithScene, standCam);
 }
 
