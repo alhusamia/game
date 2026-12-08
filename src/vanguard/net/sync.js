@@ -115,7 +115,7 @@ export function netTick(h) {
     send({ t: 'st', p: [P.pos.x, P.pos.y, P.pos.z].map(r3), v: [P.vel.x, P.vel.z].map(r3), yaw: r3(P.yaw), pitch: r3(P.pitch), h: r3(P.h), wid: myWid(), sk: mySkin(), sp: P.sprinting ? 1 : 0, e: held('KeyE') ? 1 : 0, n: lifeN }); return; } // (e: holding the plant / defuse key)
   sendT = 1 / 20;
   broadcast({ t: 'snap', st: match.state, tl: Math.round(match.timeLeft), ot: match.overtime ? 1 : 0, sc: match.score, fl: FLAGS.map(f => [f.owner, f.capTeam, r3(f.prog)]), hl: HILLS.length ? [HILL.i, r3(HILL.t)] : undefined, sd: sdSnap(),
-    ch: chars.map(c => [c.nid, r3(c.pos.x), r3(c.pos.y), r3(c.pos.z), r3(c.yaw), r3(c.pitch), r3(c.h), c.alive ? 1 : 0, Math.round(c.hp), r3(c.vel.x), r3(c.vel.z), c.isPlayer ? myWid() : c.wid, c.sprinting ? 1 : 0, c.kills, c.deaths, c.assists, c.isPlayer ? mySkin() : c.sk || '', c.caps, c.tags, c.denies]),
+    ch: chars.map(c => [c.nid, r3(c.pos.x), r3(c.pos.y), r3(c.pos.z), r3(c.yaw), r3(c.pitch), r3(c.h), c.alive ? 1 : 0, Math.round(c.hp), r3(c.vel.x), r3(c.vel.z), c.isPlayer ? myWid() : c.G?.id || c.wid, c.sprinting ? 1 : 0, c.kills, c.deaths, c.assists, c.isPlayer ? mySkin() : c.sk || '', c.caps, c.tags, c.denies]),
     ev: Q.splice(0) });
 }
 const r3 = x => Math.round(x * 1000) / 1000;
