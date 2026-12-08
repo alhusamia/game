@@ -88,7 +88,7 @@ function botThink(b, D) {
     else if (b.lastSeen && match.time - b.lastSeenT < 6) goal = b.lastSeen;
     else goal = intel(b); // no radar: only what this bot or its team could actually know
 
-    b.path = findPath(b.pos, goal); b.pathT = match.time + rnd(1.2, 2.4);
+    b.path = findPath(b.pos, goal); if (!b.path.length && goal !== obj && !(b.path = findPath(b.pos, roam(b))).length) b.wander = null; b.pathT = match.time + rnd(1.2, 2.4); // there already, or no way to it (a spot last seen on a roof): roam on, not stand there re-asking; a roam spot with no way to it is dropped (whole squads stood at a teammate's last sighting)
   }
 }
 function botSmoke(b, t) { // a low lob that lands about 4 m toward the enemy: the cloud sits between them
@@ -125,6 +125,13 @@ function intel(b) {
   const mate = chars.find(o => o !== b && o.alive && !foe(o, b) && o.lastSeen && match.time - o.lastSeenT < 4);
   if (mate) return mate.lastSeen.clone();
   const tops = climbTops(); if (tops.length && Math.random() < (chars.indexOf(b) % 6 === 1 ? .8 : .2)) { /* one bot per team plays overwatch */ const t = pick(tops); return new V3(rnd(-4, 4), t.y, t.z); } // hold a catwalk for a while
+  return roam(b);
+}
+function roam(b) { // a random open spot on the ground, kept until reached (a new one each re-plan turned bots round every second or two)
+  if (b.wander && b.wander.distanceTo(b.pos) > 3) return b.wander;
+  return b.wander = openSpot();
+}
+function openSpot() {
   for (let k = 0; k < 20; k++) { const p = new V3(rnd(-BOUNDS.w / 2 + 6, BOUNDS.w / 2 - 6), 0, rnd(-BOUNDS.d / 2 + 4, BOUNDS.d / 2 - 4)); if (freeAt(p)) return p; }
   return new V3(rnd(-20, 20), 0, rnd(-20, 20));
 }
