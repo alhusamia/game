@@ -17,7 +17,7 @@ import { heroCam, renderHero } from './hero.js';
 import { renderShowcase } from './showcase.js';
 import { camera, composer, flashLight, hipVfov, renderer, scene } from './scene.js';
 import { poseSoldier } from './soldiers.js';
-import { grenadeAnim, inspectAnim, meleeAnim, reloadAnim, switchAnim } from './reload-anim.js';
+import { grenadeAnim, inspectAnim, meleeAnim, reloadAnim, reloadCam, switchAnim } from './reload-anim.js';
 import { realOptic, syncReal } from './gun-models.js';
 import { poseArms } from './arms.js';
 import { worldHit } from '../world/collision.js';
@@ -98,7 +98,8 @@ const frame = () => {
     view.lean = lerp(view.lean, (clamp(-latV * .03, -.0105, .0105) - view.slideK * .1) * mo, Math.min(1, dt * 7)); // strafe lean at most 0.6°
     const bobY = -Math.abs(Math.sin(bobT)) * .006 * view.bobA * mo, roll = view.lean + view.punch; // the head barely moves (the gun carries the stride), and never rolls with it
     const eyeP = new V3(P.pos.x, P.pos.y + camY + bobY + view.dip * mo, P.pos.z), shx = view.shake ? rnd(-1, 1) * view.shake * .003 : 0, shy = view.shake ? rnd(-1, 1) * view.shake * .003 : 0;
-    camera.position.copy(eyeP); camera.rotation.set(P.pitch + shx + view.kickP, P.yaw + shy + view.kickY, roll);
+    const rc = reloadCam(G, W); // the head follows the reload
+    camera.position.copy(eyeP); camera.rotation.set(P.pitch + shx + view.kickP + rc[0] * mo, P.yaw + shy + view.kickY + rc[1] * mo, roll + rc[2] * mo);
     if (W.slideT > 0 && P.onGround && (view.slideDustT -= dt) <= 0) { view.slideDustT = .045; puff(new V3(P.pos.x, P.pos.y + .08, P.pos.z), 0xa59e92, { size: .25, grow: 2.2, life: .8, rise: .18, alpha: .4, v: new V3(-P.vel.x * .12, 0, -P.vel.z * .12) }); }
     if (view.land > .55 && view.land < .62) for (let i = 0; i < 3; i++) puff(new V3(P.pos.x + rnd(-.3, .3), P.pos.y + .05, P.pos.z + rnd(-.3, .3)), 0xa59e92, { size: .3, grow: 2, life: .7, rise: .1, alpha: .35 });
   } else if (mate) { // over the shoulder

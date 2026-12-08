@@ -47,7 +47,7 @@ export function reloadAnim(r, G, W) { // poses magazine, action and support hand
   if (style === 'tube') { // shotgun: roll it over, thumb shells one by one into the tube under the receiver, rack the pump if it was empty
     const n = Math.max(1, W.shells || 1), step = (ins - .1) / n, k = (pr - .1) / step, f = k - Math.floor(k), back = E ? .93 : .85, inP = seg(pr, 0, .1) * (1 - seg(pr, back, 1));
     const sb = bump(pr, .1 + Math.ceil(clamp(k, 0, n)) * step, .05), rack = E ? shake(pr, .87, .08) : 0; // each shell thumbed home nudges the gun; the pump rack kicks it
-    out.splice(0, 6, -.02 * inP, .02 * inP + .008 * sb - .006 * rack, -.04 * inP + .01 * rack, .15 * inP - .025 * sb + .05 * rack, .08 * inP, -.6 * inP + .05 * sb); // rolled port-up toward the left hand, held out (pulled in, the stock filled the view)
+    out.splice(0, 6, -.05 * inP, .04 * inP + .008 * sb - .006 * rack, -.04 * inP + .01 * rack, .15 * inP - .025 * sb + .05 * rack, .08 * inP, -.6 * inP + .05 * sb); // rolled port-up toward the left hand, held out (pulled in, the stock filled the view)
     feel(out, pr, -1, back);
     pts.push([0, R.rest], [.08, R.fetch]);
     const pre = R.port.clone().add(V(-.01, -.05, .04));
@@ -58,7 +58,7 @@ export function reloadAnim(r, G, W) { // poses magazine, action and support hand
     if (u.handShell) u.handShell.visible = pr > .1 && pr < ins && f > .3;
   } else if (style === 'pistol') { // tip it up, the mag drops from the grip, the other hand brings a fresh one up and slaps it in, slide slams home
     const back = E ? .93 : .84, inP = seg(pr, 0, .12) * (1 - seg(pr, back, 1)), j = shake(pr, ins, .14), sl = E ? shake(pr, .88, .1) : 0; // j: the palm drives the mag home; sl: the slide slams
-    out.splice(0, 6, -.04 * inP, .07 * inP + .02 * j + .01 * sl, -.02 * inP + .012 * sl, .25 * inP - .12 * j - .1 * sl, .25 * inP, -.35 * inP + .06 * j); // up, muzzle high, grip toward the left hand
+    out.splice(0, 6, -.04 * inP, .07 * inP + .02 * j + .01 * sl, -.02 * inP + .012 * sl, .13 * inP - .12 * j - .1 * sl, .25 * inP, -.35 * inP + .06 * j); // up, muzzle high, grip toward the left hand
     feel(out, pr, .12, back, .6);
     pts.push([0, R.below], [.3, R.below], [.52, R.pre], [ins, R.grip], [ins + .05, R.grip], [ins + .2, R.below]); along(pr, pts, h);
     carry = [.3, ins]; u.ch.position.z = R.chRest.z + (E ? .028 * (1 - seg(pr, .88, .9)) : 0);
@@ -66,7 +66,7 @@ export function reloadAnim(r, G, W) { // poses magazine, action and support hand
   } else { // rifle / SMG / LMG / bolt gun: roll it, strip the mag (an empty one falls), fetch a new one, seat it, then work the action
     const box = style === 'box', bolt = style === 'bolt', back = E ? .93 : .82, inP = seg(pr, 0, .12) * (1 - seg(pr, back, 1)), j = shake(pr, ins, .13), jc = E ? shake(pr, .885, .09) : 0;
     const look = .03 * Math.sin(Math.PI * seg(pr, .3, .56)); // the gun turns a touch toward the hand as the fresh mag comes up (eyes on the magwell)
-    out.splice(0, 6, -.01 * inP, .02 * j + .012 * jc - .01 * inP, -.05 * inP + .015 * jc, .2 * inP + look - .07 * j - .05 * jc, .04 * inP + look, (box ? -.25 : -.38) * inP + .06 * j); // canted and tipped so the magwell faces the left hand; held out, never pulled into the camera
+    out.splice(0, 6, -.05 * inP, .02 * j + .012 * jc + .025 * inP, -.05 * inP + .015 * jc, .2 * inP + look - .07 * j - .05 * jc, .04 * inP + look, (box ? -.25 : -.38) * inP + .06 * j); // canted and tipped so the magwell faces the left hand; held out, never pulled into the camera
     feel(out, pr, .12, back);
     pts.push([0, R.rest], [.11, R.grip], [.15, R.grip], [.3, R.below], [.42, R.below], [.56, R.pre]);
     if (box) { // LMG: swap the box, then slap the feed cover shut; the palm hits the cover from its left edge rather than reaching over the top (the arm would cover the view)
@@ -93,6 +93,15 @@ export function reloadAnim(r, G, W) { // poses magazine, action and support hand
     else m.position.copy(R.magRest);
   }
   return out;
+}
+
+// the head goes with the hands: tips down toward the gun as it's brought in, dips as the mag is stripped, nods as the new one seats,
+// jolts as the action is worked. Radians [pitch, yaw, roll] on the camera (the viewmodel has its own camera, so only the world moves)
+export function reloadCam(G, W) {
+  if (!(W.reloadT > 0)) return [0, 0, 0];
+  const pr = 1 - W.reloadT / W.reloadDur, E = W.reloadEmpty, inP = seg(pr, 0, .15) * (1 - seg(pr, E ? .93 : .84, 1));
+  const tug = bump(pr, .13, .12), seat = shake(pr, G.magInAt, .18), act = E ? shake(pr, .88, .14) : 0;
+  return [-.022 * inP - .008 * tug + .012 * seat + .01 * act, -.006 * inP + .004 * seat, -.015 * inP + .006 * seat - .008 * act];
 }
 
 // weapon switch: the old gun is put away (a long gun swings down and aside on its sling, a pistol drops to the hip, the support hand lets go first),
