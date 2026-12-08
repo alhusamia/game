@@ -16,7 +16,7 @@ export const GUNS = {
   lmg: { file: 'lmg', rot: [0, Math.PI, 0], len: 1.04, hide: [], top: .03, optic: true, grip: [-.1, -.03], fore: [-.085, -.4], magZ: [-.29, -.19] }, // magZ: its ammo pouch's span (one mesh with the gun: the pistol grip is deeper) // optic: a low-power magnified sight on the model, its eyepiece opaque — aiming looks through it (low-power scope view)
   dmr: { file: 'dmr', rot: [0, Math.PI / 2, 0], len: 1.08, hide: ['Scope_3', 'LenseF_5', 'LenseR_6', 'Bipod_4'], mag: 'Mag_1', ch: 'Reciever_2', top: .012, keepScope: true, rail: .052, grip: [-.1, -.07], fore: [.035, -.42], nudge: [0, 0, .03] }, // HK G28; its own scope and bipod hidden: the game's scope stays, the rifle sits under it (nudge: the hip pose pulled 3 cm closer, which keeps its long stock off screen at 4:3)
   sr: { file: 'sr', rot: [0, Math.PI, 0], len: 1.3, hide: ['night', 'body_silent1_ingame', 'case_ingame', 'case_ingame001', 'case_ingame002', 'case_ingame003', 'case_ingame004', 'case_ingame005', 'bullet_ingame', 'bullet_ingame001', 'bullet_ingame002', 'bullet_ingame003', 'bullet_ingame004', 'bullet_ingame005'], mag: 'body_magazine2_ingame', ch: 'body_stick1_ingame', top: .03, grip: [-.08, .05], fore: [-.03, -.33], nudge: [.012, 0, 0] }, // its suppressor and night-vision clip-on hidden (the game adds its own suppressor)
-  sg: { file: 'sg', rot: [0, Math.PI / 2, 0], len: 1.0, hide: [], top: .004, grip: [-.065, .14], fore: [-.035, -.2] },
+  sg: { file: 'sg', rot: [0, Math.PI / 2, 0], len: 1.0, hide: [], top: .004, grip: [-.065, .14], fore: [-.03, -.42], pump: [[-.509, -.331], [-.412, -.137]] }, // pump: its forend and the two action bars
   pistol: { file: 'pistol', rot: [0, -Math.PI / 2, 0], len: .216, hide: [], ch: 'joint_slide_02', top: .003 },
 };
 const loaded = {};
@@ -151,6 +151,21 @@ function fitAtts(w, real, id) {
       else { add(new THREE.BoxGeometry(fw * 1.04, .008, fd * .98), TAB, 0, -.004, 0, 'mag', g); const t = add(new THREE.TorusGeometry(.016, .004, 6, 16, Math.PI), TAB, 0, -.008, 0, 'mag', g); t.rotation.set(Math.PI, Math.PI / 2, 0); }
       if (real.userData.magPart && u.mag) { w.updateMatrixWorld(true); real.userData.magPart.attach(g); } } }
 }
+// pump: a one-mesh model's sliding forend (and the action bars it drives) cut out as a part of its own, so the pump action moves it like a
+// magazine: the mesh's separate pieces (islands of connected triangles) whose gun-space z span matches one of c.pump's [front, back] (±5 mm)
+function cutPump(w, root, spans) {
+  w.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(w.matrixWorld).invert(), v = new THREE.Vector3(); let mesh; root.traverse(o => { if (o.isMesh) mesh ??= o; });
+  const g = mesh.geometry.clone(), p = g.attributes.position, ix = g.index.array, n = p.count, par = Int32Array.from({ length: n }, (_, i) => i);
+  const find = i => { while (par[i] !== i) i = par[i] = par[par[i]]; return i; }, join = (a, b) => { par[find(a)] = find(b); };
+  const at = new Map(); for (let i = 0; i < n; i++) { const k = `${p.getX(i).toFixed(4)},${p.getY(i).toFixed(4)},${p.getZ(i).toFixed(4)}`; at.has(k) ? join(i, at.get(k)) : at.set(k, i); } // (a seam's vertices are split: one spot, one piece)
+  for (let t = 0; t < ix.length; t += 3) { join(ix[t], ix[t + 1]); join(ix[t], ix[t + 2]); }
+  const span = new Map(); for (let i = 0; i < n; i++) { const z = v.fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld).applyMatrix4(inv).z, r = find(i), s = span.get(r) ?? [9, -9]; span.set(r, [Math.min(s[0], z), Math.max(s[1], z)]); }
+  const take = new Set([...span].filter(([, [a, b]]) => spans.some(([f, t]) => Math.abs(a - f) < .005 && Math.abs(b - t) < .005)).map(([r]) => r));
+  const keep = [], cut = []; for (let t = 0; t < ix.length; t += 3) (take.has(find(ix[t])) ? cut : keep).push(ix[t], ix[t + 1], ix[t + 2]);
+  const pg = g.clone(); g.setIndex(keep); pg.setIndex(cut); mesh.geometry = g; // (a copy: the loaded model's geometry is shared by every gun built from it)
+  const pump = new THREE.Mesh(pg, mesh.material); pump.position.copy(mesh.position); pump.quaternion.copy(mesh.quaternion); pump.scale.copy(mesh.scale);
+  pump.castShadow = pump.receiveShadow = true; pump.frustumCulled = false; mesh.parent.add(pump); return pump;
+}
 const ghost = o => o.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.visible = false; } });
 export function wearReal(w, id) {
   const u = w.userData, c = GUNS[id]; if (!c || !loaded[id]) return false; // no real model for this gun (yet): keep the code-built one
@@ -163,6 +178,7 @@ export function wearReal(w, id) {
   if (c.sight && !w.children.some(o => o.userData.slot === 'optic')) { const b = new THREE.Box3().setFromObject(r.root.getObjectByName(c.sight)).applyMatrix4(_inv.copy(w.matrixWorld).invert());
     u.pose = { ...u.pose, ads: [u.pose.ads[0] - (b.min.x + b.max.x) / 2, u.pose.ads[1], u.pose.ads[2]] }; } // sight: its front sight post, when it isn't over the bore (the SCAR's sit 2 cm right): aiming on iron sights centres the post, not the barrel (an optic sits over the bore, clear of the post)
   if (c.adsZ) u.pose = { ...u.pose, ads: [u.pose.ads[0], u.pose.ads[1], c.adsZ] }; // aiming: how far ahead of the eye the gun sits (a short gun's stock must end up behind the eye, at the shoulder)
+  if (c.pump) r.mag = cutPump(w, r.root, c.pump); // the code-built gun's pump (u.mag) is what the pump action moves; the real forend follows it
   for (const k of ['mag', 'ch']) if (r[k] && u[k]) r[k + 'Rest'] = { proxy: u[k].position.clone(), part: r[k].position.clone() };
   return true;
 }

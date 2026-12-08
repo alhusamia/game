@@ -31,7 +31,7 @@ function rig(r) { // anchor points in the gun's own space, measured once per gun
   const grip = V(box.min.x - .014, c.y - (box.max.y - box.min.y) * .2, c.z), chRest = u.ch.position.clone(); // the hand holds the mag by its left side (stays in view)
   return u.R = { rest: V(...u.glove[1]), grip, magRest: u.mag.position.clone(), chRest, below: grip.clone().add(V(-.06, -.17, .05)), pre: grip.clone().add(V(-.01, -.07, .01)), // (below: the fresh mag comes from low in view, not from off-screen)
     ch: V(.03, chRest.y + .01, c.z - .03), // the hand reaches over to rack the charging handle on the right of the receiver (at the rear it would fill the view)
-    catch: V(box.min.x - .02, R0y(u) + .035, c.z - .01), top: V(c.x, box.max.y + .075, c.z), port: V(0, -.042, -.005), fetch: V(-.06, -.17, .06), h: V() };
+    catch: V(box.min.x - .02, R0y(u) + .035, c.z - .01), top: V(c.x, box.max.y + .075, c.z), port: V(0, -.038, -.17), fetch: V(-.06, -.17, .06), h: V() };
 }
 
 export function reloadAnim(r, G, W) { // poses magazine, action and support hand; returns the gun's offset [x, y, z, rx, ry, rz]
@@ -55,7 +55,7 @@ export function reloadAnim(r, G, W) { // poses magazine, action and support hand
     const at = d => R.port.clone().add(d).sub(SHELL), low = at(V(-.005, -.06, .05)), under = at(V(0, -.016, .012)), home = at(V(0, .012, -.045));
     for (let i = 0; i < n; i++) { const t0 = .1 + i * step; pts.push([t0, R.fetch], [t0 + step * .4, low], [t0 + step * .6, under], [t0 + step * .82, home]); }
     const pump = E ? seg(pr, .84, .87) * (1 - seg(pr, .88, .91)) : 0;
-    pts.push([ins + .1, R.rest]); along(pr, pts, h); h.z += pump * .07;
+    pts.push([ins + .1, R.rest]); along(pr, pts, h); // (the hand rides the pump through the rack: render/arms.js)
     u.mag.position.z = u.pumpZ + pump * .07; // u.mag is the pump on the shotgun
     if (u.handShell) u.handShell.visible = pr > .1 && pr < ins && f > .12 && f < .84; // in the fingers from the pouch until it's in the tube
   } else if (style === 'pistol') { // tip it up, the mag drops from the grip, the other hand brings a fresh one up and slaps it in, slide slams home
