@@ -11,6 +11,7 @@ import { spawn } from './spawns.js';
 import { explosion } from '../render/fx.js';
 import { damage } from './match.js';
 import { freeAt, findPath } from '../world/nav.js';
+import { blocked } from '../world/collision.js';
 import { chars, chest, player } from './characters.js';
 import { banner } from './killstreaks.js';
 import { endMatch } from './match.js';
@@ -123,17 +124,17 @@ export function rotating(b) { // Hardpoint: in the live zone's last 15 s, each t
 }
 // where a bot without a visible enemy should head for the objective (null = hunt as usual)
 export function objectiveGoal(b) {
-  const jitter = r => new V3(rnd(-r, r), 0, rnd(-r, r));
+  const spot = (c, r) => { if (r >= 2 && Math.hypot(b.pos.x - c.x, b.pos.z - c.z) < 4) return b.pos.clone(); /* already on it: hold, unless it must reach the spot (a defuse) (a fresh spot each re-plan walked bots round Harbor's B container and out of the zone) */ for (let k = 0; k < 8; k++) { const p = c.clone().add(new V3(rnd(-r, r), 0, rnd(-r, r))); if (!blocked(p, 1.8)) return p; } return c.clone(); }; // a spot near c that a body fits (about half of Harbor's B is its container: a route to a point in it ran round the box and out of the zone again)
   if (SDM) { const att = b.team === SD.att; // attackers stack one site (chosen per round) and guard the bomb once it's down; defenders split, then go defuse
-    if (SD.bomb) return SD.bomb.pos.clone().add(jitter(att ? 6 : .5));
-    return FLAGS[att ? SD.target : b.slot % 2].pos.clone().add(jitter(att ? 2 : 3.5)); }
+    if (SD.bomb) return spot(SD.bomb.pos, att ? 6 : .5);
+    return spot(FLAGS[att ? SD.target : b.slot % 2].pos, att ? 2 : 3.5); }
   if (FLAGS.length) {
     if (Math.random() < (HILLS.length ? .1 : .15)) return null; // a few roam and hunt
-    if (rotating(b)) return nextHill().pos.clone().add(jitter(2.5));
+    if (rotating(b)) return spot(nextHill().pos, 2.5);
     const want = FLAGS.filter(f => f.owner !== b.team || f.capTeam !== b.team);
-    if (!want.length) return FLAGS[b.slot % FLAGS.length].pos.clone().add(jitter(3.5)); // all held: guard your assigned flag
+    if (!want.length) return spot(FLAGS[b.slot % FLAGS.length].pos, 3.5); // all held: guard your assigned flag
     const f = want.reduce((a, o) => (o.pos.distanceTo(b.pos) + ((FLAGS.indexOf(o) + b.slot) % 3) * 8) < (a.pos.distanceTo(b.pos) + ((FLAGS.indexOf(a) + b.slot) % 3) * 8) ? o : a);
-    return f.pos.clone().add(jitter(2.5));
+    return spot(f.pos, 2.5);
   }
   if (TAGS.length && Math.random() < .75) { const t = TAGS.reduce((a, o) => o.pos.distanceTo(b.pos) < a.pos.distanceTo(b.pos) ? o : a); if (t.pos.distanceTo(b.pos) < 30) return t.pos.clone(); }
   return null;

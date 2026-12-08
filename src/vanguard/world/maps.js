@@ -48,6 +48,7 @@ export const MAPS = {
       deco(0, 8.6, 0, .08, .8, .08, 'metal', 0x222222); deco(0, 6, 0, 6, 2.6, 2.4, 'container', ORG); // (the cab hangs from a girder across the middle, the container from it by its cable: both had hung on nothing)
       addBox(0, 0, 6, 2.4, 2.6, 'container', BLU);                                   // mid container under the crane
       both(-6, 3, 1.4, 1.4, 1.2, 'wood', WOOD); both(-7, -3.4, 2.4, .6, 1, 'concrete', CONC);
+      both(-13, -.9, 1.6, 1.8, 1.6, 'wood', WOOD); both(-13, .9, 1.6, 1.8, 1.6, 'wood', WOOD); both(-13, .9, 1.1, 1.1, 1.1, 'wood', 0x6b4e32, 1.6); // crates on the flag lane: A and C saw 90% of B down it (B sat empty under fire), now 33%
       box(-24, -6, RED); box(-12, -6, GRN); box(-18, 6, WHT, ORG); box(-6, 6, GRY);  // inner rows (z = ±6)
       box(-26, -18, BLU, RED); box(-15, -18, ORG); box(-4, -18, GRN);                 // outer rows (z = ±18)
       box(-22, 18, RED); box(-9, 18, BLU, WHT);

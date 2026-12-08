@@ -42,7 +42,7 @@ export function botStep(b, h) {
     const G2 = b.G || WEAPONS.ar;
     if (b.cover && b.path.length) { const wp = b.path[0], px = wp.x - b.pos.x, pz = wp.z - b.pos.z, pd = Math.hypot(px, pz); if (pd < .8) b.path.shift(); else { wish.set(px / pd, 0, pz / pd); speed = 5.5; } } // fall back to cover, still shooting
     else if (b.cover) { wish.set(0, 0, 0); speed = 0; } // in cover: hold still
-    else if (b.objRun && b.path.length && Math.hypot(b.path.at(-1).x - b.pos.x, b.path.at(-1).z - b.pos.z) < 25) { const wp = b.path[0], px = wp.x - b.pos.x, pz = wp.z - b.pos.z, pd = Math.hypot(px, pz); if (pd < .8) b.path.shift(); else { wish.set(px / pd, 0, pz / pd); speed = 4; } } // a flag close by: keep pushing onto it, shooting on the way (standing off strafing, nobody ever stepped into a fought-over zone)
+    else if (b.objRun && b.path.length && Math.hypot(b.path.at(-1).x - b.pos.x, b.path.at(-1).z - b.pos.z) < 40) { const wp = b.path[0], px = wp.x - b.pos.x, pz = wp.z - b.pos.z, pd = Math.hypot(px, pz); if (pd < .8) b.path.shift(); else { wish.set(px / pd, 0, pz / pd); speed = 4; } } // a flag within 40 m (past the 32 m bots fight at): keep pushing onto it, shooting on the way (standing off strafing, nobody ever stepped into a fought-over zone)
     else if (dist > (b.wid === 'sg' ? 8 : G2.falloffEnd <= 30 ? 18 : G2.scope ? 1e9 : 30)) { wish.add(new V3(-Math.sin(b.yaw), 0, -Math.cos(b.yaw))); speed = b.wid === 'sg' ? 5 : 4; } // shotguns and SMGs close in, marksmen hold distance
     if (b.react <= 0 && b.reloadT <= 0 && !(b.swapT > 0) && Math.abs(angDiff(wantYaw, b.yaw)) < .2 && !(G2.pellets > 1 && dist > G2.falloffEnd)) { // a shotgun holds its fire until in range (from 25 m its pellets hit for 2 each): it closes in first
       if (b.burst > 0) { b.fireCd -= h; if (b.fireCd <= 0) { botFire(b); b.burst--; b.fireCd += 60 / G2.rpm; if (!b.burst) b.pauseT = rnd(...D.pause) * (G2.semi ? .6 : 1); } }
@@ -88,7 +88,7 @@ function botThink(b, D) {
     if (!b.cover && match.time > (b.coverCd || 0) && (b.hp < 55 || (b.reloadT > 0 && b.mag === 0)) && b.pos.y < 1.5) {
       if (b.smoke > 0 && Math.random() < .25) botSmoke(b, best); // sometimes: smoke the gap first, then fall back
       const p = findCover(b, best); b.coverCd = match.time + 6; if (p) { b.cover = p; b.coverUntil = match.time + rnd(3, 5) + G2.reloadTac * .5; b.path = findPath(b.pos, p); } }
-    if (FLAGS.length && !b.cover && match.time > b.pathT) { const obj = objectiveGoal(b); b.pathT = match.time + rnd(1.2, 2.4); if (obj && obj.distanceTo(b.pos) < 25) { b.path = findPath(b.pos, obj); b.objRun = !!b.path.length; } } // a zone close by: fight your way onto it (mid-fight a bot kept its old route, often a chase, so it never pushed the zone)
+    if (FLAGS.length && !b.cover && match.time > b.pathT) { const obj = objectiveGoal(b); b.pathT = match.time + rnd(1.2, 2.4); if (obj && obj.distanceTo(b.pos) < 40) { b.path = findPath(b.pos, obj); b.objRun = !!b.path.length; } } // a zone close by: fight your way onto it (mid-fight a bot kept its old route, often a chase, so it never pushed the zone)
     return; }
   if (b.cover) { // stay hidden until healed and reloaded (or the timer runs out), then push back out
     if (match.time < b.coverUntil && (b.hp < 90 || b.reloadT > 0)) return;
