@@ -42,6 +42,7 @@ export function botStep(b, h) {
     const G2 = b.G || WEAPONS.ar;
     if (b.cover && b.path.length) { const wp = b.path[0], px = wp.x - b.pos.x, pz = wp.z - b.pos.z, pd = Math.hypot(px, pz); if (pd < .8) b.path.shift(); else { wish.set(px / pd, 0, pz / pd); speed = 5.5; } } // fall back to cover, still shooting
     else if (b.cover) { wish.set(0, 0, 0); speed = 0; } // in cover: hold still
+    else if (b.objRun && b.path.length && Math.hypot(b.path.at(-1).x - b.pos.x, b.path.at(-1).z - b.pos.z) < 25) { const wp = b.path[0], px = wp.x - b.pos.x, pz = wp.z - b.pos.z, pd = Math.hypot(px, pz); if (pd < .8) b.path.shift(); else { wish.set(px / pd, 0, pz / pd); speed = 4; } } // a flag close by: keep pushing onto it, shooting on the way (standing off strafing, nobody ever stepped into a fought-over zone)
     else if (dist > (b.wid === 'sg' ? 8 : G2.falloffEnd <= 30 ? 18 : G2.scope ? 1e9 : 30)) { wish.add(new V3(-Math.sin(b.yaw), 0, -Math.cos(b.yaw))); speed = b.wid === 'sg' ? 5 : 4; } // shotguns and SMGs close in, marksmen hold distance
     if (b.react <= 0 && b.reloadT <= 0 && !(b.swapT > 0) && Math.abs(angDiff(wantYaw, b.yaw)) < .2 && !(G2.pellets > 1 && dist > G2.falloffEnd)) { // a shotgun holds its fire until in range (from 25 m its pellets hit for 2 each): it closes in first
       if (b.burst > 0) { b.fireCd -= h; if (b.fireCd <= 0) { botFire(b); b.burst--; b.fireCd += 60 / G2.rpm; if (!b.burst) b.pauseT = rnd(...D.pause) * (G2.semi ? .6 : 1); } }
@@ -100,7 +101,7 @@ function botThink(b, D) {
     else if (b.lastSeen && match.time - b.lastSeenT < 6) goal = b.lastSeen;
     else goal = intel(b); // no radar: only what this bot or its team could actually know
 
-    b.path = findPath(b.pos, goal); if (!b.path.length && goal !== obj && !(b.path = findPath(b.pos, roam(b))).length) b.wander = null; b.pathT = match.time + rnd(1.2, 2.4); // there already, or no way to it (a spot last seen on a roof): roam on, not stand there re-asking; a roam spot with no way to it is dropped (whole squads stood at a teammate's last sighting)
+    b.objRun = goal === obj && !!FLAGS.length; b.path = findPath(b.pos, goal); if (!b.path.length && goal !== obj && !(b.path = findPath(b.pos, roam(b))).length) b.wander = null; b.pathT = match.time + rnd(1.2, 2.4); // there already, or no way to it (a spot last seen on a roof): roam on, not stand there re-asking; a roam spot with no way to it is dropped (whole squads stood at a teammate's last sighting)
   }
 }
 function botSmoke(b, t) { // a low lob that lands about 4 m toward the enemy: the cloud sits between them
