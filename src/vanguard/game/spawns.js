@@ -18,7 +18,7 @@ let POOL = null;
 function pool() {
   if (POOL) return POOL;
   POOL = SPAWNS.map(p => Object.assign(p, { home: p.x < 0 ? 0 : 1, usedT: -99 }));
-  const open = (x, z) => [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([dx, dz]) => freeAt(new V3(x + dx, 0, z + dz))) && findPath(new V3(x, 0, z), SPAWNS[0]).length > 0; // room to move, not wedged in a corner, and a way out (not inside a sealed hut: on Slums bots spawned in one and stood there)
+  const open = (x, z) => [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([dx, dz]) => freeAt(new V3(x + dx, 0, z + dz))) && findPath(SPAWNS[0], new V3(x, 0, z)).length > 0; // room to move, not wedged in a corner, and a way out (not inside a sealed hut: on Slums bots spawned in one and stood there)
   for (let x = -30; x <= -3; x += 4.5) for (let z = -25; z <= 25; z += 4.5) {
     const px = x + rnd(-.6, .6), pz = z + rnd(-.6, .6);
     for (const [x, z] of [[px, pz], [-px, -pz]]) if (open(x, z)) POOL.push(Object.assign(new V3(x, 0, z), { home: -1, usedT: -99 })); // each checked: the model maps aren't mirrored, and a mirror point can land in a wall

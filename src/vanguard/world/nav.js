@@ -25,9 +25,19 @@ export const levelOf = p => { let l = 0; for (let k = 1; k < LEVELS.length; k++)
 export const cellOf = p => [clamp(Math.floor((p.x - NG.x0) / NG.cs), 0, NG.nx - 1), clamp(Math.floor((p.z - NG.z0) / NG.cs), 0, NG.nz - 1)];
 const isFree = (i, j, l = 0) => i >= 0 && j >= 0 && i < NG.nx && j < NG.nz && free[l][i + j * NG.nx] === 1;
 const cellPos = (i, j, l) => new V3(NG.x0 + (i + .5) * NG.cs, LEVELS[l], NG.z0 + (j + .5) * NG.cs);
-function nearestFree([i, j], l) {
-  for (let r = 0; r < 12 / CS; r++) for (let di = -r; di <= r; di++) for (let dj = -r; dj <= r; dj++) if (isFree(i + di, j + dj, l)) return [i + di, j + dj];
-  return [i, j];
+const comps = free.map((f, l) => { // each level's connected areas (8-way, no corner cutting, as the search walks): comp[cell] = area number, -1 blocked
+  const c = new Int32Array(f.length).fill(-1); let k = 0;
+  for (let s = 0; s < f.length; s++) { if (!f[s] || c[s] >= 0) continue; const q = [s]; c[s] = k;
+    while (q.length) { const n = q.pop(), i = n % NG.nx, j = (n / NG.nx) | 0;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const m = i + di + (j + dj) * NG.nx;
+        if (!isFree(i + di, j + dj, l) || c[m] >= 0 || (di && dj && (!isFree(i + di, j, l) || !isFree(i, j + dj, l)))) continue; c[m] = k; q.push(m); } }
+    k++; }
+  return c; });
+const compOf = ([i, j], l) => comps[l][i + j * NG.nx];
+function nearestFree([i, j], l, want = -1) { // the nearest open cell, one in area `want` if there is one near (standing in a gap the grid calls blocked, the nearest open cell can be a sealed pocket: no way on from there)
+  let any = null;
+  for (let r = 0; r < 12 / CS; r++) for (let di = -r; di <= r; di++) for (let dj = -r; dj <= r; dj++) if (isFree(i + di, j + dj, l)) { const c = [i + di, j + dj]; if (want < 0 || compOf(c, l) === want) return c; any ||= c; }
+  return any || [i, j];
 }
 function walkable(a, b, l = levelOf(a)) {
   const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / .5);
@@ -35,7 +45,7 @@ function walkable(a, b, l = levelOf(a)) {
   return true;
 }
 function gridPath(from, to, l) {
-  const [si, sj] = nearestFree(cellOf(from), l), [gi, gj] = nearestFree(cellOf(to), l);
+  const g = nearestFree(cellOf(to), l), [si, sj] = nearestFree(cellOf(from), l, compOf(g, l)), [gi, gj] = g; // start from an open cell in the goal's area if one is near (the goal isn't moved: from an open spot to a sealed pocket there's still no path)
   const prev = new Int32Array(NG.nx * NG.nz).fill(-1), start = si + sj * NG.nx, goal = gi + gj * NG.nx, q = [start]; prev[start] = start;
   for (let h = 0; h < q.length && prev[goal] < 0; h++) {
     const c = q[h], i = c % NG.nx, j = (c / NG.nx) | 0;
