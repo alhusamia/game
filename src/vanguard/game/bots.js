@@ -2,7 +2,7 @@
 import { SND } from '../audio/sound.js';
 import { FFA, foe } from '../config/modes.js';
 import { DIFF, MOVE, RULES } from '../config/tuning.js';
-import { WEAPONS, falloff, partDmg } from '../config/weapons.js';
+import { WEAPONS, falloff, partDmg, stats } from '../config/weapons.js';
 import { S } from '../core/settings.js';
 import { match } from '../core/state.js';
 import { DEG, V3, angDiff, clamp, pick, rnd } from '../core/util.js';
@@ -12,6 +12,8 @@ import { G, has } from './loadout.js';
 import { damage } from './match.js';
 import { FLAGS, objectiveGoal, rotating } from './modes.js';
 import { GFX, blood, burst, puff, tracer } from '../render/fx.js';
+import { scene } from '../render/scene.js';
+import { botRifle } from '../render/soldiers.js';
 import { coneDir, fromAngles, los, moveChar, resolveShot, seen } from '../world/collision.js';
 import { addNade } from './grenades.js';
 import { netNade } from '../net/sync.js';
@@ -35,11 +37,13 @@ export function botStep(b, h) {
     b.track += h; b.react -= h;
     if ((b.strafeT -= h) <= 0) { b.strafe = pick([-1, 0, 1]); b.strafeT = rnd(.5, 1.3); }
     wish.set(Math.cos(b.yaw), 0, -Math.sin(b.yaw)).multiplyScalar(b.strafe); speed = 3;
-    const dist = Math.hypot(dx, dz), G2 = b.G || WEAPONS.ar;
+    const dist = Math.hypot(dx, dz), sgEnd = WEAPONS.sg.falloffEnd;
+    if (b.wid === 'sg' && b.G && match.time - (b.swapAt ?? -99) > 2) { const want = dist > sgEnd + 2 ? 'pistol' : dist < sgEnd - 2 ? 'sg' : b.G.id; if (want !== b.G.id) botSwap(b, want); } // a shotgunner draws the pistol for a target out of range and goes back to the shotgun as it closes in (±2 m, and 2 s on a gun at least: it doesn't flick between them as targets come and go)
+    const G2 = b.G || WEAPONS.ar;
     if (b.cover && b.path.length) { const wp = b.path[0], px = wp.x - b.pos.x, pz = wp.z - b.pos.z, pd = Math.hypot(px, pz); if (pd < .8) b.path.shift(); else { wish.set(px / pd, 0, pz / pd); speed = 5.5; } } // fall back to cover, still shooting
     else if (b.cover) { wish.set(0, 0, 0); speed = 0; } // in cover: hold still
-    else if (dist > (G2.id === 'sg' ? 8 : G2.falloffEnd <= 30 ? 18 : G2.scope ? 1e9 : 30)) { wish.add(new V3(-Math.sin(b.yaw), 0, -Math.cos(b.yaw))); speed = G2.id === 'sg' ? 5 : 4; } // shotguns and SMGs close in, marksmen hold distance
-    if (b.react <= 0 && b.reloadT <= 0 && Math.abs(angDiff(wantYaw, b.yaw)) < .2 && !(G2.pellets > 1 && dist > G2.falloffEnd)) { // a shotgun holds its fire until in range (from 25 m its pellets hit for 2 each): it closes in first
+    else if (dist > (b.wid === 'sg' ? 8 : G2.falloffEnd <= 30 ? 18 : G2.scope ? 1e9 : 30)) { wish.add(new V3(-Math.sin(b.yaw), 0, -Math.cos(b.yaw))); speed = b.wid === 'sg' ? 5 : 4; } // shotguns and SMGs close in, marksmen hold distance
+    if (b.react <= 0 && b.reloadT <= 0 && !(b.swapT > 0) && Math.abs(angDiff(wantYaw, b.yaw)) < .2 && !(G2.pellets > 1 && dist > G2.falloffEnd)) { // a shotgun holds its fire until in range (from 25 m its pellets hit for 2 each): it closes in first
       if (b.burst > 0) { b.fireCd -= h; if (b.fireCd <= 0) { botFire(b); b.burst--; b.fireCd += 60 / G2.rpm; if (!b.burst) b.pauseT = rnd(...D.pause) * (G2.semi ? .6 : 1); } }
       else if ((b.pauseT -= h) <= 0) { b.aimHead = Math.random() < D.head; /* head or chest: chosen per burst, not per frame */ b.burst = G2.semi ? 1 : G2.id === 'lmg' ? 6 + Math.floor(Math.random() * 5) : 3 + Math.floor(Math.random() * 3); const err = D.err * (1 - .6 * Math.min(b.track / 1.5, 1)) * DEG; b.errY = rnd(-1, 1) * err; b.errP = rnd(-.6, .6) * err; }
     }
@@ -49,6 +53,7 @@ export function botStep(b, h) {
     else if (b.unstickT > 0) { b.unstickT -= h; wish.copy(b.unstick); speed = 4; } // sidestep off whatever we're wedged against
     else { wish.set(dx / d, 0, dz / d); speed = 5.5; const turn = 6 * h; b.yaw += clamp(angDiff(Math.atan2(-dx, -dz), b.yaw), -turn, turn); b.pitch *= .9; }
   }
+  if (b.swapT > 0) b.swapT -= h;
   if (b.reloadT > 0 && (b.reloadT -= h) <= 0) b.mag = (b.G || WEAPONS.ar).mag;
   if (b.climb) { if (climb(b, LADDERS[b.climb.ladder], b.climb.dir, h)) b.climb = null; } else {
   const tx = wish.x * speed, tz = wish.z * speed, rate = 30 * h, dvx = tx - b.vel.x, dvz = tz - b.vel.z, dl = Math.hypot(dvx, dvz);
@@ -59,6 +64,12 @@ export function botStep(b, h) {
   if (b.protectT > 0 && b.pos.distanceTo(b.spawnPos) > 2) b.protectT = 0;
   // stuck → new route
   if ((b.stuckT += h) > 1) { if (speed > 3.5 && b.pos.distanceTo(b.lastPos) < .5) { b.path = []; b.pathT = 0; const a = rnd(0, 6.3); b.unstick = new V3(Math.cos(a), 0, Math.sin(a)); b.unstickT = .5; } b.stuckT = 0; b.lastPos.copy(b.pos); }
+}
+// switch guns (a shotgunner's pistol and back): each keeps its own rounds; a reload under way is dropped; half a second to bring the other up
+export function botSwap(b, wid) {
+  (b.mags ||= {})[b.G.id] = b.mag; b.G = stats(wid); b.mag = b.mags[wid] ?? b.G.mag; b.reloadT = 0; b.burst = 0; b.swapT = .5; b.swapAt = match.time;
+  const u = b.mesh?.userData; if (!u || u.gunId === wid) return;
+  (u.guns ||= {})[u.gunId] = u.gun; const vis = u.gun.visible; scene.remove(u.gun); u.gun = u.guns[wid] ||= botRifle(wid); u.gun.visible = vis; u.gunId = wid; scene.add(u.gun);
 }
 function botThink(b, D) {
   const e = eye(b); let best = null, bd = 1e9;
