@@ -3,6 +3,7 @@ import './dressing.js'; // load order: the whole world (incl. dressing) must exi
 import { V3, clamp } from '../core/util.js';
 import { BOUNDS, boxes } from './builder.js';
 import { MAP } from './maps.js';
+import { MOVE } from '../config/tuning.js';
 
 // =====================================================================
 // NAV GRIDS for bots (2 m cells). Level 0 is the ground; MAP.levels adds raised floors (a cell there needs a slab under it).
@@ -10,6 +11,7 @@ import { MAP } from './maps.js';
 // =====================================================================
 const CS = MAP.navCell || 2, NG = { x0: -BOUNDS.w / 2, z0: -BOUNDS.d / 2, cs: CS, nx: Math.round(BOUNDS.w / CS), nz: Math.round(BOUNDS.d / CS) }; // (tight alleys: a map can ask for 1 m cells)
 export const LEVELS = [0, ...(MAP.levels || (MAP.climbs ? [MAP.climbs[0].top.y] : []))];
+const OFF = [0, -(CS / 2 - .1), CS / 2 - .1]; // where in a small cell a body may stand: centre, or 0.15 m off it each way (0.5 m cells)
 const LINKS = MAP.links || (MAP.climbs || []).map(c => ({ a: c.foot, b: c.top }));
 const free = LEVELS.map(y => {
   const f = new Uint8Array(NG.nx * NG.nz);
@@ -17,7 +19,8 @@ const free = LEVELS.map(y => {
     const cx = NG.x0 + (i + .5) * NG.cs, cz = NG.z0 + (j + .5) * NG.cs;
     const floor = y === 0 || boxes.some(b => Math.abs(b.max.y - y) < .3 && cx >= b.min.x && cx <= b.max.x && cz >= b.min.z && cz <= b.max.z);
     const blocked = boxes.some(b => b.min.y < y + 1.8 && b.max.y > y + .3 && cx + CS / 2 > b.min.x && cx - CS / 2 < b.max.x && cz + CS / 2 > b.min.z && cz - CS / 2 < b.max.z);
-    f[i + j * NG.nx] = floor && !blocked ? 1 : 0;
+    const fits = () => CS >= 2 * MOVE.r || OFF.some(ox => OFF.some(oz => { const x = cx + ox, z = cz + oz; return !boxes.some(b => b.min.y < y + 1.8 && b.max.y > y + .3 && x + MOVE.r > b.min.x && x - MOVE.r < b.max.x && z + MOVE.r > b.min.z && z - MOVE.r < b.max.z); })); // a cell narrower than a body is open only if a body fits somewhere in it (a 0.5 m gap reads open, but nobody gets through)
+    f[i + j * NG.nx] = floor && !blocked && fits() ? 1 : 0;
   }
   return f;
 });

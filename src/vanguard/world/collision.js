@@ -21,6 +21,8 @@ export function moveChar(c, dx, dy, dz) {
         if (!blocked(c.pos, c.h)) { continue; } c.pos.y = y0;
       }
       c.pos[ax] = d > 0 ? b.min[ax] - MOVE.r - .001 : b.max[ax] + MOVE.r + .001;
+      const o = ax === 'x' ? 'z' : 'x', lo = c.pos[o] + MOVE.r - b.min[o], hi = b.max[o] - c.pos[o] + MOVE.r, s = lo < hi ? -Math.min(lo + .001, Math.abs(d)) : Math.min(hi + .001, Math.abs(d)); // clipping an edge by under 0.2 m slides you round it (a doorway that's barely body-wide)
+      if (Math.min(lo, hi) < .2) { c.pos[o] += s; if (blocked(c.pos, c.h)) c.pos[o] -= s; }
     }
   }
   c.pos.y += dy; c.onGround = false;
