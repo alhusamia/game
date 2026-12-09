@@ -27,8 +27,9 @@ export function startMatch() {
   match.time = 0; match.timeLeft = MODE.practice ? Infinity : RULES.timeLimit; match.score = [0, 0]; match.overtime = false; match.firstKill = null; match.deathsLog = []; match.paused = false;
   for (const c of chars) { Object.assign(c, { kills: 0, deaths: 0, assists: 0, headshots: 0, best: 0, caps: 0, tags: 0, denies: 0, alive: false, slot: Math.floor(rnd(0, 3)), firedT: -99, hurtT: -99, hurtBy: null, lastSeen: null, lastSeenT: -99 }); c.pos.set(999, 0, 999); } // nothing carries over from the last match
   resetMode();
+  const GUNS = ['ar', 'ar', 'br', 'smg', 'smg', 'smg2', 'lmg', 'dmr', 'sr', 'sg'], roll = chars.filter(c => !c.isPlayer && c.team === 0).map(() => pick(GUNS)), hand = [[...roll], [...roll, 'ar']]; // team modes: both sides get the same guns (your slot counts as a rifle); random per bot, one side drew three snipers vs rifles and lost the fights 15:46
   for (const c of chars) if (!c.isPlayer && !NET.on) { // bots roll a random loadout each match (online: the host's roster sets them)
-    c.wid = pick(['ar', 'ar', 'br', 'smg', 'smg', 'smg2', 'lmg', 'dmr', 'sr', 'sg']); c.G = stats(c.wid); c.mag = c.G.mag;
+    c.wid = FFA ? pick(GUNS) : hand[c.team].shift() ?? pick(GUNS); c.G = stats(c.wid); c.mag = c.G.mag;
     if (c.mesh) { const u = c.mesh.userData; scene.remove(u.gun); u.gun = botRifle(c.wid); u.gunId = c.wid; scene.add(u.gun); }
   }
   resetStreaks(); clearFx(); clearNades(); resetSpawns(); resetProps(NET.on); loadEfk();
