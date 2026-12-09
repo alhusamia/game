@@ -24,7 +24,7 @@ export function addBox(x, z, w, d, h, surf, color, y0 = 0, solid = true) {
   for (let fc = 0; fc < 6; fc++) for (let v = 0; v < 4; v++) { const i = fc * 4 + v; uv.setXY(i, uv.getX(i) * size[fc][0] / T + ou, uv.getY(i) * size[fc][1] / T + (fc === 2 || fc === 3 ? ou : 0)); }
   (geoBy[surf] ||= []).push(g);
 }
-export const solid = (x, z, w, d, h, surf, y0 = 0) => boxes.push({ min: new V3(x - w / 2, y0, z - d / 2), max: new V3(x + w / 2, y0 + h, z + d / 2), surf }); // collision only (the look is built from deco parts)
+export const solid = (x, z, w, d, h, surf, y0 = 0, over = false) => boxes.push({ min: new V3(x - w / 2, y0, z - d / 2), max: new V3(x + w / 2, y0 + h, z + d / 2), surf, over }); // over: a wall over a doorway or window (left off the minimap) // collision only (the look is built from deco parts)
 export const both = (x, z, ...rest) => { addBox(x, z, ...rest); addBox(-x, -z, ...rest); }; // point symmetry = fair for both teams
 export const WALL = 0xa49e92, CONC = 0x7d7f82, WOOD = 0x7a5a3a, MET = 0x3f474f;
 export const propGeos = [], lampGeos = [];

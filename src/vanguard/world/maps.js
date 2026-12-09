@@ -153,7 +153,7 @@ export const MAPS = {
   d.ladders.forEach(([x, z, y0, y1, nx, nz], i) => d.links.push({ a: P(x + nx * .5, y0, z + nz * .5), b: P(x - nx * .9, y1, z - nz * .9), ladder: i })); }
 export const MAP_ID = MODE.practice ? 'range' : MAPS[S.map] && !MAPS[S.map].practice ? S.map : 'foundry', MAP = MAPS[MAP_ID];
 [BOUNDS.w, BOUNDS.d] = MAP.size || [80, 60]; export const MW = BOUNDS.w, MD = BOUNDS.d; // big maps keep the 4:3 shape (minimap / air-strike map)
-if (MAP.data) for (const [x0, z0, x1, z1, h] of MAP.data.boxes) solid((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, h, MAP.surf); // a model map: collision only (the model is the look)
+if (MAP.data) for (const [x0, z0, x1, z1, h, y0 = 0] of MAP.data.boxes) solid((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, h, MAP.surf, y0, !!y0); // a model map: collision only (the model is the look)
 else MAP.build();
 perimeter(MAP.wallH);
 if (MW > 80) { const e = MW * .65; Object.assign(sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e, far: 260 }); sun.shadow.camera.updateProjectionMatrix(); } // shadows cover the whole big map

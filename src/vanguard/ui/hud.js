@@ -26,7 +26,7 @@ function sizeMinimap() { // 160×120 CSS px drawn at the screen's pixel density 
   for (const c of [mmCv, mmBg]) { c.width = Math.round(160 * d); c.height = Math.round(120 * d); }
   mm.setTransform(d, 0, 0, d, 0, 0); const x = mmBg.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.fillStyle = '#0B0D10'; x.fillRect(0, 0, 160, 120);
   x.fillStyle = 'rgba(79,157,255,.10)'; x.fillRect(0, 0, 18, 120); x.fillStyle = 'rgba(245,166,35,.10)'; x.fillRect(142, 0, 18, 120);
-  for (const b of boxes) { if (b.min.y > 4) continue; x.fillStyle = b.max.y > 2 ? '#3A424D' : '#2A3038'; x.fillRect(mx(b.min.x), mz(b.min.z), (b.max.x - b.min.x) * MMS, (b.max.z - b.min.z) * MMS); }
+  for (const b of boxes) { if (b.min.y > 4 || b.over) continue; x.fillStyle = b.max.y > 2 ? '#3A424D' : '#2A3038'; x.fillRect(mx(b.min.x), mz(b.min.z), (b.max.x - b.min.x) * MMS, (b.max.z - b.min.z) * MMS); }
 }
 sizeMinimap();
 
