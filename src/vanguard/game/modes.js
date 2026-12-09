@@ -133,6 +133,8 @@ export function objectiveGoal(b) {
     if (rotating(b)) return spot(nextHill().pos, 2.5);
     const want = FLAGS.filter(f => f.owner !== b.team || f.capTeam !== b.team);
     if (!want.length) return spot(FLAGS[b.slot % FLAGS.length].pos, 3.5); // all held: guard your assigned flag
+    const mine = FLAGS.filter(f => f.owner === b.team).length, side = b.team ? -1 : 1;
+    if (FLAGS.filter(f => f.owner === 1 - b.team).length > mine) return spot(want.reduce((a, o) => o.pos.x * side < a.pos.x * side ? o : a).pos, 2.5); // behind on flags: the whole team hits the one nearest its own side (split over two flags, each push was too small: matches ran away 120:40)
     const f = want.reduce((a, o) => (o.pos.distanceTo(b.pos) + ((FLAGS.indexOf(o) + b.slot) % 3) * 8) < (a.pos.distanceTo(b.pos) + ((FLAGS.indexOf(a) + b.slot) % 3) * 8) ? o : a);
     return spot(f.pos, 2.5);
   }

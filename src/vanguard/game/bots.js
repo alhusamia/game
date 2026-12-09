@@ -1,6 +1,6 @@
 // Bot movement, decisions and firing.
 import { SND } from '../audio/sound.js';
-import { FFA, foe } from '../config/modes.js';
+import { FFA, MODE_ID, foe } from '../config/modes.js';
 import { DIFF, MOVE, RULES } from '../config/tuning.js';
 import { WEAPONS, falloff, partDmg, stats } from '../config/weapons.js';
 import { S } from '../core/settings.js';
@@ -96,7 +96,8 @@ function botThink(b, D) {
   if (match.time > b.pathT || !b.path.length) {
     let goal;
     const radar = !FFA && KS.uav[b.team] > match.time ? chars.filter(o => o.alive && foe(o, b) && !(o.isPlayer && has('ghost'))) : [], obj = objectiveGoal(b);
-    if (radar.length) goal = radar.reduce((a, o) => o.pos.distanceTo(b.pos) < a.pos.distanceTo(b.pos) ? o : a).pos;
+    if (obj && FLAGS.length && MODE_ID !== 'sd') goal = obj; // Domination, Hardpoint: the zone first (radar and chasing an attacker pulled whole teams off the flags; the few that roam still hunt)
+    else if (radar.length) goal = radar.reduce((a, o) => o.pos.distanceTo(b.pos) < a.pos.distanceTo(b.pos) ? o : a).pos;
     else if (b.hurtBy && b.hurtBy.alive && match.time - b.hurtT < 4 && !rotating(b)) goal = b.hurtBy.pos; // (rotating to the next zone: keep going)
     else if (obj) goal = obj;
     else if (b.lastSeen && match.time - b.lastSeenT < 6) goal = b.lastSeen;
