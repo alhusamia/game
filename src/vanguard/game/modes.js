@@ -32,7 +32,7 @@ export function checkEnd() {
   if (match.state === 'live' && isOver({ ffa: FFA, mode: MODE_ID, limit: MODE.limit, score: match.score, kills: chars.map(c => c.kills), overtime: match.overtime })) endMatch();
 }
 // --- Domination: 3 flags on the centre line (same spots on every map: open ground, point-symmetric) ---
-const DOM = { radius: 4.5, capTime: 5, tick: 2.5 };
+const DOM = { radius: 4.5, capTime: 5, tick: 2.5, catchUp: 2 };
 const letterTex = n => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
   g.strokeStyle = '#fff'; g.lineWidth = 8; g.beginPath(); g.arc(64, 64, 52, 0, 7); g.stroke(); g.fillStyle = '#fff'; g.font = '700 64px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, 64, 68);
   return new THREE.CanvasTexture(c); };
@@ -99,7 +99,7 @@ export function modeStep(h) {
     const n = [0, 0]; for (const c of chars) if (c.alive && Math.hypot(c.pos.x - f.pos.x, c.pos.z - f.pos.z) < DOM.radius && c.pos.y < 3) n[c.team]++;
     const t = n[0] && !n[1] ? 0 : n[1] && !n[0] ? 1 : -1;
     if (t >= 0 && f.owner !== t) { // capturing: first drain the other side's progress, then fill your own (more people = faster, up to 3)
-      const rate = (1 + .5 * (Math.min(n[t], 3) - 1)) / DOM.capTime * h;
+      const own = k => FLAGS.filter(g => g.owner === k).length, rate = (1 + .5 * (Math.min(n[t], 3) - 1)) / DOM.capTime * h * (own(t) < own(1 - t) ? DOM.catchUp : 1); // the team holding fewer flags captures faster (every match ran away: 2-to-1 or worse)
       if (f.capTeam !== t) { f.prog -= rate; if (f.prog <= 0) { f.capTeam = t; f.prog = 0; } }
       else if ((f.prog += rate) >= 1) {
         f.prog = 1; f.owner = t; flagColor(f);
@@ -134,7 +134,7 @@ export function objectiveGoal(b) {
     const want = FLAGS.filter(f => f.owner !== b.team || f.capTeam !== b.team);
     if (!want.length) return spot(FLAGS[b.slot % FLAGS.length].pos, 3.5); // all held: guard your assigned flag
     const mine = FLAGS.filter(f => f.owner === b.team).length, side = b.team ? -1 : 1;
-    if (FLAGS.filter(f => f.owner === 1 - b.team).length > mine) return spot(want.reduce((a, o) => o.pos.x * side < a.pos.x * side ? o : a).pos, 2.5); // behind on flags: the whole team hits the one nearest its own side (split over two flags, each push was too small: matches ran away 120:40)
+    if (FLAGS.filter(f => f.owner === 1 - b.team).length > mine) { const go = want.filter(f => f.owner !== b.team); return spot((go.length ? go : want).reduce((a, o) => o.pos.x * side < a.pos.x * side ? o : a).pos, 2.5); } // behind on flags: the whole team attacks the enemy flag nearest its own side (split over two flags each push was too small; defending its last flag, it never got one back)
     const f = want.reduce((a, o) => (o.pos.distanceTo(b.pos) + ((FLAGS.indexOf(o) + b.slot) % 3) * 8) < (a.pos.distanceTo(b.pos) + ((FLAGS.indexOf(a) + b.slot) % 3) * 8) ? o : a);
     return spot(f.pos, 2.5);
   }
