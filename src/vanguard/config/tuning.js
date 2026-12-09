@@ -11,8 +11,8 @@ export const GRENADE = { count: 2, fuse: 3, speed: 15, up: 3.5, radius: 8, kill:
 export const RULES = { teamSize: 6, scoreLimit: 75, timeLimit: 600, respawn: 3, protect: 1.2, protectFallback: 2, assistWindow: 8, regenDelay: 3, regenRate: 75 };
 export const XP = { kill: 100, headshot: 25, assist: 50, win: 500, loss: 150, completion: 100, firstKill: 50, streak5: 100, cap: 150, tag: 50, deny: 25 };
 export const DIFF = [
-  { name: 'Recruit', react: .85, err: 11, pause: [.8, 1.3], head: .05 },
-  { name: 'Regular', react: .55, err: 8, pause: [.6, 1], head: .1 },
-  { name: 'Veteran', react: .32, err: 4.5, pause: [.35, .6], head: .22 },
+  { name: 'Easy', react: 1.1, err: 15, pause: [1.1, 1.7], head: .03 }, // was .85 / 11 / .8-1.3 / .05: over a long fight it dealt nearly Medium's damage
+  { name: 'Medium', react: .55, err: 8, pause: [.6, 1], head: .1 },
+  { name: 'Hard', react: .32, err: 4.5, pause: [.35, .6], head: .22 },
 ];
 export const xpToNext = lv => 1000 + (lv - 1) * 500;

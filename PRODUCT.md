@@ -18,7 +18,7 @@ A grounded, realistic tactical FPS built for the browser: real-scale gun models 
 
 ## Operating Context
 - Desktop, keyboard and mouse, pointer lock; a match starts from the deploy screen.
-- Modes: Team Deathmatch, Domination, Kill Confirmed, Free-for-all, Firing Range. Maps: Foundry, Harbor, Plaza, Depot, Slums, City. Bot difficulty: Recruit, Regular, Veteran.
+- Modes: Team Deathmatch, Domination, Kill Confirmed, Free-for-all, Firing Range. Maps: Foundry, Harbor, Plaza, Depot, Slums, City. Bot difficulty: Easy, Medium, Hard.
 - Three custom classes (loadouts) with primary/secondary weapons, attachments, perks and killstreaks; progression by level (unlocks), stored in localStorage.
 - Static hosting on GitHub Pages; built with Vite + three.js.
 
