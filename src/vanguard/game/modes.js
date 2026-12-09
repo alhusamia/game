@@ -45,6 +45,8 @@ function zone(x, z, n) {
   return { n, pos, owner: -1, capTeam: -1, prog: 0, ring, disc, icon };
 }
 export const FLAGS = MODE_ID === 'dom' ? SPOTS.map(([x, z], i) => zone(x, z, 'ABC'[i])) : []; // (Hardpoint: holds just the live zone)
+const owned = k => FLAGS.filter(g => g.owner === k).length;
+export const catchUp = t => MODE_ID === 'dom' && owned(t) < owned(1 - t), CATCH_UP = DOM.catchUp; // Domination: this team holds fewer flags, so it captures faster (the HUD shows it)
 // --- Hardpoint: one zone at a time, moving centre → A → C every minute; the team alone in it scores each second ---
 export const HP = { move: 60, tick: 1, warn: 15 }, HILLS = MODE_ID === 'hp' ? HILL_ORDER.map(i => zone(...SPOTS[i], 'ABC'[i])) : [], HILL = { i: 0, t: HP.move, acc: 0 };
 export const nextHill = () => HILLS[(HILL.i + 1) % HILLS.length], hillSoon = () => HILL.t < HP.warn; // the zone after this one, shown (faint) for the live one's last 15 s
@@ -99,7 +101,7 @@ export function modeStep(h) {
     const n = [0, 0]; for (const c of chars) if (c.alive && Math.hypot(c.pos.x - f.pos.x, c.pos.z - f.pos.z) < DOM.radius && c.pos.y < 3) n[c.team]++;
     const t = n[0] && !n[1] ? 0 : n[1] && !n[0] ? 1 : -1;
     if (t >= 0 && f.owner !== t) { // capturing: first drain the other side's progress, then fill your own (more people = faster, up to 3)
-      const own = k => FLAGS.filter(g => g.owner === k).length, rate = (1 + .5 * (Math.min(n[t], 3) - 1)) / DOM.capTime * h * (own(t) < own(1 - t) ? DOM.catchUp : 1); // the team holding fewer flags captures faster (every match ran away: 2-to-1 or worse)
+      const rate = (1 + .5 * (Math.min(n[t], 3) - 1)) / DOM.capTime * h * (catchUp(t) ? DOM.catchUp : 1); // the team holding fewer flags captures faster (every match ran away: 2-to-1 or worse)
       if (f.capTeam !== t) { f.prog -= rate; if (f.prog <= 0) { f.capTeam = t; f.prog = 0; } }
       else if ((f.prog += rate) >= 1) {
         f.prog = 1; f.owner = t; flagColor(f);
