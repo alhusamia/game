@@ -22,7 +22,7 @@ export function playerStep(h) {
   if (!P.alive) return;
   const live = match.state === 'live';
   if (remote()) { P.vel.set(0, 0, 0); P.vy = 0; return; } // your body stands still while you fly the chopper / missile
-  if (live) MYSTREAKS.forEach((id, i) => { if (tap('Digit' + (4 + i)) && KS.inv[id]) activateStreak(id); });
+  if (live) MYSTREAKS.forEach((id, i) => { if (tap('Digit' + (6 + i)) && KS.inv[id]) activateStreak(id); });
   for (let i = KS.crates.length - 1; i >= 0; i--) { const cr = KS.crates[i]; if (cr.landed && cr.owner === player && cr.mesh.position.distanceTo(P.pos) < 1.8) openCrate(i); }
   for (let i = KS.drops.length - 1; i >= 0; i--) { const d = KS.drops[i]; if (d.position.distanceTo(P.pos) < 1.4) { // Scavenger ammo
     for (const sl of SLOT) sl.reserve = Math.min(sl.G.reserve * 1.5, sl.reserve + sl.G.mag); W.reserve = Math.min(G.reserve * 1.5, W.reserve + G.mag);
@@ -32,14 +32,15 @@ export function playerStep(h) {
   const fwd = new V3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)), right = new V3(Math.cos(P.yaw), 0, -Math.sin(P.yaw));
   const wish = fwd.multiplyScalar(iz).addScaledVector(right, ix); if (wish.lengthSq() > 0) wish.normalize();
   const crouchKey = live && k('KeyC') || still;
-  const sprinting = live && k('ShiftLeft', 'ShiftRight') && iz > 0 && !W.adsHeld && !W.firing && !crouchKey && W.slideT <= 0; // firing or ADS cancels sprint
+  const walkKey = live && k('ShiftLeft', 'ShiftRight'); // keys as in CS:GO: Shift walks slow and quiet, Alt sprints (CS has no sprint)
+  const sprinting = live && k('AltLeft', 'AltRight') && iz > 0 && !W.adsHeld && !W.firing && !crouchKey && W.slideT <= 0; // firing or ADS cancels sprint
   if (live && tap('KeyC') && P.onGround && Math.hypot(P.vel.x, P.vel.z) > 6.5) { W.slideT = MOVE.slideTime * (has('double') ? 1.3 : 1); W.slideDir.set(P.vel.x, 0, P.vel.z).normalize(); noise(.6, { freq: 2400, to: 500, type: 'bandpass', vol: .1 }); }
   // height: crouch / slide / stand (can't stand up under a ceiling)
   const wantH = (crouchKey || W.slideT > 0) ? MOVE.crouchH : MOVE.stand;
   if (wantH > P.h) { const old = P.h; P.h = wantH; if (blocked(P.pos, P.h)) P.h = old; } else P.h = wantH;
   let target;
   if (W.slideT > 0) { W.slideT -= h; target = W.slideDir.clone().multiplyScalar(MOVE.crouch + (MOVE.slide - MOVE.crouch) * (W.slideT / MOVE.slideTime)); }
-  else { const speed = (P.h < MOVE.stand ? MOVE.crouch : sprinting ? MOVE.sprint : W.ads > .5 ? MOVE.ads : MOVE.walk) * G.move * (has('light') ? 1.08 : 1); target = wish.multiplyScalar(speed); }
+  else { const speed = (P.h < MOVE.stand ? MOVE.crouch : sprinting ? MOVE.sprint : walkKey ? MOVE.quiet : W.ads > .5 ? MOVE.ads : MOVE.walk) * G.move * (has('light') ? 1.08 : 1); target = wish.multiplyScalar(speed); }
   const dvx = target.x - P.vel.x, dvz = target.z - P.vel.z, dl = Math.hypot(dvx, dvz), rate = (target.lengthSq() > .01 ? MOVE.accel : MOVE.decel) * h;
   if (W.slideT > 0 || dl <= rate) { P.vel.x = target.x; P.vel.z = target.z; } else { P.vel.x += dvx / dl * rate; P.vel.z += dvz / dl * rate; }
   const L = live && ladderAt(P), before = P.pos.clone();
@@ -59,7 +60,7 @@ export function playerStep(h) {
   const moved = Math.hypot(P.pos.x - before.x, P.pos.z - before.z);
   if (P.onGround && !P.climbing) { // one step phase drives the bob and the footsteps: 1.28 rad per metre, a footfall at each low point (bobT = π/2 + kπ)
     const was = Math.floor((W.bobT - Math.PI / 2) / Math.PI); W.bobT += moved * 1.28;
-    if (Math.floor((W.bobT - Math.PI / 2) / Math.PI) > was) SND.step(sprinting);
+    if (Math.floor((W.bobT - Math.PI / 2) / Math.PI) > was && !walkKey) SND.step(sprinting);
   }
   if (P.protectT > 0 && (P.pos.distanceTo(P.spawnPos) > 2)) P.protectT = 0;
   W.sprintT = sprinting ? 0 : W.sprintT + h;
@@ -72,15 +73,15 @@ export function playerStep(h) {
   if (live && W.firing && W.mag === 0 && W.reserve === 0 && cur === 0 && SLOT[1].mag + SLOT[1].reserve > 0) startSwitch(1); // primary completely empty → pistol
   if (W.switchT > 0) { W.switchT -= h; if (!W.swapped && W.switchT <= W.switchDur / 2) { W.swapped = true; equip(W.switchTo); SND.handle(G.id, 'in'); } if (W.switchT < 0) W.switchT = 0; }
   rangeStep(tap); // firing range controls (B / N)
-  if (live && tap('KeyF')) startMelee(); // knife
-  if (live && tap('KeyG')) startThrow(); // frag grenade
-  if (live && tap('KeyH')) startThrow('smoke'); // smoke grenade
+  if (live && tap('Digit3')) startMelee(); // knife
+  if (live && tap('Digit4')) startThrow(); // frag grenade
+  if (live && tap('Digit5')) startThrow('smoke'); // smoke grenade
   meleeStep(h);
   const busy = W.switchT > 0 || W.meleeT > 0 || W.grenT > 0 || P.climbing || still; // (both hands on the ladder)
   // inspect: T, or by itself after 12 s standing still; firing, aiming, reloading, swapping, sprinting or moving off cancels it
   const doing = !live || busy || W.firing || W.adsHeld || W.reloadT > 0 || sprinting || W.ads > .05, moving = Math.hypot(P.vel.x, P.vel.z) > .3;
   W.idleT = doing || moving ? 0 : W.idleT + h;
-  if (!doing && !(W.inspectT > 0) && (tap('KeyT') || W.idleT > 12)) { W.inspectT = 1e-6; W.idleT = -20; } // (idle: at most every ~30 s)
+  if (!doing && !(W.inspectT > 0) && (tap('KeyF') || W.idleT > 12)) { W.inspectT = 1e-6; W.idleT = -20; } // (idle: at most every ~30 s)
   if (W.inspectT > 0) {
     const I = INSPECT[inspectKind(G)], was = W.inspectT / I.dur;
     if (doing) W.inspectT = 0; else if ((W.inspectT += h) >= I.dur) W.inspectT = 0;

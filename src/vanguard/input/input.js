@@ -20,7 +20,7 @@ const canvas = $('game');
 const locked = () => document.pointerLockElement === canvas || window.__testNoLock === true; // tests run without pointer lock
 export const lock = () => canvas.requestPointerLock?.();
 addEventListener('keydown', e => {
-  if (inMatch() && ['Space', 'Tab', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault(); // menus keep normal Tab navigation
+  if (inMatch() && ['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'AltLeft', 'AltRight'].includes(e.code)) e.preventDefault(); // menus keep normal Tab navigation
   const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
   if (!e.repeat && inMatch() && !match.paused && !typing) tapped.add(e.code); keys.add(e.code); // menu / pause / text-field keys never leak into the match
   if (e.code === 'Tab' && inMatch()) $('board').classList.remove('hidden');

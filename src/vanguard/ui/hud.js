@@ -79,7 +79,7 @@ export function updateHUD(dt) {
   const ab = sdAct(P); put('actBar', 'display', ab ? 'block' : 'none'); if (ab) { put('actLbl', 'text', ab.label); put('actFill', 'width', (ab.k * 100).toFixed(1) + '%'); } // S&D: plant / defuse progress
   const ksHtml = MYSTREAKS.map((id, i) => { const cost = streakCost(id), n = KS.inv[id] || 0;
     if (!n && cost - P.streak > 1) return ''; // a card shows only when it's one kill away or ready
-    return `<div class="ks ${n ? 'ready' : ''}"><kbd>${4 + i}</kbd><b>${STREAKS[id].name}${n > 1 ? ' ×' + n : ''}</b>${n ? 'READY' : `${Math.min(P.streak, cost)} / ${cost} kills`}<div class="p"><i style="width:${n ? 100 : Math.min(P.streak / cost, 1) * 100}%"></i></div></div>`; }).join('');
+    return `<div class="ks ${n ? 'ready' : ''}"><kbd>${6 + i}</kbd><b>${STREAKS[id].name}${n > 1 ? ' ×' + n : ''}</b>${n ? 'READY' : `${Math.min(P.streak, cost)} / ${cost} kills`}<div class="p"><i style="width:${n ? 100 : Math.min(P.streak / cost, 1) * 100}%"></i></div></div>`; }).join('');
   if ($('streak').dataset.h !== ksHtml) { $('streak').dataset.h = ksHtml; $('streak').innerHTML = ksHtml; }
   if (!P.alive && MODE_ID !== 'sd') { const r = clamp(P.respawnT / RULES.respawn, 0, 1); $('ring').setAttribute('stroke-dasharray', `${(1 - r) * 100} 100`); $('ringNum').textContent = Math.max(1, Math.ceil(P.respawnT)); }
   for (const n of numPool) {
