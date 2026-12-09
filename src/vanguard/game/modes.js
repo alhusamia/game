@@ -129,7 +129,10 @@ export function objectiveGoal(b) {
   const spot = (c, r) => { if (r >= 2 && Math.hypot(b.pos.x - c.x, b.pos.z - c.z) < 4) return b.pos.clone(); /* already on it: hold, unless it must reach the spot (a defuse) (a fresh spot each re-plan walked bots round Harbor's B container and out of the zone) */ for (let k = 0; k < 8; k++) { const p = c.clone().add(new V3(rnd(-r, r), 0, rnd(-r, r))); if (!blocked(p, 1.8)) return p; } return c.clone(); }; // a spot near c that a body fits (about half of Harbor's B is its container: a route to a point in it ran round the box and out of the zone again)
   if (SDM) { const att = b.team === SD.att; // attackers stack one site (chosen per round) and guard the bomb once it's down; defenders split, then go defuse
     if (SD.bomb) return spot(SD.bomb.pos, att ? 6 : .5);
-    return spot(FLAGS[att ? SD.target : b.slot % 2].pos, att ? 2 : 3.5); }
+    if (att) return spot(FLAGS[SD.target].pos, 2);
+    const seen = chars.filter(o => o.team === b.team && o.alive && o.lastSeen && match.time - o.lastSeenT < 6).reduce((a, o) => !a || o.lastSeenT > a.lastSeenT ? o : a, null); // a teammate saw an attacker near a site: everyone to it (they held their own site and fell one by one to the 5 stacked on the other: attack won 7 of 9 on Harbor)
+    const hot = seen && FLAGS.reduce((a, f) => f.pos.distanceTo(seen.lastSeen) < a.pos.distanceTo(seen.lastSeen) ? f : a), near = hot && hot.pos.distanceTo(seen.lastSeen) < 20; // only once they're at a site (any sighting pulled all 5 out mid-map: attack then won 9 of 33)
+    return spot((near ? hot : FLAGS[b.slot % 2]).pos, 3.5); }
   if (FLAGS.length) {
     if (Math.random() < (HILLS.length ? .1 : .15)) return null; // a few roam and hunt
     if (rotating(b)) return spot(nextHill().pos, 2.5);
