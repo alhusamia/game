@@ -58,10 +58,29 @@ function rayCyl(o, d, cx, cz, r, y0, y1, tMax) { // a ray against an upright cyl
   if (d.y) for (const cy of [y0, y1]) { const t = (cy - o.y) / d.y, x = ox + d.x * t, z = oz + d.z * t; if (t >= 0 && t <= (best ?? tMax) && x * x + z * z <= r * r) best = t; } // steep shots (from above, or up from below) come in through a cap
   return best;
 }
+// Rays walk a 4 m grid of the map's fixed boxes (School has ~1800: testing every one per shot or sight check was most of the cost); barrels and range targets move, so they're tested every time
+const CELL = 4; let grid = null, gridN = -1, gx0 = 0, gz0 = 0, gnx = 0, gnz = 0, moving = [], stamp = 0;
+function buildGrid() {
+  gridN = boxes.length; moving = boxes.filter(b => b.prop || b.target); gx0 = -BOUNDS.w / 2 - CELL; gz0 = -BOUNDS.d / 2 - CELL; gnx = Math.ceil(BOUNDS.w / CELL) + 2; gnz = Math.ceil(BOUNDS.d / CELL) + 2;
+  grid = Array.from({ length: gnx * gnz }, () => []); const ci = (v, v0, n) => clamp(Math.floor((v - v0) / CELL), 0, n - 1);
+  for (const b of boxes) if (!b.prop && !b.target) for (let i = ci(b.min.x, gx0, gnx); i <= ci(b.max.x, gx0, gnx); i++) for (let j = ci(b.min.z, gz0, gnz); j <= ci(b.max.z, gz0, gnz); j++) grid[i + j * gnx].push(b);
+}
 export function worldHit(o, d, tMax) {
   let best = null;
   if (d.y < 0) { const t = -o.y / d.y; if (t < tMax) { tMax = t; best = { t, normal: new V3(0, 1, 0), surf: 'concrete' }; } }
-  for (const b of boxes) { const r = rayBox(o, d, b, tMax); if (r) { tMax = r.t; best = { t: r.t, normal: new V3().setComponent('xyz'.indexOf(r.axis), r.sign), surf: b.surf, box: b }; } }
+  const test = b => { const r = rayBox(o, d, b, tMax); if (r) { tMax = r.t; best = { t: r.t, normal: new V3().setComponent('xyz'.indexOf(r.axis), r.sign), surf: b.surf, box: b }; } };
+  if (gridN !== boxes.length) buildGrid(); // a map is built once per page load; range targets add boxes later
+  for (const b of moving) test(b);
+  stamp++; // a box spanning several cells is tested once per ray
+  let i = clamp(Math.floor((o.x - gx0) / CELL), 0, gnx - 1), j = clamp(Math.floor((o.z - gz0) / CELL), 0, gnz - 1);
+  const sx = Math.sign(d.x), sz = Math.sign(d.z), dtx = sx ? CELL / Math.abs(d.x) : Infinity, dtz = sz ? CELL / Math.abs(d.z) : Infinity;
+  let tx = sx ? (gx0 + (i + (sx > 0 ? 1 : 0)) * CELL - o.x) / d.x : Infinity, tz = sz ? (gz0 + (j + (sz > 0 ? 1 : 0)) * CELL - o.z) / d.z : Infinity; // ray distance to the next cell edge
+  for (;;) {
+    for (const b of grid[i + j * gnx]) if (b._ray !== stamp) { b._ray = stamp; test(b); }
+    const exit = Math.min(tx, tz); if (exit >= tMax) break; // the nearest hit so far is inside this cell: nothing further on can beat it
+    if (tx < tz) { i += sx; tx += dtx; } else { j += sz; tz += dtz; }
+    if (i < 0 || j < 0 || i >= gnx || j >= gnz) break;
+  }
   return best;
 }
 export const smokes = []; // live smoke clouds { at, r } (game/grenades.js grows and shrinks r): sight doesn't pass through them
