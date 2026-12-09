@@ -35,7 +35,7 @@ async function bake() {
   // 3b. walls over doorways and windows: the columns above stop at the opening (nothing below 1.9 m, or a gap over 0.5 m above a sill), so shots and grenades
   // went through the wall over it. A wall face from 2 m up (above the column) becomes a box of its own, floating: [x0, z0, x1, z1, height, bottom]
   const lo = new Uint8Array(NX * NZ), hi = new Uint8Array(NX * NZ); let over = 0;
-  for (let n = 0; n < NX * NZ; n++) { let k = Math.max(8, body[n] ? Math.ceil(top[n] * 4) : 0); while (k < NB && !vbins[n * NB + k]) k++; if (k >= NB) continue; let e = k; for (let m = e + 1; m < NB && m <= e + 3; m++) if (vbins[n * NB + m]) e = m; lo[n] = k & ~1; hi[n] = (e + 2) & ~1; } // to 0.5 m steps, so neighbours merge into fewer boxes
+  for (let n = 0; n < NX * NZ; n++) { let k = Math.max(8, body[n] ? Math.ceil(top[n] * 4) : 0); while (k < NB && !vbins[n * NB + k]) k++; if (k >= NB) continue; let e = k; for (let m = e + 1; m < NB && m <= e + 3; m++) if (vbins[n * NB + m]) e = m; if (e - k < 3) continue; lo[n] = k & ~1; hi[n] = (e + 2) & ~1; } // a wall rises 1 m at least (a beam over an alley is thinner: as a 0.5 m box it walled off the air for grenades); to 0.5 m steps, so neighbours merge
   used.fill(0);
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const n = i + j * NX; if (!hi[n] || used[n]) continue; const ok = m => hi[m] && !used[m] && lo[m] === lo[n]; // same bottom (where the opening ends); the top is the tallest in the box
     let w = 1; while (i + w < NX && ok(i + w + j * NX)) w++;
