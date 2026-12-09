@@ -132,7 +132,7 @@ export function objectiveGoal(b) {
     if (att && match.timeLeft > SDR.round - SD.wait) { const t = FLAGS[SD.target].pos; SD.stage ??= new V3(...siteSpot(t.x + (SD.att ? 25 : -25), t.z, (px, pz) => !los(new V3(px, 1.6, pz), new V3(t.x, 1.2, t.z))), 0); return spot(SD.stage, 4); } // first gather out of the site's sight near 25 m short of it, then go in together (Plaza's sites sit at street mouths: 25 m up the street they were in view, and the round was fought there) (they sprinted straight on: rounds lasted 12-30 s of 120 and ended in wipes)
     if (att) return spot(FLAGS[SD.target].pos, 2);
     const seen = chars.filter(o => o.team === b.team && o.alive && o.lastSeen && match.time - o.lastSeenT < 6).reduce((a, o) => !a || o.lastSeenT > a.lastSeenT ? o : a, null); // a teammate saw an attacker near a site: everyone to it (they held their own site and fell one by one to the 5 stacked on the other: attack won 7 of 9 on Harbor)
-    const hot = seen && FLAGS.reduce((a, f) => f.pos.distanceTo(seen.lastSeen) < a.pos.distanceTo(seen.lastSeen) ? f : a), near = hot && hot.pos.distanceTo(seen.lastSeen) < 20; // only once they're at a site (any sighting pulled all 5 out mid-map: attack then won 9 of 33)
+    const hot = seen && FLAGS.reduce((a, f) => f.pos.distanceTo(seen.lastSeen) < a.pos.distanceTo(seen.lastSeen) ? f : a), near = hot && hot.pos.distanceTo(seen.lastSeen) < 30; // only once they're near a site (any sighting pulled all 5 out mid-map: attack won 9 of 33; at 20 m, attackers gathering out of sight came on 2-3 defenders as five: attack won 35 of 45 on Plaza)
     return spot((near ? hot : FLAGS[b.slot % 2]).pos, 3.5); }
   if (FLAGS.length) {
     if (Math.random() < (HILLS.length ? .1 : .15)) return null; // a few roam and hunt
