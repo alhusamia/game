@@ -6,11 +6,11 @@ import * as THREE from 'three';
 // Change one, then re-bake it on the dev server: http://localhost:5173/bake-map.html?map=<id> (dev/bake-map.js)
 export const MODEL_MAPS = {
   slums: { out: 'slum', surf: 'wood', size: [112, 84], navCell: 1, model: { file: 'slum', k: 1, center: [14, 41.9], hide: ['CHS_plot', 'zataras'] }, noCollide: ['kce_cable'] }, // its fences and barricade left out: they sealed the village off; its sagging power cables drawn but not baked (they stood as invisible walls)
-  school: { out: 'school', surf: 'concrete', size: [96, 72], navCell: .5, voxel: .25, model: { file: 'school', k: 1.3, center: [27.4, -5.9] } }, // an unfinished brick school, roofless: classrooms and corridors with a yard all round; ×1.3 so its real 0.9 m doorways play at 1.2 m
+  school: { out: 'school', surf: 'concrete', size: [96, 72], navCell: .5, voxel: .25, doors: [[-19.5, -25.3, -19, -24.95], [-28.3, -5.05, -27.45, -3.45], [-32.5, -3.55, -31.25, -2.45]], model: { file: 'school', k: 1.3, center: [27.4, -5.9] } }, // an unfinished brick school, roofless: classrooms and corridors with a yard all round; ×1.3 so its real 0.9 m doorways play at 1.2 m
   city: { out: 'city', surf: 'concrete', size: [128, 96], navCell: 1, model: { file: 'city', k: 12, center: [.37, .29], squash: [.065, .12], plate: true } }, // a 17 m diorama scaled ×12; its raised pavements pressed into kerbs
 };
 
-// noCollide: name parts drawn but left out of the collision bake (dev/bake-map.js)
+// noCollide: name parts drawn but left out of the collision bake (dev/bake-map.js); doors: [x0, z0, x1, z1] areas cleared from it (doorways the bake narrowed shut)
 // m: { k: scale (model units → m), center: [x, z] model point that lands on the map centre, rotY, lift (m),
 //      hide: name parts to leave out; squash: [below, to] — heights under `below` (model units) are pressed into `to` metres (kerbs / plinths, not steps);
 //      plate: the diorama's flat base plate (triangles over 60 m across) is sunk 5 cm — level with the roads it z-fought them in pale blocks }

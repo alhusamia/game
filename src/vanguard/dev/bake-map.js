@@ -22,6 +22,7 @@ async function bake() {
     for (let t = 0; t < tri; t++) { const [i0, i1, i2] = [0, 1, 2].map(k => idx ? idx.getX(t * 3 + k) : t * 3 + k); a.fromBufferAttribute(pos, i0); b.fromBufferAttribute(pos, i1); c.fromBufferAttribute(pos, i2);
       const n = Math.min(200, Math.ceil(Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)) / (C * .5)));
       for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) { q.copy(a).multiplyScalar(1 - (u + v) / n).addScaledVector(b, u / n).addScaledVector(c, v / n); mark(q.x, q.y, q.z); } fill(); } });
+  for (const [x0, z0, x1, z1] of cfg.doors || []) for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = -W / 2 + (i + .5) * C, z = -D / 2 + (j + .5) * C; if (x > x0 && x < x1 && z > z0 && z < z1) body[i + j * NX] = 0; } // doorways the voxels narrowed past a body (a wall voxel can stick 0.25 m into the opening on each side)
   // 2. a voxel's height: from its highest surface below 1.9 m up through gaps of 0.5 m at most (a beam or awning high over a low crate stack isn't part of the cover)
   const top = new Float32Array(NX * NZ); for (let n = 0; n < NX * NZ; n++) { if (!body[n]) continue; let k = 7; while (k > 0 && !bins[n * NB + k]) k--; for (let m = k + 1; m < NB && m <= k + 3; m++) if (bins[n * NB + m]) k = m; top[n] = (k + 1) / 4; }
   // 3. blocking voxels merged into rectangles of equal height (rounded up to 0.5 m, at least 1.2 m)
