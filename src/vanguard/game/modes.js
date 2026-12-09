@@ -129,6 +129,7 @@ export function objectiveGoal(b) {
   const spot = (c, r) => { if (r >= 2 && Math.hypot(b.pos.x - c.x, b.pos.z - c.z) < 4) return b.pos.clone(); /* already on it: hold, unless it must reach the spot (a defuse) (a fresh spot each re-plan walked bots round Harbor's B container and out of the zone) */ for (let k = 0; k < 8; k++) { const p = c.clone().add(new V3(rnd(-r, r), 0, rnd(-r, r))); if (!blocked(p, 1.8)) return p; } return c.clone(); }; // a spot near c that a body fits (about half of Harbor's B is its container: a route to a point in it ran round the box and out of the zone again)
   if (SDM) { const att = b.team === SD.att; // attackers stack one site (chosen per round) and guard the bomb once it's down; defenders split, then go defuse
     if (SD.bomb) return spot(SD.bomb.pos, att ? 6 : .5);
+    if (att && match.timeLeft > SDR.round - SD.wait) { const t = FLAGS[SD.target].pos; SD.stage ??= new V3(...siteSpot(t.x + (SD.att ? 25 : -25), t.z), 0); return spot(SD.stage, 4); } // first gather 25 m short of the site, then go in together (they sprinted straight on: rounds lasted 12-30 s of 120 and ended in wipes)
     if (att) return spot(FLAGS[SD.target].pos, 2);
     const seen = chars.filter(o => o.team === b.team && o.alive && o.lastSeen && match.time - o.lastSeenT < 6).reduce((a, o) => !a || o.lastSeenT > a.lastSeenT ? o : a, null); // a teammate saw an attacker near a site: everyone to it (they held their own site and fell one by one to the 5 stacked on the other: attack won 7 of 9 on Harbor)
     const hot = seen && FLAGS.reduce((a, f) => f.pos.distanceTo(seen.lastSeen) < a.pos.distanceTo(seen.lastSeen) ? f : a), near = hot && hot.pos.distanceTo(seen.lastSeen) < 20; // only once they're at a site (any sighting pulled all 5 out mid-map: attack then won 9 of 33)
@@ -150,7 +151,7 @@ export function objectiveGoal(b) {
 // --- Search & Destroy: one life a round; attackers plant at A or B, defenders stop them or defuse. Attack swaps every round ---
 const SDM = MODE_ID === 'sd';
 export const SDR = { round: 120, plant: 4, defuse: 6, fuse: 40, post: 4, reach: 1.8 };
-export const SD = { att: 0, round: 0, post: 0, bomb: null, target: 0, sites: null };
+export const SD = { att: 0, round: 0, post: 0, bomb: null, target: 0, sites: null, stage: null, wait: 20 };
 function siteSpot(x, z) { // the nearest open ground (room around it) that the defenders can walk to
   const open = (px, pz) => [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([dx, dz]) => freeAt(new V3(px + dx, 0, pz + dz)));
   for (let r = 0; r < 14; r += 1.5) for (let a = 0; a < 6.3; a += r ? 1.2 / r : 7) { const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (open(px, pz) && findPath(SPAWNS[0], new V3(px, 0, pz)).length) return [px, pz]; }
@@ -176,7 +177,7 @@ function showRound() { // this round's sites (the defenders' pair), no bomb
   SD.bomb = null; SD.post = 0; bombMesh.visible = false; for (const c of chars) c.act = 0;
 }
 function newRound() { // everyone back to their home edge, a 3 s countdown, attackers pick a site
-  showRound(); SD.target = Math.random() < .5 ? 0 : 1; match.timeLeft = SDR.round;
+  showRound(); SD.target = Math.random() < .5 ? 0 : 1; SD.stage = null; SD.wait = rnd(15, 35); match.timeLeft = SDR.round; // wait: seconds the attackers hold at their staging spot
   for (const c of chars) { c.slot = Math.floor(rnd(0, 3)); c.rk0 = c.kills; c.robj = 0; }
 }
 const roundBanner = () => banner(player.team === SD.att ? `ROUND ${SD.round + 1} · ATTACK · PLANT AT A OR B` : `ROUND ${SD.round + 1} · DEFEND A AND B`, player.team !== SD.att);
