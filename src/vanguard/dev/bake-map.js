@@ -61,7 +61,7 @@ async function bake() {
     return pick; };
   const spawns = [...spawnsFor(-1), ...spawnsFor(1)];
   // 6. Domination flags A B C: open ground near x = -24 / 0 / 24 on the centre line, 14 m apart at least
-  const flags = []; for (const fx of [-24, 0, 24]) { let best = null, bs = -1e9;
+  const flags = cfg.flags ? cfg.flags.map(f => [...f]) : []; if (!cfg.flags) for (const fx of [-24, 0, 24]) { let best = null, bs = -1e9; // cfg.flags: pinned by hand
     for (const s of mainCells) { const [x, z] = cellC(s); if (flags.some(f => Math.hypot(f[0] - x, f[1] - z) < 14)) continue; const sc = openness(s) * 10 - Math.hypot(x - fx, z) * .6; if (sc > bs) { bs = sc; best = [x, z]; } }
     flags.push(best); }
   // 7. a top view to check by eye: play area green, cut-off pockets brown, walls blue (lighter = taller), spawns, flags
