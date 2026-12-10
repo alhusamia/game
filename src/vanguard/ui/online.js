@@ -4,7 +4,7 @@ import { SND } from '../audio/sound.js';
 import { FFA, MODE } from '../config/modes.js';
 import { $, esc } from '../core/util.js';
 import { MAX_PLAYERS, cleanCode } from '../net/net.js';
-import { LOBBY, NET, ONLINE_MODES, hostRoom, joinRoom, kickPlayer, leaveRoom, myName, setName, setOption, watchLobby } from '../net/sync.js';
+import { LOBBY, NET, ONLINE_MODES, hostRoom, joinRoom, kickPlayer, leaveRoom, setReady, myName, setName, setOption, watchLobby } from '../net/sync.js';
 import { MODE_ID } from '../config/modes.js';
 
 const invite = () => `${location.origin}${location.pathname}?join=${NET.code}`;
@@ -23,16 +23,18 @@ export function renderOnline() {
     const go = () => { const c = cleanCode($('netCode').value); if (c.length < 5) { LOBBY.msg = 'Room codes have 5 letters.'; LOBBY.err = true; return renderOnline(); } SND.click(); setName($('netName').value); LOBBY.msg = 'Connecting…'; LOBBY.err = false; renderOnline(); joinRoom(c); };
     $('netJoin').onclick = go; $('netCode').onkeydown = e => { if (e.key === 'Enter') go(); };
   } else {
-    const coop = LOBBY.teams === 'coop' && !FFA, list = LOBBY.players.map((p, i) => `<li><span class="net-n">${i + 1}</span>${esc(p.name)}${p.pid === 'host' ? ' <em>host</em>' : ''}${p.pid === NET.myPid && NET.client ? ' <em>you</em>' : ''}${NET.host && !LOBBY.started && p.pid !== 'host' ? ` <button class="net-kick" data-kick="${esc(p.pid)}" aria-label="Remove ${esc(p.name)}">remove</button>` : ''}</li>`).join('');
+    const me = LOBBY.players.find(p => p.pid === NET.myPid), friends = LOBBY.players.filter(p => p.pid !== 'host'), nReady = friends.filter(p => p.ready).length;
+    const coop = LOBBY.teams === 'coop' && !FFA, list = LOBBY.players.map((p, i) => `<li><span class="net-n">${i + 1}</span>${esc(p.name)}${p.pid === 'host' ? ' <em>host</em>' : ''}${p.pid === NET.myPid && NET.client ? ' <em>you</em>' : ''}${p.ready ? ' <em class="net-ok">ready</em>' : ''}${NET.host && !LOBBY.started && p.pid !== 'host' ? ` <button class="net-kick" data-kick="${esc(p.pid)}" aria-label="Remove ${esc(p.name)}">remove</button>` : ''}</li>`).join('');
     el.innerHTML = `<h2 class="roll-h">Play with friends</h2>
       <div class="net-room"><span class="net-k">Room</span><b class="net-code">${esc(NET.code)}</b>${NET.host ? `<button class="pen" id="netCopy">Copy invite link</button>` : ''}<button class="pen" id="netLeave">Leave</button></div>
-      <ol class="net-list">${list}</ol><p class="net-cap">${LOBBY.players.length} of ${MAX_PLAYERS} players${NET.host ? ' · friends join with the code or the link' : ''}</p>
+      <ol class="net-list">${list}</ol><p class="net-cap">${LOBBY.players.length} of ${MAX_PLAYERS} players${friends.length ? ` · ${nReady} of ${friends.length} ready` : ''}${NET.host ? ' · friends join with the code or the link' : ''}</p>
       ${NET.host && !FFA ? `<div class="words" role="group" aria-label="Teams"><button aria-pressed="${!coop}" data-k="teams" data-v="versus">Friends vs friends</button><button aria-pressed="${coop}" data-k="teams" data-v="coop">Friends vs bots</button></div>` : ''}
       ${NET.host && !coop ? `<div class="words" role="group" aria-label="Bots"><button aria-pressed="${LOBBY.bots}" data-k="bots" data-v="1">Fill with bots</button><button aria-pressed="${!LOBBY.bots}" data-k="bots" data-v="">No bots</button></div>` : ''}
-      ${NET.client ? `<p class="net-msg">${coop ? 'Friends vs bots' : FFA ? 'Free-for-all' : 'Friends vs friends'} · waiting for the host to deploy</p>` : `<div class="net-row"><button class="pen go" id="netGo">Deploy everyone</button><span class="net-msg">${esc(MODE.name)} · starts the match for the whole room</span></div>`}${note}`;
+      ${NET.client ? `<div class="net-row"><button class="pen${me?.ready ? '' : ' go'}" id="netReady" aria-pressed="${!!me?.ready}">${me?.ready ? 'Not ready' : 'Ready'}</button></div><p class="net-msg">${coop ? 'Friends vs bots' : FFA ? 'Free-for-all' : 'Friends vs friends'} · waiting for the host to deploy</p>` : `<div class="net-row"><button class="pen go" id="netGo">Deploy everyone</button><span class="net-msg">${esc(MODE.name)} · starts the match for the whole room</span></div>`}${note}`;
     $('netLeave').onclick = () => { SND.click(); leaveRoom(); };
     if ($('netGo')) $('netGo').onclick = () => $('deployBtn').onclick(); // (the same Deploy as the Play panel's)
     if ($('netCopy')) $('netCopy').onclick = async () => { try { await navigator.clipboard.writeText(invite()); LOBBY.msg = 'Invite link copied.'; LOBBY.err = false; } catch { LOBBY.msg = invite(); LOBBY.err = false; } renderOnline(); };
+    if ($('netReady')) $('netReady').onclick = () => { SND.click(); setReady(!me?.ready); };
     for (const b of el.querySelectorAll('[data-kick]')) b.onclick = () => { SND.click(); kickPlayer(b.dataset.kick); };
     for (const b of el.querySelectorAll('[data-k]')) b.onclick = () => { SND.click(); setOption(b.dataset.k, b.dataset.k === 'bots' ? !!b.dataset.v : b.dataset.v); };
   }

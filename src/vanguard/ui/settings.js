@@ -22,6 +22,7 @@ const SET_ROWS = [
   'Movement & weapons', // (a heading)
   ['sprintToggle', 'Toggle sprint', 'Press sprint once while moving forward to run until you stop, aim or fire, instead of holding it'],
   ['crouchToggle', 'Toggle crouch', 'Press crouch once to stay down and again to stand, instead of holding it'],
+  ['autoReload', 'Auto reload', 'Reload by itself when the magazine runs empty, instead of waiting for the reload key'],
   ['allGuns', 'Free weapons', 'Every gun unlocked, whatever your level: pick any of them for a class in Loadouts'],
   'Screen', // (a heading)
   ['motion', 'Camera motion', 'How much the view bobs, leans and dips as you move (%)', 0, 100, 5],
@@ -30,6 +31,7 @@ const SET_ROWS = [
   ['dmgNums', 'Damage numbers', 'Show the damage over a target or enemy as you hit them'],
   ['killcam', 'Headshot killcam', 'Slow-motion bullet camera on a headshot kill (offline only)'],
   ['feedMine', 'Kill feed: only yours', 'The kill feed lists only your kills and your deaths'],
+  ['hud', 'HUD size', 'Size of the minimap, score, kill feed, health and ammo (%)', 75, 130, 5],
   ['mmBig', 'Large minimap', 'The minimap at one and a half times the size'],
   ['fps', 'FPS counter', 'Frames per second at the bottom of the screen during a match'],
   ['gfx', 'High quality graphics', 'Ambient occlusion and bloom. Turn off if the game stutters'],
@@ -45,7 +47,8 @@ const XH_ROWS = [
   ['xFoe', 'Red over enemies', 'The crosshair turns red while it is over an enemy you can see'],
   ['xOutline', 'Outline', 'A thin black outline, so the crosshair shows against bright walls and sky'],
 ];
-export function applyCross() { // CSS variables on the page root drive both the match crosshair and the preview
+export function applyCross() { for (const id of ['minimap', 'topc', 'objs', 'feed', 'health', 'ammo', 'streak']) $(id).style.zoom = (S.hud ?? 100) / 100; // Settings → HUD size (the crosshair keeps its own size settings)
+ // CSS variables on the page root drive both the match crosshair and the preview
   const r = document.documentElement.style; r.setProperty('--xc', XCOL[S.xColor] || XCOL.white); r.setProperty('--xl', S.xLen + 'px'); r.setProperty('--xt', S.xThick + 'px');
   document.documentElement.classList.toggle('xdot', !!S.xDot); document.documentElement.classList.toggle('xline', !!S.xOutline); $('xPrev')?.firstElementChild.style.setProperty('--gap', S.xGap + 'px');
 }

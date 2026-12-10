@@ -57,6 +57,7 @@ function restoreOffline() { // out of online play: this page's own soldiers, tea
 export function leaveRoom() { if (NET.client) send({ t: 'bye' }); else broadcast({ t: 'closed' }); reset(); LOBBY.players = []; LOBBY.started = false; LOBBY.msg = ''; restoreOffline(); changed(); }
 const lobbyMsg = () => ({ t: 'lobby', players: LOBBY.players, teams: LOBBY.teams, bots: LOBBY.bots, mode: MODE_ID, map: MAP_ID, diff: S.diff });
 export function kickPlayer(pid) { if (!NET.host || LOBBY.started || pid === 'host') return; send({ t: 'bad', why: 'The host removed you from the room.' }, pid); const c = NET.conns.get(pid); NET.conns.delete(pid); NET.onPeerLeft(pid); setTimeout(() => c?.close(), 300); } // host, in the lobby: their game shows the reason and leaves (they can join again with the code)
+export function setReady(on) { if (NET.client) send({ t: 'ready', on }); }
 export function setOption(k, v) { LOBBY[k] = v; broadcast(lobbyMsg()); changed(); }
 // a friend whose game has another map or mode loaded reloads into the host's, then rejoins by itself
 const rejoinKey = 'vanguard-rejoin';
@@ -94,7 +95,7 @@ function applyRoster(roster, mine) { // both sides: the soldiers of this match, 
 function setGun(c, wid, sk = '') { const u = c.mesh?.userData; sk = SKINS[sk] ? sk : ''; if (!u || u.gunId === wid + sk) return; scene.remove(u.gun); u.gun = wearSkin(botRifle(wid), wid, sk); u.gun.visible = false; scene.add(u.gun); u.gunId = wid + sk; c.wid = wid; c.sk = sk; c.G = stats(wid); } // sk: the player's skin (checked: only known names)
 export function hostStart() { // the host's Deploy: everyone into the match
   if (!NET.host) return false;
-  const roster = buildRoster(); applyRoster(roster, 'host');
+  const roster = buildRoster(); applyRoster(roster, 'host'); for (const p of LOBBY.players) delete p.ready; // (asked again for the next match)
   for (const p of LOBBY.players) if (p.pid !== 'host') send({ t: 'start', roster, you: p.pid, mode: MODE_ID, map: MAP_ID, diff: S.diff }, p.pid);
   LOBBY.started = true; changed(); deployFlow(); return true;
 }
@@ -162,6 +163,7 @@ function hostMsg(m, pid) {
     if (LOBBY.players.length >= MAX_PLAYERS) return send({ t: 'bad', why: `The room is full (${MAX_PLAYERS} players).` }, pid);
     LOBBY.players.push({ pid, name: String(m.name || 'Player').slice(0, 16) }); broadcast(lobbyMsg()); changed();
   } else if (m.t === 'bye') { NET.conns.get(pid)?.close(); }
+  else if (m.t === 'ready') { const p = LOBBY.players.find(x => x.pid === pid); if (p && !LOBBY.started) { p.ready = !!m.on; broadcast(lobbyMsg()); changed(); } } // a friend's Ready button (an older host ignores it)
   else if (m.t === 'st' && c) { // their own game moves them; the host keeps the latest
     if (c.net.n !== undefined && m.n !== c.net.n) return; // (sent before their game heard of this life's spawn: it would drag them back to where they died)
     c.net.tgt.set(...m.p); c.net.have = true; c.vel.set(m.v[0], 0, m.v[1]); c.yaw = m.yaw; c.pitch = m.pitch; c.h = m.h; c.sprinting = !!m.sp; c.aimHold = !m.sp; c.useKey = m.e === 1;

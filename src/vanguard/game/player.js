@@ -109,7 +109,7 @@ export function playerStep(h) {
     W.returnLeft = W.burstPitch * G.recoilReturn; W.returnRate = W.returnLeft / G.recoilReturnTime; W.burstPitch = 0; W.shots = 0;
   }
   if (W.returnLeft > 0) { const d = Math.min(W.returnLeft, W.returnRate * h); P.pitch -= d; W.returnLeft -= d; }
-  if (live && tap('KeyR') && W.meleeT <= 0) startReload();
+  if (live && (tap('KeyR') || (S.autoReload && W.mag === 0 && W.fireCd <= 0)) && W.meleeT <= 0) startReload(); // Settings → Auto reload: once the last shot's cycle is done
   if (W.reloadT > 0) {
     W.reloadT -= h; const pr = 1 - W.reloadT / W.reloadDur;
     if (!W.magOutDone && pr > .15) { W.magOutDone = true; SND.reload(G.id, 'out'); }
