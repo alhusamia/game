@@ -26,7 +26,7 @@ const DROP = { geo: new THREE.BoxGeometry(.4, .25, .3), mat: null }; // Scavenge
 
 export const hardcore = () => !!S.hc && !NET.on && !MODE.practice; // offline only: online the host's rules would differ from the friends'
 export function startMatch() {
-  match.time = 0; match.timeLeft = MODE.practice ? Infinity : NET.on ? RULES.timeLimit : (LENGTHS[S.len] ?? LENGTHS[1]) * 60; match.score = [0, 0]; match.overtime = false; match.firstKill = null; match.longest = 0; match.multi = 0; match.lastKillT = null; match.deathsLog = []; match.myLog = []; match.gunK = {}; match.dailyShown = false; match.shots = match.hits = 0; match.gunS = {}; view.pings = []; match.paused = false;
+  match.time = 0; match.timeLeft = MODE.practice ? Infinity : NET.on ? RULES.timeLimit : (LENGTHS[S.len] ?? LENGTHS[1]) * 60; match.score = [0, 0]; match.overtime = false; match.firstKill = null; match.longest = 0; match.multi = 0; match.lastKillT = null; match.bestMulti = 0; match.deathsLog = []; match.myLog = []; match.gunK = {}; match.dailyShown = false; match.shots = match.hits = 0; match.gunS = {}; view.pings = []; match.paused = false;
   for (const c of chars) { Object.assign(c, { kills: 0, deaths: 0, assists: 0, headshots: 0, best: 0, caps: 0, tags: 0, denies: 0, pingGoal: null, alive: false, slot: Math.floor(rnd(0, 3)), firedT: -99, hurtT: -99, hurtBy: null, lastSeen: null, lastSeenT: -99 }); c.pos.set(999, 0, 999); } // nothing carries over from the last match
   firstCard(); document.body.classList.toggle('hc', hardcore()); // (style.css hides the minimap, health, ammo and crosshair)
   MODE.base ??= MODE.limit; if (MODE.duel) MODE.limit = [5, 10, 20].includes(S.duelTo) ? S.duelTo : 10; // 1v1 Duel: the kill target picked on the Play sheet
@@ -82,7 +82,7 @@ export function kill(v, k, head, src, aimed) { // aimed: the victim's model alre
   hostKill(v, k, head, src); // (after the model has the hit: the event carries it)
   k.kills++; if (head) k.headshots++;
   if (k.isPlayer && !v.isPlayer) { const id = src || G.id; match.gunK[id] = (match.gunK[id] || 0) + 1; } // your kills by gun (knife, frag, streak), for Records
-  if (k.isPlayer && !v.isPlayer) { match.multi = match.time - (match.lastKillT ?? -9) <= 4 ? (match.multi || 1) + 1 : 1; match.lastKillT = match.time; if (match.multi >= 2) banner(MULTI[Math.min(match.multi, 5) - 2]); } // kills 4 s apart or less chain (a streak earned on the same kill shows over it)
+  if (k.isPlayer && !v.isPlayer) { match.multi = match.time - (match.lastKillT ?? -9) <= 4 ? (match.multi || 1) + 1 : 1; match.lastKillT = match.time; match.bestMulti = Math.max(match.bestMulti || 0, match.multi); if (match.multi >= 2) banner(MULTI[Math.min(match.multi, 5) - 2]); } // kills 4 s apart or less chain (a streak earned on the same kill shows over it)
   if (k.isPlayer || v.isPlayer) match.myLog.push([match.time, k.isPlayer && !v.isPlayer]); // your kills and deaths over time (results timeline)
   if ((!src || src === 'knife' || src === 'frag') && MODE_ID !== 'sd') { // killstreak kills don't build streaks (knife kills do)
     k.streak++; k.best = Math.max(k.best, k.streak);
