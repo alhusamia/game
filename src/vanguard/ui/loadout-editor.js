@@ -1,8 +1,8 @@
 // Class picker and loadout editor.
 import { SND } from '../audio/sound.js';
-import { PERKS, PERK_SLOTS, STREAKS, classCode, readClassCode } from '../config/loadouts.js';
+import { DEF_CLASSES, PERKS, PERK_SLOTS, STREAKS, classCode, readClassCode } from '../config/loadouts.js';
 import { ATT_SLOTS, PRIMARIES, WEAPONS, allowedAtt, statBars, stats, validAtt } from '../config/weapons.js';
-import { S, saveS } from '../core/settings.js';
+import { S, prof, saveS } from '../core/settings.js';
 import { $, pick } from '../core/util.js';
 import { CLASSES, classWeapon, resetWeapon, saveC, unlocked } from '../game/loadout.js';
 import { MODE_ID } from '../config/modes.js';
@@ -51,10 +51,11 @@ function renderStats(c, hover) {
 }
 function renderEditor() {
   const c = CLASSES[editI];
+  $('loReset').textContent = 'Reset class'; delete $('loReset').dataset.armed;
   $('loTabs').innerHTML = CLASSES.map((x, i) => `<button role="tab" aria-pressed="${i === editI}" data-i="${i}">${x.name}</button>`).join('');
   for (const b of $('loTabs').children) b.onclick = () => { editI = +b.dataset.i; SND.click(); renderEditor(); };
-  $('loName').value = c.name; $('loName').oninput = () => { c.name = $('loName').value || 'Class'; saveC(); renderClasses(); $('loTabs').children[editI].textContent = c.name; };
-  $('loWeapons').innerHTML = PRIMARIES.map(w => `<button class="wcard" aria-pressed="${w === c.primary}" data-w="${w}" ${unlocked(w) ? '' : 'disabled'}><span class="pic">${thumbs[w] ? `<img src="${thumbs[w]}" alt="">` : ''}</span><b>${WEAPONS[w].name}</b><span>${unlocked(w) ? WEAPONS[w].type : 'Unlocks at level ' + WEAPONS[w].unlock}</span></button>`).join('');
+  $('loName').value = c.name; $('loName').oninput = () => { c.name = $('loName').value.replace(/[<>&"']/g, '') || 'Class'; saveC(); renderClasses(); $('loTabs').children[editI].textContent = c.name; }; // (names kept plain text: they are shown as HTML)
+  $('loWeapons').innerHTML = PRIMARIES.map(w => `<button class="wcard" aria-pressed="${w === c.primary}" data-w="${w}" ${unlocked(w) ? '' : 'disabled'}><span class="pic">${thumbs[w] ? `<img src="${thumbs[w]}" alt="">` : ''}</span><b>${WEAPONS[w].name}</b><span>${unlocked(w) ? WEAPONS[w].type + (prof.gunK?.[w] ? ` · ${prof.gunK[w]} kills` : '') : 'Unlocks at level ' + WEAPONS[w].unlock}</span></button>`).join(''); // (your kills with each gun, from Records)
   for (const b of $('loWeapons').children) { b.onclick = () => { c.primary = b.dataset.w; SND.click(); saveC(); renderEditor(); $('loWeapons').querySelector(`[data-w="${c.primary}"]`)?.focus(); };
     b.onmouseenter = b.onfocus = () => showGun(b.dataset.w, b.dataset.w === c.primary ? c.att : {}, c.skin); b.onmouseleave = b.onblur = () => showGun(c.primary, c.att, c.skin); } // hover a gun: see it on the stand
   $('loAtt').innerHTML = Object.entries(ATT_SLOTS).map(([sl, label]) => { const opts = allowedAtt(c.primary, sl);
@@ -81,6 +82,7 @@ $('loLoad').onclick = () => { const r = readClassCode($('loCode').value, PRIMARI
   if (!r) return codeMsg('That code isn\'t a Vanguard class.');
   if (!unlocked(r.primary)) return codeMsg(`${WEAPONS[r.primary].full} unlocks at level ${stats(r.primary).unlock}.`);
   const c = CLASSES[editI]; Object.assign(c, r); if (!SKINS[c.skin]) delete c.skin; saveC(); $('loCode').value = ''; renderEditor(); codeMsg(`Loaded into ${c.name}.`); };
+$('loReset').onclick = () => { const b = $('loReset'); if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Click again to reset'; SND.click(); return; } CLASSES[editI] = structuredClone(DEF_CLASSES[editI % 3]); saveC(); SND.click(); renderEditor(); renderClasses(); }; // back to the starting gun, attachments, perks and streaks (two clicks)
 $('loDone').onclick = () => { SND.back(); $('loadout').classList.add('hidden'); S.cls = editI; saveS(); toDeploy(); $('editBtn').focus(); };
 addEventListener('keydown', e => { if (e.code === 'Escape' && !$('loadout').classList.contains('hidden')) $('loDone').onclick(); });
 gunsReady.then(renderClasses); // (a skin shows on the class cards once its gun's model is in)
