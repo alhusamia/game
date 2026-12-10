@@ -36,6 +36,7 @@ const SET_ROWS = [
   ['lowFx', 'Low-health effects', 'Red screen edges, muffled sound and a heartbeat when your health is low'],
   ['compass', 'Compass', 'A strip at the top of the screen showing which way you face (north is up on the minimap)'],
   ['mmBig', 'Large minimap', 'The minimap at one and a half times the size'],
+  ['mmOp', 'Minimap opacity', 'How solid the minimap is: lower lets you see the game through it (%)', 30, 100, 5],
   ['fps', 'FPS counter', 'Frames per second at the bottom of the screen during a match'],
   ['gfx', 'High quality graphics', 'Ambient occlusion and bloom. Turn off if the game stutters'],
 ];
@@ -58,7 +59,7 @@ export function readCross(code) { // 'VX' + base64 JSON → the crosshair settin
     if (a && typeof a === 'object') { if (typeof v === 'string' && v in a) out[k] = v; } else if (typeof a === 'number') { if (Number.isFinite(v)) out[k] = Math.min(hi, Math.max(a, Math.round(v / st) * st)); } else if (typeof v === 'boolean') out[k] = v; }
   return Object.keys(out).length ? out : null;
 }
-export function applyCross() { for (const id of ['minimap', 'topc', 'objs', 'feed', 'health', 'ammo', 'streak']) $(id).style.zoom = (S.hud ?? 100) / 100; // Settings → HUD size (the crosshair keeps its own size settings)
+export function applyCross() { for (const id of ['minimap', 'topc', 'objs', 'feed', 'health', 'ammo', 'streak']) $(id).style.zoom = (S.hud ?? 100) / 100; $('minimap').style.opacity = (S.mmOp ?? 90) / 100; // Settings → Minimap opacity // Settings → HUD size (the crosshair keeps its own size settings)
  // CSS variables on the page root drive both the match crosshair and the preview
   const r = document.documentElement.style; r.setProperty('--xc', XCOL[S.xColor] || XCOL.white); r.setProperty('--xl', S.xLen + 'px'); r.setProperty('--xt', S.xThick + 'px'); r.setProperty('--hc', XCOL[S.xHit] || XCOL.white);
   document.documentElement.classList.toggle('xdot', !!S.xDot); document.documentElement.classList.toggle('xline', !!S.xOutline); document.documentElement.classList.toggle('xtee', !!S.xT); $('xPrev')?.firstElementChild.style.setProperty('--gap', S.xGap + 'px');
