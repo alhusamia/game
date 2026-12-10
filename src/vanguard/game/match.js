@@ -24,7 +24,7 @@ import { firstCard, showDeath } from '../ui/screens.js';
 import { NET, clientStarted, hostHurt, hostKill, netHit } from '../net/sync.js';
 const DROP = { geo: new THREE.BoxGeometry(.4, .25, .3), mat: null }; // Scavenger ammo drops share one shape and material
 
-const hardcore = () => !!S.hc && !NET.on && !MODE.practice; // offline only: online the host's rules would differ from the friends'
+export const hardcore = () => !!S.hc && !NET.on && !MODE.practice; // offline only: online the host's rules would differ from the friends'
 export function startMatch() {
   match.time = 0; match.timeLeft = MODE.practice ? Infinity : RULES.timeLimit; match.score = [0, 0]; match.overtime = false; match.firstKill = null; match.deathsLog = []; match.myLog = []; match.gunK = {}; match.dailyShown = false; match.shots = match.hits = 0; match.gunS = {}; view.pings = []; match.paused = false;
   for (const c of chars) { Object.assign(c, { kills: 0, deaths: 0, assists: 0, headshots: 0, best: 0, caps: 0, tags: 0, denies: 0, pingGoal: null, alive: false, slot: Math.floor(rnd(0, 3)), firedT: -99, hurtT: -99, hurtBy: null, lastSeen: null, lastSeenT: -99 }); c.pos.set(999, 0, 999); } // nothing carries over from the last match
