@@ -23,6 +23,7 @@ const SET_ROWS = [
   ['dmgNums', 'Damage numbers', 'Show the damage over a target or enemy as you hit them'],
   ['killcam', 'Headshot killcam', 'Slow-motion bullet camera on a headshot kill (offline only)'],
   ['gfx', 'High quality graphics', 'Ambient occlusion and bloom. Turn off if the game stutters'],
+  ['fps', 'FPS counter', 'Frames per second at the bottom of the screen during a match'],
 ];
 const XCOL = { white: '#F2F3F5', green: '#3BE36B', yellow: '#F5D90A', cyan: '#2FD9E8', red: '#FF4040' };
 const XH_ROWS = [
