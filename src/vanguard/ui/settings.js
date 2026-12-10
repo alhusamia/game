@@ -48,6 +48,7 @@ const XH_ROWS = [
   ['xDot', 'Centre dot', 'A dot in the middle'],
   ['xFixed', 'Fixed size', 'The crosshair stays the same size instead of opening as you move and fire'],
   ['xFoe', 'Red over enemies', 'The crosshair turns red while it is over an enemy you can see'],
+  ['xHit', 'Hitmarker colour', 'The X that flashes when your shot lands (a headshot stays amber, a kill red)', { white: 'White', cyan: 'Cyan', yellow: 'Yellow', green: 'Green' }],
   ['xOutline', 'Outline', 'A thin black outline, so the crosshair shows against bright walls and sky'],
 ];
 export function readCross(code) { // 'VX' + base64 JSON → the crosshair settings it holds, or null
@@ -58,7 +59,7 @@ export function readCross(code) { // 'VX' + base64 JSON → the crosshair settin
 }
 export function applyCross() { for (const id of ['minimap', 'topc', 'objs', 'feed', 'health', 'ammo', 'streak']) $(id).style.zoom = (S.hud ?? 100) / 100; // Settings → HUD size (the crosshair keeps its own size settings)
  // CSS variables on the page root drive both the match crosshair and the preview
-  const r = document.documentElement.style; r.setProperty('--xc', XCOL[S.xColor] || XCOL.white); r.setProperty('--xl', S.xLen + 'px'); r.setProperty('--xt', S.xThick + 'px');
+  const r = document.documentElement.style; r.setProperty('--xc', XCOL[S.xColor] || XCOL.white); r.setProperty('--xl', S.xLen + 'px'); r.setProperty('--xt', S.xThick + 'px'); r.setProperty('--hc', XCOL[S.xHit] || XCOL.white);
   document.documentElement.classList.toggle('xdot', !!S.xDot); document.documentElement.classList.toggle('xline', !!S.xOutline); $('xPrev')?.firstElementChild.style.setProperty('--gap', S.xGap + 'px');
 }
 applyCross();

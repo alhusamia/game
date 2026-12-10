@@ -102,7 +102,7 @@ export function toDeploy() {
   $('pLv').textContent = prof.level; $('pXp').style.width = (prof.xp / xpToNext(prof.level) * 100) + '%';
   const kd = prof.deaths ? (prof.kills / prof.deaths).toFixed(2) : prof.kills.toFixed(2);
   $('stats').innerHTML = [['Level', prof.level], ['Matches', prof.matches], ['Wins', prof.wins], ['K/D', kd]].map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('');
-  { const ch = dailyFor(dayNum()), dl = prof.daily?.day === dayNum() ? prof.daily : { n: 0 }; $('pDaily').innerHTML = `Today: <b>${ch.text}</b> · ${dl.done ? 'done ✓' : `${dl.n} / ${ch.goal} · +${XP.daily} XP`}${dStreak() >= 2 ? ` · <b>${dStreak()}-day streak</b>` : ''}`; } // the daily challenge, under your record
+  { const ch = dailyFor(dayNum()), dl = prof.daily?.day === dayNum() ? prof.daily : { n: 0 }; $('pDaily').innerHTML = `Today: <b>${ch.text}</b> · ${dl.done ? `done ✓ · next in ${(m => m >= 60 ? Math.floor(m / 60) + ' h' : m + ' min')(Math.ceil((new Date().setHours(24, 0, 0, 0) - Date.now()) / 6e4))}` : `${dl.n} / ${ch.goal} · +${XP.daily} XP`}${dStreak() >= 2 ? ` · <b>${dStreak()}-day streak</b>` : ''}`; } // the daily challenge, under your record
   { const x = prof.recent?.[0]; $('pLast').hidden = !x; if (x) $('pLast').innerHTML = `Last match: <b>${esc(x.r)}</b> · ${esc(x.m)} · ${esc(x.map)}${x.s ? ' · ' + x.s : ''} · ${x.k} kill${x.k === 1 ? '' : 's'}`; } // under the daily challenge
   renderClasses();
   $('diff').innerHTML = MODE.practice ? '<span class="sm">none on the range</span>' : DIFF.map((d, i) => `<button aria-pressed="${i === S.diff}" data-i="${i}">${d.name}</button>`).join('');

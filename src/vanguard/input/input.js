@@ -4,7 +4,8 @@ import { mapKey } from '../config/keys.js';
 import { match, view } from '../core/state.js';
 import { $, clamp, lerp } from '../core/util.js';
 import { player } from '../game/characters.js';
-import { KS, resetStreaks } from '../game/killstreaks.js';
+import { KS, banner, resetStreaks } from '../game/killstreaks.js';
+import { toggleMute } from '../audio/sound.js';
 import { G, W } from '../game/loadout.js';
 import { toDeploy } from '../ui/screens.js';
 import { openSettings } from '../ui/settings.js';
@@ -26,6 +27,7 @@ addEventListener('keydown', e => {
   if (!c) return;
   const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
   if (!e.repeat && !typing) press(c, true);
+  if (c === 'KeyM' && !e.repeat && !typing) banner(toggleMute() ? 'SOUND OFF · M TO TURN BACK ON' : 'SOUND ON');
 });
 addEventListener('keyup', e => { const c = mapKey(e.code); if (c) press(c, false); });
 // one path for keys and mouse buttons: c is the action's default code (config/keys.js), so Fire / Aim can sit on a key and any action on a mouse button

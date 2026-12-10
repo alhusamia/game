@@ -54,7 +54,8 @@ let ambOn = false; const AMB = .45;
 export function setAmbience(on) { if (on === ambOn) return; ambOn = on; amb.gain.cancelScheduledValues(AC.currentTime); amb.gain.setTargetAtTime(on ? AMB : 0, AC.currentTime, on ? .8 : .25); }
 export function duckAmbience() { if (!ambOn) return; const t = AC.currentTime; amb.gain.cancelScheduledValues(t); amb.gain.setTargetAtTime(AMB * .4, t, .01); amb.gain.setTargetAtTime(AMB, t + .08, .5); }
 export const audio = { AC, master, sfx, verb }; // weapon voices (guns.js) and dev recording build on these
-export const applyVolume = () => { master.gain.value = document.hidden && S.bgMute ? 0 : S.volume; // Settings → Mute in background: silent while the tab is hidden or minimised
+let muted = false; export const toggleMute = () => { muted = !muted; applyVolume(); return muted; }; // M: mute for this visit (not saved)
+export const applyVolume = () => { master.gain.value = (document.hidden && S.bgMute) || muted ? 0 : S.volume; // Settings → Mute in background: silent while the tab is hidden or minimised
   fxOut.gain.value = S.sfxVol; uiBus.gain.value = .8 * S.uiVol; musicBus.gain.value = .6 * S.uiVol; }; // effects: guns, steps, blasts (and their echo); menu & cues: clicks, countdown, results jingles
 document.addEventListener('visibilitychange', () => applyVolume());
 applyVolume();
