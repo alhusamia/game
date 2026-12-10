@@ -115,7 +115,7 @@ const frame = () => {
   }
   view.shake = Math.max(0, view.shake - dt * 4);
   const ads = 1 - Math.pow(1 - W.ads, 2);
-  if (!kcCam) camera.fov = lerp(hipVfov(), hipVfov() * G.adsFovRatio, ads) + ((vm.userData.sprint || 0) * 4 + view.slideK * 7) * (1 - ads); camera.updateProjectionMatrix(); // speed widens the view
+  if (!kcCam) camera.fov = lerp(hipVfov(), hipVfov() * G.adsFovRatio, ads) + (S.speedFov ? (vm.userData.sprint || 0) * 4 + view.slideK * 7 : 0) * (1 - ads); camera.updateProjectionMatrix(); // speed widens the view
   const low = !G.scope && realOptic(G.id), scoped = (G.scope || low) && W.ads > .85 && P.alive && !kcCam; $('scope').style.display = scoped ? 'block' : 'none'; $('scope').classList.toggle('low', low); // a real model's built-in optic (the LMG's) aims through it too: its eyepiece is opaque, so the low-power view
 
   // viewmodel pose: hip/ads/sprint + sway + bob + kick + reload

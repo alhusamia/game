@@ -12,6 +12,7 @@ const SET_ROWS = [
   ['ads', 'ADS sensitivity', 'Multiplier while aiming down sights', .1, 2, .05],
   ['scopeSens', 'Scope sensitivity', 'Multiplier while looking through a marksman or sniper scope (they zoom much further, so many players want it lower)', .1, 2, .05],
   ['fov', 'Field of view', 'Horizontal field of view in degrees', 70, 110, 1],
+  ['speedFov', 'Wider view at speed', 'The view widens a little while you sprint or slide'],
   ['invert', 'Invert Y', 'Moving the mouse up looks down'],
   ['adsToggle', 'Toggle aim', 'Press aim once to aim down sights and again to stop, instead of holding it'],
   'Sound', // (a heading)
@@ -30,6 +31,7 @@ const SET_ROWS = [
   ['flash', 'Flashes', 'Brightness of muzzle flashes, explosion light and the killcam flash. Lower it if bright flashes bother you (%)', 0, 100, 5],
   ['shake', 'Camera shake', 'Small screen shake when firing and taking damage'],
   ['dmgNums', 'Damage numbers', 'Show the damage over a target or enemy as you hit them'],
+  ['dmgSum', 'Damage numbers add up', 'Quick hits on the same enemy add up into one number instead of one each'],
   ['killcam', 'Headshot killcam', 'Slow-motion bullet camera on a headshot kill (offline only)'],
   ['feedMine', 'Kill feed: only yours', 'The kill feed lists only your kills and your deaths'],
   ['hud', 'HUD size', 'Size of the minimap, score, kill feed, health and ammo (%)', 75, 130, 5],
