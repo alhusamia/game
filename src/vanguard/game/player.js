@@ -26,6 +26,7 @@ export function commsStep(h) { // quick chat and pings: alive, dead or spectatin
   if (view.chatT > 0 && (view.chatT -= h) > 0) for (let i = 0; i < CHAT.length; i++) if (tapped.delete('Digit' + (i + 1))) { view.chatT = 0; if (match.time - (view.chatAt ?? -9) > 2) { view.chatAt = match.time; showChat(P, i); netChat(i); } } // (one line per 2 s)
   if (live && tap('KeyZ') && !(view.pings.some(p => p.by === P && match.time - p.t < 1))) { const e = P.alive ? P.pos.clone().setY(P.pos.y + P.h - .1) : camera.position.clone(), d = P.alive ? fromAngles(P.yaw, P.pitch) : camera.getWorldDirection(new V3()), hit = resolveShot(e, d, P.alive ? P : view.specC || P, 150), en = !!(hit.target && foe(hit.target, P) && !smoked(e, hit.point)); e.addScaledVector(d, hit.target || hit.normal ? hit.t : 40); addPing(e.x, e.z, P, en); netPing(e, en); SND.click(); } // ping: where you look, red on an enemy in your sights (once a second at most)
 }
+let crouchOn = false; // Settings → Toggle crouch: a press crouches, the next stands
 export function playerStep(h) {
   const P = player; W.prevBobT = W.bobT; // (the render loop interpolates the step phase between the last two steps)
   const live = match.state === 'live';
@@ -41,7 +42,9 @@ export function playerStep(h) {
   const ix = live && !still ? (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0) : 0, iz = live && !still ? (k('KeyW') ? 1 : 0) - (k('KeyS') ? 1 : 0) : 0;
   const fwd = new V3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)), right = new V3(Math.cos(P.yaw), 0, -Math.sin(P.yaw));
   const wish = fwd.multiplyScalar(iz).addScaledVector(right, ix); if (wish.lengthSq() > 0) wish.normalize();
-  const crouchKey = live && k('KeyC') || still;
+  if (!live) crouchOn = false; else if (S.crouchToggle && tap('KeyC') && !(P.onGround && Math.hypot(P.vel.x, P.vel.z) > 6.5)) crouchOn = !crouchOn; // (a tap at a run is a slide, not a toggle)
+  if (tap('Space') || tap('AltLeft') || tap('AltRight')) crouchOn = false; // jumping or sprinting stands you up
+  const crouchKey = live && (S.crouchToggle ? crouchOn : k('KeyC')) || still;
   const walkKey = live && k('ShiftLeft', 'ShiftRight'); // keys as in CS:GO: Shift walks slow and quiet, Alt sprints (CS has no sprint)
   const sprinting = live && k('AltLeft', 'AltRight') && iz > 0 && !W.adsHeld && !W.firing && !crouchKey && W.slideT <= 0; // firing or ADS cancels sprint
   if (live && tap('KeyC') && P.onGround && Math.hypot(P.vel.x, P.vel.z) > 6.5) { W.slideT = MOVE.slideTime * (has('double') ? 1.3 : 1); W.slideDir.set(P.vel.x, 0, P.vel.z).normalize(); noise(.6, { freq: 2400, to: 500, type: 'bandpass', vol: .1 }); }
