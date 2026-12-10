@@ -54,7 +54,7 @@ const row = ([key, label, desc, min, max, st]) => typeof min === 'object'
   ? `<label class="set"><span>${label}<span class="sm">${desc}</span></span><select data-k="${key}">${Object.entries(min).map(([v, t]) => `<option value="${v}" ${S[key] === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`
   : min === undefined
   ? `<label class="set"><span>${label}<span class="sm">${desc}</span></span><span></span><input type="checkbox" data-k="${key}" ${S[key] ? 'checked' : ''}></label>`
-  : `<label class="set"><span>${label}<span class="sm">${desc}</span></span><input type="range" data-k="${key}" min="${min}" max="${max}" step="${st}" value="${S[key]}"><output class="mono">${S[key]}</output></label>`;
+  : `<label class="set"><span>${label}<span class="sm">${desc}</span></span><input type="range" data-k="${key}" min="${min}" max="${max}" step="${st}" value="${S[key]}"><input type="number" class="mono setnum" data-k="${key}" min="${min}" max="${max}" step="${st}" value="${S[key]}" aria-label="${label}"></label>`; // the number: type an exact value
 let opener = null, grab = null;
 const TABS = [['general', 'General'], ['cross', 'Crosshair'], ['keys', 'Controls']];
 let tab = 'general';
@@ -72,8 +72,9 @@ export function openSettings() {
   for (const b of document.querySelectorAll('[data-xl]')) b.onclick = () => { SND.click(); Object.assign(S, S.xSlots[+b.dataset.xl]); saveS(); openSettings(); };
   showKeys(); for (const b of $('setRows').querySelectorAll('.keybtn')) b.onclick = () => { SND.click(); grab = grab === b ? null : b; showKeys(); };
   if ($('keyReset')) $('keyReset').onclick = () => { SND.click(); S.keys = {}; saveS(); grab = null; showKeys(); };
-  for (const el of $('setRows').querySelectorAll('input, select')) el.oninput = () => {
-    S[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.tagName === 'SELECT' ? el.value : +el.value; if (el.nextElementSibling) el.nextElementSibling.textContent = el.value; saveS(); applyVolume(); applyCross(); if (el.dataset.k === 'allGuns') renderClasses(); // (the class cards' "unlocks at level" lines)
+  for (const el of $('setRows').querySelectorAll('input, select')) el.oninput = el.onchange = e => {
+    if (el.type === 'number') { const v = +el.value, lo = +el.min, hi = +el.max; if (e.type === 'change') el.value = Math.min(hi, Math.max(lo, v || lo)); else if (!(v >= lo && v <= hi)) return; } // half-typed or out of range: wait, then clamp on Enter / leaving the box
+    S[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.tagName === 'SELECT' ? el.value : +el.value; for (const o of el.parentElement.querySelectorAll('[data-k]')) if (o !== el && o.type !== 'checkbox') o.value = el.value; saveS(); applyVolume(); applyCross(); if (el.dataset.k === 'allGuns') renderClasses(); // (slider ↔ number kept in step; allGuns: the class cards' "unlocks at level" lines)
   };
   $('setRows').querySelector('input, select, button').focus();
 }

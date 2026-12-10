@@ -60,9 +60,9 @@ canvas#game{position:fixed;inset:0;display:block}
 .modal{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(8,9,11,.7)}
 .panel{width:min(520px,92vw);background:var(--bg-overlay);border:1px solid var(--border-subtle);border-radius:var(--r-xl);padding:24px;box-shadow:var(--shadow-3);animation:rise var(--dur-base) var(--ease-out)}
 .row{display:flex;gap:12px;align-items:center;justify-content:center}
-.set{display:grid;grid-template-columns:1fr 180px 44px;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--border-subtle)}
+.set{display:grid;grid-template-columns:1fr 180px 56px;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--border-subtle)}
 .set .sm{display:block;color:var(--text-tertiary)}
-.set output{text-align:right}
+.setnum{width:100%;text-align:right;background:transparent;color:inherit;border:1px solid transparent;border-radius:4px;padding:2px 4px;font:inherit;-moz-appearance:textfield}.setnum:hover,.setnum:focus{border-color:var(--border-default);outline:none}.setnum::-webkit-inner-spin-button{display:none}
 #settings .panel{max-height:92vh;overflow:auto}
 #setTabs{display:flex;position:sticky;top:-14px;z-index:2;box-shadow:0 0 0 12px var(--bg-overlay)} /* the tabs stay in reach while a long tab scrolls under them */
 .set-h{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:22px 0 6px;border-bottom:1px solid var(--border-subtle)}
