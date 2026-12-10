@@ -249,6 +249,7 @@ body.kc #hud{opacity:0;transition:opacity .2s}
 #kc b{position:absolute;left:50%;bottom:13vh;transform:translateX(-50%) scale(1.4);font:800 clamp(28px,5vw,64px)/1 var(--font);letter-spacing:.35em;color:#fff;opacity:0;text-shadow:0 0 24px rgba(255,40,40,.8);transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .3s}
 #kc.hit b{opacity:1;transform:translateX(-50%) scale(1)}
 #kc s{position:absolute;inset:0;background:#fff;opacity:0}
+#kc u{position:absolute;right:24px;bottom:calc(13vh - 40px);font:600 12px var(--font);letter-spacing:.12em;text-decoration:none;color:rgba(255,255,255,.6);opacity:0;transition:opacity .3s}#kc.on u{opacity:1} /* the skip hint */
 #kc.hit s{animation:kcFlash .45s ease-out}
 @keyframes kcFlash{0%{opacity:calc(.85 * var(--flash, 1))}100%{opacity:0}} /* --flash: the Flashes setting (render/killcam.js) */
 @media (prefers-reduced-motion:reduce){#kc i,#kc b{transition:none}#kc.hit s{animation:none}}

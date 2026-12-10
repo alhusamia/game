@@ -24,7 +24,8 @@ const rings = Array.from({ length: 5 }, () => { const r = new THREE.Mesh(new THR
 bullet.add(body, tip, streak); bullet.visible = false; scene.add(bullet);
 
 // letterbox bars, the HEADSHOT title, the white impact flash
-const ov = document.createElement('div'); ov.id = 'kc'; ov.innerHTML = '<i></i><i></i><b>HEADSHOT</b><s></s>'; document.body.append(ov);
+const ov = document.createElement('div'); ov.id = 'kc'; ov.innerHTML = '<i></i><i></i><b>HEADSHOT</b><s></s><u>Space · skip</u>'; document.body.append(ov);
+addEventListener('keydown', e => { if (view.kc && KC.t > .2 && (e.code === 'Space' || e.code === 'Enter')) KC.t = T.slow + T.fly + T.after; }); // skip: the next frame hands the camera back (not Esc: that pauses; not a click: that fires)
 
 // sounds: recordings if downloaded, else a stand-in
 const SND_FILES = { start: 'slowmo-shot.flac', fly: 'bullet-flyby.flac', impact: 'headshot.flac' }, bufs = {};
