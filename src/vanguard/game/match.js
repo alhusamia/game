@@ -72,7 +72,7 @@ export function hurtFeedback(t, amount, by, at) { // what a hit looks and sounds
 }
 export function kill(v, k, head, src, aimed) { // aimed: the victim's model already holds the hit's direction (damage, or the host's kill event)
   if (v.isPlayer && v.lifeAt != null) match.bestLife = Math.max(match.bestLife, match.time - v.lifeAt); // your longest life, for the results and Records
-  v.alive = false; v.deaths++; v.respawnT = RULES.respawn; v.streak = 0; match.deathsLog.push({ p: v.pos.clone(), t: match.time, team: v.team, me: v.isPlayer }); // (team / me: the minimap's death marks)
+  v.alive = false; v.deaths++; v.respawnT = RULES.respawn; const ended = v.streak; v.streak = 0; match.deathsLog.push({ p: v.pos.clone(), t: match.time, team: v.team, me: v.isPlayer }); // (team / me: the minimap's death marks)
   if (v.mesh) { // the fall (and the ragdoll's push) go along the killing hit; without one, away from the killer
     const u = v.mesh.userData;
     if (!aimed) { u.hitDir.set(v.pos.x - k.pos.x, 0, v.pos.z - k.pos.z).normalize(); u.hitK = 1; u.hitPart = head ? 'head' : 'body'; }
@@ -100,6 +100,7 @@ export function kill(v, k, head, src, aimed) { // aimed: the victim's model alre
   if (k.isPlayer && !v.isPlayer && !match.dailyShown && !MODE.practice) { const d = dailyFor(dayNum()), dl = prof.daily?.day === dayNum() ? prof.daily : { n: 0 }; // the daily challenge just got finished: say so now (the XP comes at match end)
     if (!dl.done && dl.n + d.n({ kills: k.kills, heads: k.headshots, win: false, best: k.best, knife: match.gunK.knife || 0, frag: match.gunK.frag || 0 }) >= d.goal) { match.dailyShown = true; banner(`DAILY CHALLENGE DONE · +${XP.daily} XP`); SND.ready(); } }
   for (const [a, t] of v.dmg) if (a !== k && foe(a, v) && match.time - t < RULES.assistWindow) { a.assists++; if (a.isPlayer) scorePop(`+${XP.assist} Assist`); }
+  if (k.isPlayer && foe(v, k) && !MODE.practice) { const d = k.pos.distanceTo(v.pos); if (ended >= 5) scorePop(`Buzzkill · ended a ${ended} streak`); if (!src && G.scope && W.ads < .3) scorePop('No-scope'); if (!src && d <= 2) scorePop('Point blank'); } // medals: you ended a big streak, a scoped gun from the hip, a gun kill at arm's length
   if (k.isPlayer && v !== k && !MODE.practice) scorePop(head ? `+${XP.kill + XP.headshot} Headshot` : `+${XP.kill} Kill`); // (the XP the results card will count)
   if (match.state === 'live' && !NET.client) { if (MODE_ID === 'tdm' || MODE.duel) match.score[k.team]++; else if (MODE_ID === 'kc') dropTag(v); } // a late airstrike can't flip the result
   if (k.isPlayer && !src) match.longest = Math.max(match.longest, Math.round(k.pos.distanceTo(v.pos))); // your longest gun kill (m)
