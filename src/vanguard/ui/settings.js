@@ -33,6 +33,7 @@ const SET_ROWS = [
   ['killcam', 'Headshot killcam', 'Slow-motion bullet camera on a headshot kill (offline only)'],
   ['feedMine', 'Kill feed: only yours', 'The kill feed lists only your kills and your deaths'],
   ['hud', 'HUD size', 'Size of the minimap, score, kill feed, health and ammo (%)', 75, 130, 5],
+  ['compass', 'Compass', 'A strip at the top of the screen showing which way you face (north is up on the minimap)'],
   ['mmBig', 'Large minimap', 'The minimap at one and a half times the size'],
   ['fps', 'FPS counter', 'Frames per second at the bottom of the screen during a match'],
   ['gfx', 'High quality graphics', 'Ambient occlusion and bloom. Turn off if the game stutters'],

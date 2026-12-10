@@ -84,6 +84,8 @@ input:focus-visible{outline:none;box-shadow:var(--glow-focus)}
 /* hud */
 #hud{position:fixed;inset:0;z-index:10;pointer-events:none;font-family:var(--font)}
 #minimap{position:absolute;top:24px;left:24px;width:160px;height:120px;border-radius:var(--r-md);border:1px solid var(--border-subtle);opacity:.92}
+#compass{position:absolute;top:2px;left:50%;width:240px;height:16px;margin-left:-120px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent);mask-image:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent);font:600 10px/16px var(--font);color:var(--text-secondary);text-shadow:0 1px 2px #000} /* Settings → Compass */
+#compassS{position:absolute;left:0;top:0}#compassS span{position:absolute;width:24px;margin-left:-12px;text-align:center}#compassS .c{color:var(--text-primary);font-size:11px}#compass i{position:absolute;left:50%;bottom:0;width:1px;height:4px;background:var(--accent)}
 #topc{position:absolute;top:20px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;background:rgba(11,13,16,.6);border:1px solid var(--border-subtle);border-radius:var(--r-md);padding:6px 16px}
 #topc .sc{font-size:24px;font-weight:700;min-width:40px;text-align:center}
 .ta{color:var(--accent)}.tb{color:var(--amber)}

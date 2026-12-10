@@ -52,6 +52,8 @@ const chev = new Map(), _p = new V3(); // teammate → its chevron
   $('blood').style.backgroundImage = `url(${c.toDataURL()})`; }
 // write to the DOM only when the shown value changes (most HUD values are the same frame to frame)
 const shown = new Map(), els = new Map(), el = id => els.get(id) || els.set(id, $(id)).get(id);
+{ const NAMES = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' }, h = []; // the compass strip: 2 px a degree, -180°…540° so any heading has both sides filled
+  for (let d = -180; d <= 540; d += 15) { const n = NAMES[(d + 360) % 360]; h.push(`<span style="left:${(d + 180) * 2}px"${n ? ' class="c"' : ''}>${n || '·'}</span>`); } $('compassS').innerHTML = h.join(''); }
 function put(id, key, v) {
   const k = id + key; if (shown.get(k) === v) return; shown.set(k, v); const e = el(id);
   if (key === 'text') e.textContent = v; else if (key === 'class') e.className = v; else if (key[0] === '@') e.setAttribute(key.slice(1), v); else if (key[0] === '-') e.style.setProperty(key, v); else e.style[key] = v;
@@ -78,6 +80,7 @@ export function updateHUD(dt) {
   // crosshair gap follows the real spread cone
   const spread = currentSpread() * DEG / 2, gap = S.xFixed ? S.xGap : Math.max(S.xGap, Math.tan(spread) / Math.tan(camera.fov * DEG / 2) * innerHeight / 2);
   put('cross', '--gap', gap.toFixed(1) + 'px'); put('cross', 'opacity', op(P.alive && !P.sprinting && W.switchT <= 0 && !(KS.chopper || KS.missile) ? 1 - W.ads : 0)); for (const id of ['ammo', 'streak', 'health']) put(id, 'opacity', (KS.chopper || KS.missile || view.spec) ? '0' : '1');
+  put('compass', 'display', S.compass && P.alive ? '' : 'none'); if (S.compass && P.alive) { const hd = ((-P.yaw * 180 / Math.PI) % 360 + 360) % 360; put('compassS', 'transform', `translateX(${Math.round(120 - (hd + 180) * 2)}px)`); } // heading: 0 = north (-z, the minimap's top), clockwise
   { let at = null; if (P.alive) { const e = eye(P), d = fromAngles(P.yaw, P.pitch); // who you're aiming at: the aim line passes within ~0.4 m of a visible soldier's chest or head (up to 120 m)
     for (const c of chars) { if (at || c === P || !c.alive) continue; for (const pt of [chest(c), eye(c)]) { const to = pt.clone().sub(e), t = to.dot(d); if (t > 0 && t < 120 && to.addScaledVector(d, -t).length() < .4 && seen(e, pt)) { at = c; break; } } } }
     put('cross', '--xc', S.xFoe && at && foe(at, P) ? '#FF4040' : ''); // Settings → Crosshair → Red over enemies
