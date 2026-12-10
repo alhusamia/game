@@ -187,7 +187,7 @@ export function dmgNumber(p, n, head, killed) {
   if (!S.dmgNums) return; // Settings: off
   if (S.dmgSum && lastNum?.life > .15 && lastNum.p.distanceTo(p) < 1.2) { n = lastNum.sum += n; lastNum.el.textContent = n; lastNum.el.style.color = killed ? '#EF4444' : head ? '#F5A623' : lastNum.el.style.color; lastNum.p.copy(p); lastNum.life = .6; return; } // Settings → add up: a hit near the last number while it's still up joins it
   const el = numPool.find(e => e.life <= 0) || (() => { const e = { el: document.createElement('div'), life: 0 }; $('nums').append(e.el); numPool.push(e); return e; })();
-  el.el.textContent = n; el.el.style.color = killed ? '#EF4444' : head ? '#F5A623' : '#F2F3F5'; el.el.style.fontSize = head ? '19px' : '15px';
+  el.el.textContent = n; el.el.style.color = killed ? '#EF4444' : head ? '#F5A623' : '#F2F3F5'; el.el.style.fontSize = (head ? 19 : 15) * (S.dmgSize ?? 100) / 100 + 'px'; // (Settings → Damage number size)
   el.p = p.clone(); el.life = .6; el.sum = n; lastNum = el;
 }
 let lastNum = null;

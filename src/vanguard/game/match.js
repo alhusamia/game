@@ -126,7 +126,7 @@ function feed(k, v, head, src) {
   const gun = !src && (k.isPlayer ? G : k.G || WEAPONS.ar), pic = gun && silhouettes[gun.id]; // a gun kill shows the gun's silhouette, as in CS; knife, grenade and streak kills keep their names
   el.innerHTML = `${nm(k)}<span class="w">${pic ? `<img class="wi" src="${pic}" alt="${esc(gun.name)}" title="${esc(gun.name)}">` : src === 'knife' ? 'Combat knife' : src === 'frag' ? 'Frag grenade' : src === 'bomb' ? 'Bomb' : src ? STREAKS[src].name : gun.name}${head ? HS_ICON : ''}</span>${nm(v)}${dist >= 15 ? `<span class="kd">${dist} m</span>` : ''}`;
   $('feed').prepend(el); while ($('feed').children.length > 4) $('feed').lastChild.remove();
-  setTimeout(() => el.style.opacity = '0', 4600); setTimeout(() => el.remove(), 5000);
+  const ms = (S.feedTime ?? 5) * 1000; setTimeout(() => el.style.opacity = '0', ms - 400); setTimeout(() => el.remove(), ms); // Settings → Kill feed time
 }
 export function endMatch() {
   if (match.state !== 'live') return;
