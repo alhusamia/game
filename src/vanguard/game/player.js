@@ -1,7 +1,8 @@
 // Player movement and actions per simulation step.
 import { SND, noise, tone } from '../audio/sound.js';
 import { MOVE, RULES } from '../config/tuning.js';
-import { match, view } from '../core/state.js';
+import { addPing, match, view } from '../core/state.js';
+import { netPing } from '../net/sync.js';
 import { S, saveS } from '../core/settings.js';
 import { V3, clamp } from '../core/util.js';
 import { player } from './characters.js';
@@ -16,12 +17,13 @@ import { startThrow } from './grenades.js';
 import { climb, ladderAt } from '../world/ladders.js';
 import { k, tap } from '../input/input.js';
 import { scene } from '../render/scene.js';
-import { blocked, moveChar } from '../world/collision.js';
+import { blocked, fromAngles, moveChar, worldHit } from '../world/collision.js';
 
 export function playerStep(h) {
   const P = player; W.prevBobT = W.bobT; // (the render loop interpolates the step phase between the last two steps)
   if (!P.alive) return;
   const live = match.state === 'live';
+  if (live && tap('KeyZ') && !(view.pings.some(p => p.by === P && match.time - p.t < 1))) { const e = P.pos.clone(), d = fromAngles(P.yaw, P.pitch); e.y += P.h - .1; const hit = worldHit(e, d, 150); e.addScaledVector(d, hit ? hit.t : 40); addPing(e.x, e.z, P); netPing(e); SND.click(); } // ping: where you look (once a second at most)
   if (match.state === 'countdown' && MODE_ID === 'sd') for (let i = 0; i < 3; i++) if (tap('Digit' + (i + 1)) && CLASSES[i] && S.cls !== i) { S.cls = i; saveS(); resetWeapon(); SND.click(); } // S&D: change class before the round goes live, as in CS's buy time
   if (remote()) { P.vel.set(0, 0, 0); P.vy = 0; return; } // your body stands still while you fly the chopper / missile
   if (live) MYSTREAKS.forEach((id, i) => { if (tap('Digit' + (6 + i)) && KS.inv[id]) activateStreak(id); });
