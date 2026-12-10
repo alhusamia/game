@@ -16,6 +16,7 @@ const SET_ROWS = [
   ['uiVol', 'Menu & cues volume', 'Menu clicks, the countdown and the match-end jingles', 0, 1, .05],
   ['allGuns', 'Free weapons', 'Every gun unlocked, whatever your level: pick any of them for a class in Loadouts'],
   ['adsToggle', 'Toggle aim', 'Press aim once to aim down sights and again to stop, instead of holding it'],
+  ['sprintToggle', 'Toggle sprint', 'Press sprint once while moving forward to run until you stop, aim or fire, instead of holding it'],
   ['crouchToggle', 'Toggle crouch', 'Press crouch once to stay down and again to stand, instead of holding it'],
   ['invert', 'Invert Y', 'Moving the mouse up looks down'],
   ['motion', 'Camera motion', 'How much the view bobs, leans and dips as you move (%)', 0, 100, 5],
