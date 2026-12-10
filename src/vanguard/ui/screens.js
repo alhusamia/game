@@ -154,7 +154,9 @@ function renderMute() { // pause menu: the other people in an online match, each
   $('pMute').innerHTML = people.map(c => `<button aria-pressed="${view.muted.has(c.name)}" data-n="${esc(c.name)}">${esc(c.name)}${view.muted.has(c.name) ? ' · muted' : ''}</button>`).join('');
   for (const b of $('pMute').children) b.onclick = () => { const n = b.dataset.n; view.muted.has(n) ? view.muted.delete(n) : view.muted.add(n); SND.click(); renderMute(); };
 }
-document.addEventListener('pointerlockchange', () => queueMicrotask(() => { if (!$('pause').classList.contains('hidden')) renderMute(); })); // (after input.js opened the pause menu)
+document.addEventListener('pointerlockchange', () => queueMicrotask(() => { if ($('pause').classList.contains('hidden')) return; renderMute(); // the match so far, under PAUSED
+  const t = match.timeLeft, P = player, clock = Number.isFinite(t) ? ` · ${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')} left` : '';
+  $('pMatch').textContent = `${MODE.name} · ${MAP.name}` + (MODE.practice ? '' : FFA ? ` · ${P.kills} kills · ${ffaPlace()}${['st', 'nd', 'rd'][ffaPlace() - 1] || 'th'} of ${chars.length}` : ` · ${match.score[P.team]} – ${match.score[1 - P.team]}`) + (MODE.practice ? '' : clock + (match.overtime ? ' · overtime' : '')); })); // (after input.js opened the pause menu)
 export function showDeath(k, head, src) {
   $('death').classList.remove('hidden'); $('killer').innerHTML = `<span class="tb">${esc(k.name)}</span>${k.bot ? '<span class="bot">BOT</span>' : ''}`;
   const gun = !src && (k.G || WEAPONS.ar), pic = gun && silhouettes[gun.id]; // the killer's gun, drawn as in the kill feed
