@@ -161,7 +161,7 @@ function renderMute() { // pause menu: the other people in an online match, each
 }
 document.addEventListener('pointerlockchange', () => queueMicrotask(() => { if ($('pause').classList.contains('hidden')) return; renderMute(); $('restart').hidden = NET.on; // the match so far, under PAUSED
   const t = match.timeLeft, P = player, clock = Number.isFinite(t) ? ` · ${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')} left` : '';
-  $('pMatch').textContent = `${MODE.name} · ${MAP.name}` + (MODE.practice ? '' : FFA ? ` · ${P.kills} kills · ${ffaPlace()}${['st', 'nd', 'rd'][ffaPlace() - 1] || 'th'} of ${chars.length}` : ` · ${match.score[P.team]} – ${match.score[1 - P.team]} · you ${P.kills} K / ${P.deaths} D`) + (MODE.practice ? '' : clock + (match.overtime ? ' · overtime' : '')) + (NET.client && NET.ping != null ? ` · ping ${NET.ping} ms` : ''); })); // (online: a friend's ms to the host) // (after input.js opened the pause menu)
+  $('pMatch').textContent = `${MODE.name} · ${MAP.name}` + (MODE.practice ? '' : FFA ? ` · ${P.kills} kills · ${ffaPlace()}${['st', 'nd', 'rd'][ffaPlace() - 1] || 'th'} of ${chars.length}` : ` · ${match.score[P.team]} – ${match.score[1 - P.team]} · you ${P.kills} K / ${P.deaths} D`) + (MODE.practice ? '' : clock + (match.overtime ? ' · overtime' : '')) + (P.streak >= 2 ? ` · streak ${P.streak}` : '') + (NET.client && NET.ping != null ? ` · ping ${NET.ping} ms` : ''); })); // (online: a friend's ms to the host) // (after input.js opened the pause menu)
 export function showDeath(k, head, src) {
   $('death').classList.remove('hidden'); $('killer').innerHTML = `<span class="tb">${esc(k.name)}</span>${k.bot ? '<span class="bot">BOT</span>' : ''}${!NET.client && k !== player && k.alive ? `<span class="sm"> · ${Math.ceil(k.hp)} HP left</span>` : ''}${match.byK?.[k.name] >= 2 ? `<span class="sm"> · killed you ${match.byK[k.name]} times</span>` : ''}${player.lifeAt != null ? `<span class="sm"> · you lived ${mmss(match.time - player.lifeAt)}</span>` : ''}`; // (a friend's game doesn't hold others' exact health)
   const gun = !src && (k.G || WEAPONS.ar), pic = gun && silhouettes[gun.id]; // the killer's gun, drawn as in the kill feed
@@ -243,6 +243,7 @@ $('rCopy').onclick = async () => { const x = prof.recent?.[0]; if (!x) return; S
   try { await navigator.clipboard.writeText(t); $('rCopy').textContent = 'COPIED'; } catch { $('rCopy').textContent = 'COPY FAILED'; } setTimeout(() => { $('rCopy').textContent = 'COPY RESULT'; }, 1500); };
 let cardAt = 0, cardTimer = 0;
 function cardIn() { if (cardAt || match.state !== 'results') return; clearTimeout(cardTimer); cardAt = performance.now(); $('results').classList.remove('podium'); }
-$('results').addEventListener('pointerdown', cardIn); // skip the podium
+$('results').addEventListener('pointerdown', cardIn);
+$('pLast').onclick = () => { recTab = 3; SND.click(); showPanel('pRec'); }; // the main menu's last match → Records → History // skip the podium
 addEventListener('keydown', e => { if (match.state === 'results' && !cardAt && ['Space', 'Enter', 'Escape'].includes(e.code)) { e.preventDefault(); cardIn(); } });
 export function wireSounds() { for (const b of document.querySelectorAll('.btn,.seg button,#deploy button,.sleeve button')) if (!b.dataset.snd) { b.dataset.snd = 1; b.addEventListener('mouseenter', SND.hover); b.addEventListener('focus', SND.hover); } }

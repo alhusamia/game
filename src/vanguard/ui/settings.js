@@ -43,9 +43,9 @@ const SET_ROWS = [
   ['fps', 'FPS counter', 'Frames per second at the bottom of the screen during a match'],
   ['gfx', 'High quality graphics', 'Ambient occlusion and bloom. Turn off if the game stutters'],
 ];
-const XCOL = { white: '#F2F3F5', green: '#3BE36B', yellow: '#F5D90A', cyan: '#2FD9E8', red: '#FF4040' };
+const XCOL = { white: '#F2F3F5', green: '#3BE36B', yellow: '#F5D90A', cyan: '#2FD9E8', red: '#FF4040', magenta: '#FF4FD8' };
 const XH_ROWS = [
-  ['xColor', 'Colour', 'Crosshair colour', { white: 'White', green: 'Green', yellow: 'Yellow', cyan: 'Cyan', red: 'Red' }],
+  ['xColor', 'Colour', 'Crosshair colour', { white: 'White', green: 'Green', yellow: 'Yellow', cyan: 'Cyan', red: 'Red', magenta: 'Magenta' }],
   ['xLen', 'Length', 'Length of each line (px)', 2, 20, 1],
   ['xThick', 'Thickness', 'Line thickness (px)', 1, 4, 1],
   ['xGap', 'Gap', 'Gap at the centre when your aim is steady (px); it opens as you move and fire unless Fixed size is on', 0, 15, 1],
