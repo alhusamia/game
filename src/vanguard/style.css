@@ -131,7 +131,7 @@ input:focus-visible{outline:none;box-shadow:var(--glow-focus)}
 #vignette{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(120,0,0,.75));opacity:0}
 #dmgFlash{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 30%,rgba(190,10,10,.55));opacity:0;pointer-events:none}
 #blood{position:absolute;inset:0;background-size:100% 100%;opacity:0;pointer-events:none}
-#prompt{position:absolute;top:62%;left:50%;transform:translateX(-50%);text-align:center}
+#prompt{position:absolute;top:62%;left:50%;transform:translateX(-50%);text-align:center}#prompt.warn{color:var(--amber);font-size:13px;text-shadow:0 1px 3px #000,0 0 2px #000}
 #actBar{position:absolute;top:60%;left:50%;transform:translateX(-50%);width:220px;text-align:center}#actBar i{display:block;height:6px;margin-top:6px;border-radius:3px;background:rgba(242,243,245,.18);overflow:hidden}#actBar b{display:block;height:100%;width:0;background:var(--accent)}
 #center{position:absolute;top:34%;left:50%;transform:translateX(-50%);text-align:center}
 #center .display{animation:pop 320ms var(--ease-out)}

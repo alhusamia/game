@@ -84,7 +84,7 @@ export function updateHUD(dt) {
     if (!d || d.t <= 0 || !P.alive) { if (s.opacity !== '0') s.opacity = '0'; continue; } d.t -= dt;
     s.transform = `rotate(${-angDiff(Math.atan2(-(d.x - P.pos.x), -(d.z - P.pos.z)), P.yaw)}rad) scale(${d.k})`; s.opacity = op(clamp(d.t / .6, 0, 1)); }
   const prompt = view.chatT > 0 ? CHAT.map((t, i) => `${i + 1} ${t}`).join(' · ') : view.spec ? `Spectating ${view.spec} · ${keyOf('fire')} / ${keyOf('aim')} to switch` : !P.alive || KS.chopper || KS.missile ? '' : sdPrompt(P) || (W.grenT > 0 && W.cook > 0 && !W.grenOut ? `Cooking · ${Math.max(0, GRENADE.fuse - W.cook).toFixed(1)} s` : W.reloadT > 0 ? 'Reloading' : W.mag === 0 ? (W.reserve ? `Press ${keyOf('reload')} to reload` : 'Out of ammo') : P.protectT > 0 ? 'Spawn protected' : '');
-  put('prompt', 'text', P.act > 0 ? '' : prompt);
+  put('prompt', 'text', P.act > 0 ? '' : prompt); put('prompt', 'class', prompt.startsWith('Cooking') ? 'label warn' : 'label'); // the cook countdown in amber
   const ab = sdAct(P); put('actBar', 'display', ab ? 'block' : 'none'); if (ab) { put('actLbl', 'text', ab.label); put('actFill', 'width', (ab.k * 100).toFixed(1) + '%'); } // S&D: plant / defuse progress
   const ksHtml = MYSTREAKS.map((id, i) => { const cost = streakCost(id), n = KS.inv[id] || 0;
     if (!n && cost - P.streak > 1) return ''; // a card shows only when it's one kill away or ready
