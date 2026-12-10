@@ -45,7 +45,7 @@ const SET_ROWS = [
   ['killcam', 'Headshot killcam', 'Slow-motion bullet camera on a headshot kill (offline only)'],
   ['feedMine', 'Kill feed: only yours', 'The kill feed lists only your kills and your deaths'],
   ['feedTime', 'Kill feed time', 'How long each kill stays in the kill feed (s)', 2, 10, 1],
-  ['medalPops', 'Medal pop-ups', 'Show Buzzkill, No-scope, Point blank, Comeback and Avenger under the crosshair, with a chime (they count in Records either way)'],
+  ['medalPops', 'Medal pop-ups', 'Show medals (Buzzkill, No-scope, Blindside …) under the crosshair, with a chime (they count in Records either way)'],
   ['hud', 'HUD size', 'Size of the minimap, score, kill feed, health and ammo (%)', 75, 130, 5],
   ['hudOp', 'HUD opacity', 'How solid the ammo, health, score, kill feed and streak panels are (%)', 30, 100, 5],
   ['lowFx', 'Low-health effects', 'Red screen edges, muffled sound and a heartbeat when your health is low'],
