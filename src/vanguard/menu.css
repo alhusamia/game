@@ -185,6 +185,7 @@ kbd{font:700 10px/1 var(--m-display);border:1px solid var(--m-line-2);border-rad
 .gchip img{display:block;width:100%;aspect-ratio:2.5;object-fit:cover;background:var(--m-bg-2)}
 .gchip:not(:disabled):hover{border-color:var(--m-line-2);color:var(--m-text)}
 .gchip[aria-pressed="true"]{border-color:var(--m-red);color:var(--m-text)}
+.gq{display:grid;place-items:center;aspect-ratio:2.5;background:var(--m-bg-2);font:800 15px/1 var(--m-display);font-style:normal;color:var(--m-text-2)}
 .gchip:disabled{opacity:.35;cursor:default}.gchip:disabled img{filter:grayscale(1)}
 .pick-stats{margin:6px 0 4px;display:flex;flex-direction:column;gap:7px}
 .pick-stats .stat{display:grid;grid-template-columns:78px 1fr 28px;gap:10px;align-items:center;font:650 11px/1 var(--m-display);letter-spacing:.12em;text-transform:uppercase;color:var(--m-text-2)}

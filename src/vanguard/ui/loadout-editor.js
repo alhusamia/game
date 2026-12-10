@@ -3,7 +3,7 @@ import { SND } from '../audio/sound.js';
 import { PERKS, PERK_SLOTS, STREAKS, classCode, readClassCode } from '../config/loadouts.js';
 import { ATT_SLOTS, PRIMARIES, WEAPONS, allowedAtt, statBars, stats, validAtt } from '../config/weapons.js';
 import { S, saveS } from '../core/settings.js';
-import { $ } from '../core/util.js';
+import { $, pick } from '../core/util.js';
 import { CLASSES, classWeapon, resetWeapon, saveC, unlocked } from '../game/loadout.js';
 import { MODE_ID } from '../config/modes.js';
 import { match } from '../core/state.js';
@@ -33,7 +33,8 @@ export function renderPick() {
   for (const b of $('pickCards').children) b.onclick = () => pickClass(+b.dataset.i);
   const c = CLASSES[S.cls] || CLASSES[0], w = classWeapon(c);
   $('pickGuns').innerHTML = PRIMARIES.map(g => `<button class="gchip" aria-pressed="${g === w}" data-w="${g}" ${unlocked(g) ? '' : 'disabled'} title="${WEAPONS[g].full}${unlocked(g) ? '' : ` · unlocks at level ${WEAPONS[g].unlock}`}">${thumbs[g] ? `<img src="${thumbs[g]}" alt="">` : ''}<span>${WEAPONS[g].name.split(' ')[0]}</span></button>`).join(''); // every gun, one click: it becomes this class's
-  for (const b of $('pickGuns').children) b.onclick = () => pickGun(b.dataset.w);
+  if (PRIMARIES.filter(unlocked).length > 1) $('pickGuns').insertAdjacentHTML('beforeend', '<button class="gchip" data-rand="1" title="A random gun you have unlocked"><i class="gq">?</i><span>Random</span></button>');
+  for (const b of $('pickGuns').children) b.onclick = () => b.dataset.rand ? pickGun(pick(PRIMARIES.filter(g => unlocked(g) && g !== w))) : pickGun(b.dataset.w);
   showGun(w, w === c.primary ? c.att : {}, skinOf(c)); // on the stand (render/showcase.js): a new gun spins in
   $('pickStats').innerHTML = Object.entries(statBars(stats(w, w === c.primary ? c.att : {}))).map(([k, v]) => `<div class="stat"><span>${k}</span><span class="bar"><i style="width:${v}%"></i></span><b>${Math.round(v)}</b></div>`).join('');
 }
