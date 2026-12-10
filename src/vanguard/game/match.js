@@ -4,9 +4,9 @@ import * as THREE from 'three';
 import { SND } from '../audio/sound.js';
 import { KSR, STREAKS } from '../config/loadouts.js';
 import { FFA, MODE, MODE_ID, foe } from '../config/modes.js';
-import { RULES } from '../config/tuning.js';
+import { RULES, XP, dailyFor, dayNum } from '../config/tuning.js';
 import { WEAPONS, stats } from '../config/weapons.js';
-import { S } from '../core/settings.js';
+import { S, prof } from '../core/settings.js';
 import { match, view } from '../core/state.js';
 import { $, DEG, angDiff, clamp, esc, pick, rnd } from '../core/util.js';
 import { chars } from './characters.js';
@@ -25,7 +25,7 @@ import { NET, clientStarted, hostHurt, hostKill, netHit } from '../net/sync.js';
 const DROP = { geo: new THREE.BoxGeometry(.4, .25, .3), mat: null }; // Scavenger ammo drops share one shape and material
 
 export function startMatch() {
-  match.time = 0; match.timeLeft = MODE.practice ? Infinity : RULES.timeLimit; match.score = [0, 0]; match.overtime = false; match.firstKill = null; match.deathsLog = []; match.myLog = []; match.gunK = {}; match.shots = match.hits = 0; view.pings = []; match.paused = false;
+  match.time = 0; match.timeLeft = MODE.practice ? Infinity : RULES.timeLimit; match.score = [0, 0]; match.overtime = false; match.firstKill = null; match.deathsLog = []; match.myLog = []; match.gunK = {}; match.dailyShown = false; match.shots = match.hits = 0; view.pings = []; match.paused = false;
   for (const c of chars) { Object.assign(c, { kills: 0, deaths: 0, assists: 0, headshots: 0, best: 0, caps: 0, tags: 0, denies: 0, pingGoal: null, alive: false, slot: Math.floor(rnd(0, 3)), firedT: -99, hurtT: -99, hurtBy: null, lastSeen: null, lastSeenT: -99 }); c.pos.set(999, 0, 999); } // nothing carries over from the last match
   if (MODE.duel) { MODE.limit = [5, 10, 20].includes(S.duelTo) ? S.duelTo : 10; $('limitLbl').textContent = `First to ${MODE.limit}`; } // 1v1 Duel: the kill target picked on the Play sheet (the label was written at load)
   resetMode();
@@ -84,6 +84,8 @@ export function kill(v, k, head, src, aimed) { // aimed: the victim's model alre
     else if (!FFA && !NET.client && !k.remote) { if (k.streak === 3) callUAV(k.team, k); else if (k.streak === 5) botAirstrike(k, 'mortar'); else if (k.streak === 7) botAirstrike(k); } // no shared radar in FFA
   }
   if (k.isPlayer && has('scav') && !src) { const d = new THREE.Mesh(DROP.geo, DROP.mat ??= std(0x3d4a2e, { emissive: 0x2a3a10, emissiveIntensity: .8 })); d.position.copy(v.pos).setY(v.pos.y + .15); d.castShadow = true; scene.add(d); KS.drops.push(d); }
+  if (k.isPlayer && !v.isPlayer && !match.dailyShown && !MODE.practice) { const d = dailyFor(dayNum()), dl = prof.daily?.day === dayNum() ? prof.daily : { n: 0 }; // the daily challenge just got finished: say so now (the XP comes at match end)
+    if (!dl.done && dl.n + d.n({ kills: k.kills, heads: k.headshots, win: false, best: k.best, knife: match.gunK.knife || 0, frag: match.gunK.frag || 0 }) >= d.goal) { match.dailyShown = true; banner(`DAILY CHALLENGE DONE · +${XP.daily} XP`); SND.ready(); } }
   if (!match.firstKill) match.firstKill = k;
   for (const [a, t] of v.dmg) if (a !== k && foe(a, v) && match.time - t < RULES.assistWindow) a.assists++;
   if (match.state === 'live' && !NET.client) { if (MODE_ID === 'tdm' || MODE.duel) match.score[k.team]++; else if (MODE_ID === 'kc') dropTag(v); } // a late airstrike can't flip the result
