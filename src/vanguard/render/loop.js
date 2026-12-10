@@ -27,6 +27,7 @@ import { updateHUD } from '../ui/hud.js';
 import { killcamCam, killcamScale } from './killcam.js';
 import { dust } from '../world/dressing.js';
 import { NET } from '../net/net.js';
+let shotWanted = false; addEventListener('keydown', e => { if (e.code === 'F2' && !e.repeat) { e.preventDefault(); shotWanted = true; } }); // F2: save a PNG of the game view (no HUD)
 const SKY = new THREE.Vector3(0, 1, 0);
 
 addEventListener('resize', () => {
@@ -194,6 +195,7 @@ const frame = () => {
   if (S.gfx) composer.render(dt); else { renderer.render(scene, camera); efkDraw(null); }
   renderer.toneMappingExposure = MAP.light.vmExp ?? MAP.light.exp;
   if (P.alive && !kcCam && match.state !== 'results' && !scoped && !KS.chopper && !KS.missile) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, vmCam); }
+  if (shotWanted) { shotWanted = false; renderer.domElement.toBlob(b => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `vanguard-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); banner('SCREENSHOT SAVED'); }); } // (read straight after drawing, while the frame is still in the buffer)
   updateHUD(dt);
 };
 renderer.setAnimationLoop(frame);

@@ -53,7 +53,7 @@ const wName = id => WEAPONS[id]?.full || STREAKS[id]?.name || { knife: 'Knife', 
 export function showPanel(id) {
   panel = id; for (const p of document.querySelectorAll('.m-panel')) p.hidden = p.id !== id;
   for (const b of document.querySelectorAll('#deploy [data-go]')) b.setAttribute('aria-current', b.dataset.go === id);
-  if (id === 'pInfo') $('ctrlKeys').innerHTML = '<b>Mouse</b> look · ' + ACTIONS.map(a => `<b>${shownKey(a)}</b> ${a.label}`).join(' · ') + ' · <b>Esc</b> pause<br><span class="sm">Your keys: change any of them in Settings → Controls</span>'; // the player's own bindings
+  if (id === 'pInfo') $('ctrlKeys').innerHTML = '<b>Mouse</b> look · ' + ACTIONS.map(a => `<b>${shownKey(a)}</b> ${a.label}`).join(' · ') + ' · <b>Esc</b> pause · <b>F2</b> screenshot<br><span class="sm">Your keys: change any of them in Settings → Controls</span>'; // the player's own bindings
   if (id === 'pRec') { // records: your profile, personal bests, the drill and the duel (all kept in this browser)
     const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '-';
     const ch = dailyFor(dayNum()), dl = prof.daily?.day === dayNum() ? prof.daily : { n: 0 };
@@ -97,7 +97,7 @@ addEventListener('keydown', e => { // (capture: runs before the loadout / settin
   const back = document.querySelector(`#deploy [data-go="${panel}"]`); SND.back(); showPanel(null); back?.focus();
 }, true);
 export function toDeploy() {
-  match.state = 'deploy'; LOBBY.started = false; setMuffle(0); // (left at low health: the menus' sounds come back clear) document.exitPointerLock?.(); setScreen('deploy'); // (LOBBY.started off: online, friends can join between matches)
+  match.state = 'deploy'; LOBBY.started = false; setMuffle(0); document.exitPointerLock?.(); setScreen('deploy'); // setMuffle: left at low health, the menus' sounds come back clear; (LOBBY.started off: online, friends can join between matches)
   for (const c of chars) if (c.mesh) c.mesh.visible = false;
   $('pLv').textContent = prof.level; $('pXp').style.width = (prof.xp / xpToNext(prof.level) * 100) + '%';
   const kd = prof.deaths ? (prof.kills / prof.deaths).toFixed(2) : prof.kills.toFixed(2);

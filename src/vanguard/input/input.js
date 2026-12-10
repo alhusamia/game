@@ -59,6 +59,8 @@ let resuming = false; // unpause only once the mouse is actually captured (brows
 const unpause = () => { resuming = false; match.paused = false; $('pause').classList.add('hidden'); };
 $('resume').onclick = () => { if (locked()) return unpause(); resuming = true; lock(); };
 document.addEventListener('pointerlockchange', () => { if (locked() && resuming) unpause(); });
-$('restart').onclick = () => { if (NET.on) return; $('quit').onclick(); $('deployBtn').onclick(); }; // offline: leave without recording it, then deploy again (same map, mode and class)
-$('quit').onclick = () => { if (NET.on) leaveRoom(); $('pause').classList.add('hidden'); match.paused = false; resetStreaks(); if (view.playerBody) view.playerBody.visible = false; player.mesh = null; toDeploy(); };
+const confirmed = (b, ask) => { if (b.dataset.armed) return true; const was = b.textContent; b.dataset.armed = 1; b.textContent = ask; setTimeout(() => { delete b.dataset.armed; b.textContent = was; }, 3000); return false; }; // a second click within 3 s: a stray click doesn't throw the match away
+$('restart').onclick = () => { if (NET.on || !confirmed($('restart'), 'Click again to restart')) return; leave(); $('deployBtn').onclick(); }; // offline: leave without recording it, then deploy again (same map, mode and class)
+$('quit').onclick = () => { if (confirmed($('quit'), 'Click again to leave')) leave(); };
+const leave = () => { if (NET.on) leaveRoom(); $('pause').classList.add('hidden'); match.paused = false; resetStreaks(); if (view.playerBody) view.playerBody.visible = false; player.mesh = null; toDeploy(); };
 $('pSet').onclick = () => openSettings();

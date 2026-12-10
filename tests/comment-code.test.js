@@ -17,12 +17,13 @@ export function lineComments(src) { // [line, text] of each // comment outside s
   }
   return out;
 }
-const CODE = [/[\w$\])]\.[\w$]+\([^)]*\)\s*;/, /\b[A-Za-z_$][\w$]*\([^()]*\);\s*[A-Za-z_$][\w$.]*[(=]/]; // a method call ending in `);`, or two bare statements in a row
+const CODE = [/[\w$\])]\.[\w$]+(\?\.)?\([^)]*\)\s*;/, /\b[A-Za-z_$][\w$]*\((?:[^()]|\([^()]*\))*\);\s*[A-Za-z_$][\w$.]*[(=]/, /[\w$\]]\s=\s[\w$.]+\([^;=\s]*\);\s*[\w$.]+\s=[^=]/]; // a method call ending in `);` (or `?.();`), two bare statements in a row, or an assigned call then another assignment
 export const looksLikeCode = t => CODE.some(r => r.test(t));
 
 test('the check catches the slips it is for, and leaves prose alone', () => {
   for (const t of [' (room above for the names) cam.updateProjectionMatrix();', ' (after the mist) scene.add(s); s.userData.life = 0; return s; });',
-    " (centred) x.fillStyle = g; x.translate(32, 32); for (let i = 0; i < 6; i++) {", ' rails (open) both(-1.4, 38.5, 1.6); both(3.4, 36, 1.2);'])
+    " (centred) x.fillStyle = g; x.translate(32, 32); for (let i = 0; i < 6; i++) {", ' rails (open) both(-1.4, 38.5, 1.6); both(3.4, 36, 1.2);',
+    ' lvl: their level (an older game sends none) broadcast(lobbyMsg()); changed();', " (left at low health) document.exitPointerLock?.(); setScreen('deploy');", ' (duel: the gun picked) c.G = stats(c.wid); c.mag = c.G.mag;'])
     assert.ok(looksLikeCode(t), t);
   for (const t of [' a pistol slaps, a rifle thumps; later and duller with distance', ' rot: Euler (x, y, z) that turns the model barrel-forward (-z);', ' see render/fx.js (spark) for the texture'])
     assert.ok(!looksLikeCode(t), t);
