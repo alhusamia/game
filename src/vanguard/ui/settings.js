@@ -18,6 +18,7 @@ const SET_ROWS = [
   ['motion', 'Camera motion', 'How much the view bobs, leans and dips as you move (%)', 0, 100, 5],
   ['flash', 'Flashes', 'Brightness of muzzle flashes, explosion light and the killcam flash. Lower it if bright flashes bother you (%)', 0, 100, 5],
   ['shake', 'Camera shake', 'Small screen shake when firing and taking damage'],
+  ['hitSnd', 'Hit sound', 'The sound when your shot lands', { classic: 'Classic', tick: 'Sharp tick', off: 'Off' }],
   ['dmgNums', 'Damage numbers', 'Show the damage over a target or enemy as you hit them'],
   ['killcam', 'Headshot killcam', 'Slow-motion bullet camera on a headshot kill (offline only)'],
   ['gfx', 'High quality graphics', 'Ambient occlusion and bloom. Turn off if the game stutters'],

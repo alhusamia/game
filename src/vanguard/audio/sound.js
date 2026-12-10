@@ -121,6 +121,8 @@ export const SND = {
     const rel = angDiff(Math.atan2(-(pos.x - camera.position.x), -(pos.z - camera.position.z)), player.yaw); this.flesh(dmg, d, false, -Math.sin(rel) * .8, .55 * (1 - d / 45));
   },
   hit(kind) {
+    if (S.hitSnd === 'off') return; // Settings: Hit sound
+    if (S.hitSnd === 'tick' && kind === 'body') { tone(4200, .018, { type: 'sine', vol: .09 }); noise(.012, { freq: 7000, type: 'highpass', vol: .06 }); return; } // a short bright click instead of the buzz
     if (kind === 'headkill') { tone(3400, .2, { type: 'triangle', vol: .14 }); tone(5100, .12, { type: 'sine', vol: .06 }); noise(.03, { freq: 6000, type: 'highpass', vol: .09 }); tone(1600, .05, { type: 'triangle', vol: .11, delay: .06 }); tone(2400, .1, { type: 'triangle', vol: .11, delay: .11 }); tone(95, .22, { to: 50, vol: .3 }); } // the helmet dink, the kill chirp after it, a low thump under both
     else if (kind === 'kill') { tone(1600, .05, { type: 'triangle', vol: .12 }); tone(2400, .09, { type: 'triangle', vol: .12, delay: .05 }); }
     else if (kind === 'head') { tone(3400, .16, { type: 'triangle', vol: .13 }); tone(5100, .1, { type: 'sine', vol: .06 }); noise(.03, { freq: 6000, type: 'highpass', vol: .08 }); } // metallic helmet dink: ringing body + overtone + click
