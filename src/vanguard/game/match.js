@@ -29,7 +29,9 @@ export function startMatch() {
   match.time = 0; match.timeLeft = MODE.practice ? Infinity : NET.on ? RULES.timeLimit : (LENGTHS[S.len] ?? LENGTHS[1]) * 60; match.score = [0, 0]; match.overtime = false; match.firstKill = null; match.longest = 0; match.deathsLog = []; match.myLog = []; match.gunK = {}; match.dailyShown = false; match.shots = match.hits = 0; match.gunS = {}; view.pings = []; match.paused = false;
   for (const c of chars) { Object.assign(c, { kills: 0, deaths: 0, assists: 0, headshots: 0, best: 0, caps: 0, tags: 0, denies: 0, pingGoal: null, alive: false, slot: Math.floor(rnd(0, 3)), firedT: -99, hurtT: -99, hurtBy: null, lastSeen: null, lastSeenT: -99 }); c.pos.set(999, 0, 999); } // nothing carries over from the last match
   firstCard(); document.body.classList.toggle('hc', hardcore()); // (style.css hides the minimap, health, ammo and crosshair)
-  if (MODE.duel) { MODE.limit = [5, 10, 20].includes(S.duelTo) ? S.duelTo : 10; $('limitLbl').textContent = `First to ${MODE.limit}`; } // 1v1 Duel: the kill target picked on the Play sheet (the label was written at load)
+  MODE.base ??= MODE.limit; if (MODE.duel) MODE.limit = [5, 10, 20].includes(S.duelTo) ? S.duelTo : 10; // 1v1 Duel: the kill target picked on the Play sheet
+  else MODE.limit = !NET.on && S.size === 3 && ['tdm', 'kc'].includes(MODE_ID) ? Math.round(MODE.base / 2) : MODE.base; // 3v3 offline: half the kills to win (half the players to kill)
+  if (!MODE.practice) $('limitLbl').textContent = `First to ${MODE.limit}`; // (the label was written at load)
   resetMode();
   const GUNS = ['ar', 'ar', 'br', 'smg', 'smg', 'smg2', 'lmg', 'dmr', 'sr', 'sg'], roll = chars.filter(c => !c.isPlayer && c.team === 0).map(() => pick(GUNS)), hand = [[...roll], [...roll, 'ar']]; // team modes: both sides get the same guns (your slot counts as a rifle); random per bot, one side drew three snipers vs rifles and lost the fights 15:46
   for (const c of chars) if (!c.isPlayer && !NET.on) { // bots roll a random loadout each match (online: the host's roster sets them)
