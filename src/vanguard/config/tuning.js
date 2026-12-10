@@ -17,6 +17,7 @@ export const DAILY = [
 ];
 export const dayNum = (now = new Date()) => Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 864e5); // local calendar day
 export const dailyFor = day => DAILY[day % DAILY.length];
+export const LENGTHS = [5, 10, 15]; // offline match time limits (min): Short / Normal / Long (online: RULES.timeLimit)
 export const DIFF = [
   { name: 'Easy', react: 1.1, err: 15, pause: [1.1, 1.7], head: .03 }, // was .85 / 11 / .8-1.3 / .05: over a long fight it dealt nearly Medium's damage
   { name: 'Medium', react: .55, err: 8, pause: [.6, 1], head: .1 },

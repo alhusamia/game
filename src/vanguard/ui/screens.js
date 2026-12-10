@@ -3,7 +3,7 @@ import { silhouettes } from '../render/gunsmith.js';
 import { SND, setMuffle, tone } from '../audio/sound.js';
 import { STREAKS } from '../config/loadouts.js';
 import { FFA, MODE, MODES, MODE_ID } from '../config/modes.js';
-import { DIFF, XP, dailyFor, dayNum, xpToNext } from '../config/tuning.js';
+import { DIFF, LENGTHS, XP, dailyFor, dayNum, xpToNext } from '../config/tuning.js';
 import { ACTIONS, keyOf, shownKey } from '../config/keys.js';
 import { PRIMARIES, WEAPONS } from '../config/weapons.js';
 import { S, prof, saveP, saveS } from '../core/settings.js';
@@ -101,6 +101,8 @@ export function toDeploy() {
   renderClasses();
   $('diff').innerHTML = MODE.practice ? '<span class="sm">none on the range</span>' : DIFF.map((d, i) => `<button aria-pressed="${i === S.diff}" data-i="${i}">${d.name}</button>`).join('');
   for (const b of $('diff').children) b.onclick = () => { S.diff = +b.dataset.i; saveS(); SND.click(); toDeploy(); $('diff').children[S.diff]?.focus(); };
+  $('lenRow').hidden = MODE.practice || MODE_ID === 'sd'; $('len').innerHTML = LENGTHS.map((m, i) => `<button aria-pressed="${i === (S.len ?? 1)}" data-i="${i}">${m} min</button>`).join(''); // (S&D runs on round clocks)
+  for (const b of $('len').children) b.onclick = () => { S.len = +b.dataset.i; saveS(); SND.click(); toDeploy(); $('len').children[S.len]?.focus(); };
   $('hcRow').hidden = MODE.practice; $('hc').innerHTML = ['Off', 'On'].map((t, i) => `<button aria-pressed="${!!S.hc === !!i}" data-i="${i}">${t}</button>`).join(''); // hardcore: triple damage, bare HUD
   for (const b of $('hc').children) b.onclick = () => { S.hc = !!+b.dataset.i; saveS(); SND.click(); toDeploy(); $('hc').children[+S.hc]?.focus(); };
   $('duelRow').hidden = !MODE.duel; // 1v1 Duel: kills to win, and the bot's gun
