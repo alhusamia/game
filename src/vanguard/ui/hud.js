@@ -4,6 +4,7 @@ import { SND, setMuffle } from '../audio/sound.js';
 import { KSR, STREAKS } from '../config/loadouts.js';
 import { FFA, foe } from '../config/modes.js';
 import { RULES } from '../config/tuning.js';
+import { keyOf } from '../config/keys.js';
 import { match, view } from '../core/state.js';
 import { $, DEG, V3, angDiff, clamp } from '../core/util.js';
 import { chars, player } from '../game/characters.js';
@@ -74,12 +75,12 @@ export function updateHUD(dt) {
   const arrows = $('dmgDir').children; for (let i = 0; i < arrows.length; i++) { const d = DIRS[i], s = arrows[i].style; // (bearing from you to the hit's source, against where you face now)
     if (!d || d.t <= 0 || !P.alive) { if (s.opacity !== '0') s.opacity = '0'; continue; } d.t -= dt;
     s.transform = `rotate(${-angDiff(Math.atan2(-(d.x - P.pos.x), -(d.z - P.pos.z)), P.yaw)}rad) scale(${d.k})`; s.opacity = op(clamp(d.t / .6, 0, 1)); }
-  const prompt = view.spec ? `Spectating ${view.spec}` : !P.alive || KS.chopper || KS.missile ? '' : sdPrompt(P) || (W.reloadT > 0 ? 'Reloading' : W.mag === 0 ? (W.reserve ? 'Press R to reload' : 'Out of ammo') : P.protectT > 0 ? 'Spawn protected' : '');
+  const prompt = view.spec ? `Spectating ${view.spec}` : !P.alive || KS.chopper || KS.missile ? '' : sdPrompt(P) || (W.reloadT > 0 ? 'Reloading' : W.mag === 0 ? (W.reserve ? `Press ${keyOf('reload')} to reload` : 'Out of ammo') : P.protectT > 0 ? 'Spawn protected' : '');
   put('prompt', 'text', P.act > 0 ? '' : prompt);
   const ab = sdAct(P); put('actBar', 'display', ab ? 'block' : 'none'); if (ab) { put('actLbl', 'text', ab.label); put('actFill', 'width', (ab.k * 100).toFixed(1) + '%'); } // S&D: plant / defuse progress
   const ksHtml = MYSTREAKS.map((id, i) => { const cost = streakCost(id), n = KS.inv[id] || 0;
     if (!n && cost - P.streak > 1) return ''; // a card shows only when it's one kill away or ready
-    return `<div class="ks ${n ? 'ready' : ''}"><kbd>${6 + i}</kbd><b>${STREAKS[id].name}${n > 1 ? ' ×' + n : ''}</b>${n ? 'READY' : `${Math.min(P.streak, cost)} / ${cost} kills`}<div class="p"><i style="width:${n ? 100 : Math.min(P.streak / cost, 1) * 100}%"></i></div></div>`; }).join('');
+    return `<div class="ks ${n ? 'ready' : ''}"><kbd>${keyOf('ks' + (i + 1))}</kbd><b>${STREAKS[id].name}${n > 1 ? ' ×' + n : ''}</b>${n ? 'READY' : `${Math.min(P.streak, cost)} / ${cost} kills`}<div class="p"><i style="width:${n ? 100 : Math.min(P.streak / cost, 1) * 100}%"></i></div></div>`; }).join('');
   if ($('streak').dataset.h !== ksHtml) { $('streak').dataset.h = ksHtml; $('streak').innerHTML = ksHtml; }
   if (!P.alive && MODE_ID !== 'sd') { const r = clamp(P.respawnT / RULES.respawn, 0, 1); $('ring').setAttribute('stroke-dasharray', `${(1 - r) * 100} 100`); $('ringNum').textContent = Math.max(1, Math.ceil(P.respawnT)); }
   for (const n of numPool) {

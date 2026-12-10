@@ -3,6 +3,7 @@ import { SND, setMuffle, tone } from '../audio/sound.js';
 import { STREAKS } from '../config/loadouts.js';
 import { FFA, MODE, MODES, MODE_ID } from '../config/modes.js';
 import { DIFF, XP, xpToNext } from '../config/tuning.js';
+import { keyOf } from '../config/keys.js';
 import { PRIMARIES, WEAPONS } from '../config/weapons.js';
 import { S, prof, saveP, saveS } from '../core/settings.js';
 import { match, view } from '../core/state.js';
@@ -54,12 +55,12 @@ export function toDeploy() {
   renderOnline(); wireSounds();
   if (sessionStorage.vgPanel) { showPanel(sessionStorage.vgPanel); delete sessionStorage.vgPanel; } // (back where you were after a map / mode reload)
 }
-const TIPS = ['Hold Tab for the scoreboard', 'Alt to sprint — you cannot fire while sprinting · Shift to walk quietly', 'Crouch while sprinting to slide', 'Recoil follows a pattern: learn it and pull against it', 'Right-click to aim down sights for tighter spread', 'Health regenerates after 5 seconds out of combat'];
+const TIPS = () => [`Hold ${keyOf('board')} for the scoreboard`, `${keyOf('sprint')} to sprint — you cannot fire while sprinting · ${keyOf('walk')} to walk quietly`, 'Crouch while sprinting to slide', 'Recoil follows a pattern: learn it and pull against it', 'Right-click to aim down sights for tighter spread', 'Health regenerates after 5 seconds out of combat'];
 $('deployBtn').onclick = () => { if (NET.client) return; if (NET.host && hostStart()) return; deploy(); }; // online: the host's Deploy starts everyone (net/sync.js)
 function deploy() { // the deploy screen: map, the mode's rules, a tip, and the weapon pick (your class's gun in your hands) while the world's shaders compile
   SND.confirm(); showPanel(null); setScreen('loading'); match.state = 'loading';
   showcaseArt(MAP.practice ? null : A[`ui/maps/${MAP_ID}.jpg`]); $('ldRules').textContent = MODE.rules;
-  $('tip').textContent = pick(TIPS); const bar = $('loadBar'); bar.style.transition = 'none'; bar.style.width = '0';
+  $('tip').textContent = pick(TIPS()); const bar = $('loadBar'); bar.style.transition = 'none'; bar.style.width = '0';
   requestAnimationFrame(() => { bar.style.transition = 'width 3s cubic-bezier(.2,.7,.2,1)'; bar.style.width = '100%'; });
   renderPick(); pickShowcase(); wireSounds();
   const go = $('pickGo'), warm = renderer.compileAsync(scene, camera).catch(() => {}), wait = ms => new Promise(r => setTimeout(r, ms));

@@ -1,5 +1,6 @@
 // Keyboard / mouse input and pointer lock.
 import { S } from '../core/settings.js';
+import { mapKey } from '../config/keys.js';
 import { match, view } from '../core/state.js';
 import { $, clamp, lerp } from '../core/util.js';
 import { player } from '../game/characters.js';
@@ -20,12 +21,14 @@ const canvas = $('game');
 const locked = () => document.pointerLockElement === canvas || window.__testNoLock === true; // tests run without pointer lock
 export const lock = () => canvas.requestPointerLock?.();
 addEventListener('keydown', e => {
-  if (inMatch() && ['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'AltLeft', 'AltRight'].includes(e.code)) e.preventDefault(); // menus keep normal Tab navigation
+  const c = mapKey(e.code); // the player's key bindings (Settings): the game reads each action's default key
+  if (inMatch() && ['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'AltLeft', 'AltRight'].some(x => x === c || x === e.code)) e.preventDefault(); // menus keep normal Tab navigation
+  if (!c) return;
   const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
-  if (!e.repeat && inMatch() && !match.paused && !typing) tapped.add(e.code); keys.add(e.code); // menu / pause / text-field keys never leak into the match
-  if (e.code === 'Tab' && inMatch()) $('board').classList.remove('hidden');
+  if (!e.repeat && inMatch() && !match.paused && !typing) tapped.add(c); keys.add(c); // menu / pause / text-field keys never leak into the match
+  if (c === 'Tab' && inMatch()) $('board').classList.remove('hidden');
 });
-addEventListener('keyup', e => { keys.delete(e.code); if (e.code === 'Tab') $('board').classList.add('hidden'); });
+addEventListener('keyup', e => { const c = mapKey(e.code); keys.delete(c); if (c === 'Tab') $('board').classList.add('hidden'); });
 addEventListener('blur', () => { keys.clear(); W.firing = W.adsHeld = false; });
 addEventListener('mousemove', e => {
   if (!locked() || !player.alive || match.paused) return;

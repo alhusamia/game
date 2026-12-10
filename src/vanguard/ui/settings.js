@@ -2,6 +2,7 @@
 import { SND, applyVolume } from '../audio/sound.js';
 import { DEF, S, saveS } from '../core/settings.js';
 import { $ } from '../core/util.js';
+import { ACTIONS, bindKey, boundTo, keyName } from '../config/keys.js';
 import { renderClasses } from './loadout-editor.js';
 
 // settings panel (live preview, saved)
@@ -26,13 +27,26 @@ export function openSettings() {
     : min === undefined
     ? `<label class="set"><span>${label}<span class="sm">${desc}</span></span><span></span><input type="checkbox" data-k="${key}" ${S[key] ? 'checked' : ''}></label>`
     : `<label class="set"><span>${label}<span class="sm">${desc}</span></span><input type="range" data-k="${key}" min="${min}" max="${max}" step="${st}" value="${S[key]}"><output class="mono">${S[key]}</output></label>`).join('');
+  $('setRows').insertAdjacentHTML('beforeend', `<div class="set-h"><span class="h3">Controls</span><span class="sm">Click an action, then press its new key (Esc cancels)</span><button class="btn ghost" id="keyReset">Reset keys</button></div>`
+    + ACTIONS.map(a => `<div class="set"><span>${a.label}</span><button class="keybtn mono" data-a="${a.id}"></button></div>`).join(''));
+  showKeys(); for (const b of $('setRows').querySelectorAll('.keybtn')) b.onclick = () => { SND.click(); grab = grab === b ? null : b; showKeys(); };
+  $('keyReset').onclick = () => { SND.click(); S.keys = {}; saveS(); grab = null; showKeys(); };
   for (const el of $('setRows').querySelectorAll('input, select')) el.oninput = () => {
     S[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.tagName === 'SELECT' ? el.value : +el.value; if (el.nextElementSibling) el.nextElementSibling.textContent = el.value; saveS(); applyVolume(); if (el.dataset.k === 'allGuns') renderClasses(); // (the class cards' "unlocks at level" lines)
   };
   $('setRows').querySelector('input').focus();
 }
+// key bindings: the button waiting for a key shows "Press a key"; that key is taken before anything else sees it (Esc only cancels)
+let grab = null;
+const showKeys = () => { for (const b of $('setRows').querySelectorAll('.keybtn')) { const a = ACTIONS.find(x => x.id === b.dataset.a); b.textContent = b === grab ? 'Press a key' : keyName(boundTo(a)[0]); b.setAttribute('aria-pressed', b === grab); b.setAttribute('aria-label', `${a.label}: ${b.textContent}`); } };
+addEventListener('keydown', e => {
+  if (!grab || $('settings').classList.contains('hidden')) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (e.code !== 'Escape') { bindKey(grab.dataset.a, e.code); saveS(); }
+  const b = grab; grab = null; showKeys(); b.focus();
+}, { capture: true });
 $('setBtn').onclick = () => { SND.click(); openSettings(); };
-const closeSettings = () => { $('settings').classList.add('hidden'); opener?.focus?.(); }; // (focus back where it was: keyboard players keep their place)
+const closeSettings = () => { grab = null; $('settings').classList.add('hidden'); opener?.focus?.(); }; // (focus back where it was: keyboard players keep their place)
 $('setClose').onclick = () => { SND.back(); closeSettings(); };
 $('setReset').onclick = () => { Object.assign(S, DEF); saveS(); applyVolume(); openSettings(); };
 addEventListener('keydown', e => { if (e.code === 'Escape' && !$('settings').classList.contains('hidden')) closeSettings(); });

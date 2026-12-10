@@ -5,6 +5,7 @@ import { FFA, MODE, MODE_ID } from '../config/modes.js';
 import { HILL_ORDER, holder, isOver, roundOutcome, tied as isTied, won } from '../config/match-rules.js';
 import { match, view } from '../core/state.js';
 import { S } from '../core/settings.js';
+import { keyOf } from '../config/keys.js';
 import { $, V3, esc, rnd } from '../core/util.js';
 import { k as held } from '../input/input.js';
 import { spawn } from './spawns.js';
@@ -258,8 +259,8 @@ export function sdEvent(ev, byNid) { // a friend: a moment the host decided
 }
 export const sdPrompt = P => { // what the player can do right now (HUD prompt)
   if (!SDM || !P.alive || SD.post > 0 || match.state !== 'live') return '';
-  if (!SD.bomb && P.team === SD.att && FLAGS.some(f => inZone(P, f))) return 'Hold E to plant the bomb';
-  if (SD.bomb && P.team !== SD.att && P.pos.distanceTo(SD.bomb.pos) < SDR.reach + 1.5) return P.pos.distanceTo(SD.bomb.pos) < SDR.reach ? 'Hold E to defuse' : 'Get closer to defuse';
+  if (!SD.bomb && P.team === SD.att && FLAGS.some(f => inZone(P, f))) return `Hold ${keyOf('use')} to plant the bomb`;
+  if (SD.bomb && P.team !== SD.att && P.pos.distanceTo(SD.bomb.pos) < SDR.reach + 1.5) return P.pos.distanceTo(SD.bomb.pos) < SDR.reach ? `Hold ${keyOf('use')} to defuse` : 'Get closer to defuse';
   return '';
 };
 export const sdAct = P => SDM && P.alive && P.act > 0 ? { label: SD.bomb ? 'Defusing' : 'Planting', k: Math.min(1, P.act / (SD.bomb ? SDR.defuse : SDR.plant)) } : null;

@@ -1,0 +1,28 @@
+// Key bindings: the game reads each action's default key (CS:GO layout); a key the player bound in Settings is translated to it on the way in.
+import { S } from '../core/settings.js';
+
+export const ACTIONS = [
+  ['fwd', 'Move forward', 'KeyW'], ['back', 'Move back', 'KeyS'], ['left', 'Move left', 'KeyA'], ['right', 'Move right', 'KeyD'],
+  ['jump', 'Jump', 'Space'], ['crouch', 'Crouch / slide', 'KeyC'], ['walk', 'Walk (quiet)', 'ShiftLeft', 'ShiftRight'], ['sprint', 'Sprint', 'AltLeft', 'AltRight'],
+  ['reload', 'Reload', 'KeyR'], ['use', 'Plant / defuse', 'KeyE'], ['inspect', 'Inspect weapon', 'KeyF'], ['swap', 'Swap weapon', 'KeyQ'],
+  ['primary', 'Primary weapon', 'Digit1'], ['secondary', 'Pistol', 'Digit2'], ['knife', 'Knife', 'Digit3'], ['frag', 'Frag grenade', 'Digit4'], ['smoke', 'Smoke grenade', 'Digit5'],
+  ['ks1', 'Killstreak 1', 'Digit6'], ['ks2', 'Killstreak 2', 'Digit7'], ['ks3', 'Killstreak 3', 'Digit8'], ['board', 'Scoreboard', 'Tab'],
+].map(([id, label, ...def]) => ({ id, label, def }));
+
+export const boundTo = a => S.keys?.[a.id] ? [S.keys[a.id]] : a.def;
+// a pressed key → the code the game reads: its action's default key; a default key moved off its action → null (does nothing); any other key passes through
+export function mapKey(code) {
+  for (const a of ACTIONS) if (boundTo(a).includes(code)) return a.def.includes(code) ? code : a.def[0];
+  return ACTIONS.some(a => a.def.includes(code)) ? null : code;
+}
+const NAMES = { Space: 'Space', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', CapsLock: 'Caps', ControlLeft: 'Ctrl', ControlRight: 'Ctrl', MetaLeft: 'Cmd', MetaRight: 'Cmd' };
+export const keyName = code => NAMES[code] ?? (code.startsWith('Arrow') ? code.slice(5) : code.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Num ').replace(/^(Shift|Alt)(Left|Right)$/, '$1'));
+export const keyOf = id => keyName(boundTo(ACTIONS.find(a => a.id === id))[0]); // for hints: "Press R to reload"
+// bind `code` to action `id`; an action that had that key takes this one's old key (a swap, so nothing is left without a key)
+export function bindKey(id, code) {
+  const keys = { ...S.keys }, a = ACTIONS.find(x => x.id === id), old = boundTo(a)[0];
+  for (const o of ACTIONS) if (o !== a && boundTo(o).includes(code)) keys[o.id] = old;
+  keys[id] = code;
+  for (const o of ACTIONS) if (keys[o.id] && o.def.includes(keys[o.id])) delete keys[o.id]; // back on a default key: store nothing
+  S.keys = keys;
+}
