@@ -1,4 +1,4 @@
-// Frag grenades (key 4 by default): pull the pin, overarm throw, the grenade bounces off walls and floors, the fuse runs from the throw,
+// Frag grenades (key 4 by default): pull the pin, overarm throw, the grenade bounces off walls and floors, the fuse runs from the throw (hold the key to cook it: the fuse runs in your hand, and goes off there after 3 s),
 // then a blast that hurts everyone in sight of it (harder the closer), with fire, smoke and a scorch.
 // Smoke grenade (key 5 by default, one per life): same throw, pops after a short fuse into a cloud that eyes can't see through (collision.js seen).
 import { SND } from '../audio/sound.js';
@@ -8,6 +8,7 @@ import { $, V3, clamp, rnd } from '../core/util.js';
 import { view } from '../core/state.js';
 import { chars, chest, eye, player } from './characters.js';
 import { W } from './loadout.js';
+import { k } from '../input/input.js';
 import { damage } from './match.js';
 import { explosion, puff, smokeCloud } from '../render/fx.js';
 import { camera, scene } from '../render/scene.js';
@@ -23,22 +24,24 @@ const R = .06; // collision radius of the grenade body
 const STOCK = { frag: 'gren', smoke: 'smoke' }; // W field holding each kind's count
 export function startThrow(kind = 'frag') {
   if (W[STOCK[kind]] <= 0 || W.grenT > 0 || W.switchT > 0 || W.meleeT > 0 || !player.alive) return;
-  W.grenKind = kind; W.grenT = GRENADE.time; W.grenPin = W.grenOut = false; W.reloadT = 0; W.firing = false;
+  W.grenKind = kind; W.grenT = GRENADE.time; W.grenPin = W.grenOut = false; W.cook = 0; W.reloadT = 0; W.firing = false;
 }
-export function addNade(o, vel, by, visual = false, kind = 'frag') { // visual: someone else's throw shown here; its damage is decided by the thrower's game and the host
+export function addNade(o, vel, by, visual = false, kind = 'frag', fuse = kind === 'smoke' ? SMOKE.fuse : GRENADE.fuse) { // visual: someone else's throw shown here; its damage is decided by the thrower's game and the host
   const mesh = makeGrenade(false, kind === 'smoke'); mesh.position.copy(o); mesh.castShadow = true; scene.add(mesh);
   const spin = new V3(rnd(-12, 12), rnd(-6, 6), rnd(-12, 12)), body = visual ? null : nadeBody(o, vel, spin); // offline: a Jolt body (null online / before Jolt is in)
-  nades.push({ pos: o.clone(), vel: vel.clone(), spin, fuse: kind === 'smoke' ? SMOKE.fuse : GRENADE.fuse, by, mesh, quiet: 0, visual, body, kind });
+  nades.push({ pos: o.clone(), vel: vel.clone(), spin, fuse, by, mesh, quiet: 0, visual, body, kind });
 }
 const inside = p => p.y < R || boxes.some(b => p.x > b.min.x - R && p.x < b.max.x + R && p.y > b.min.y - R && p.y < b.max.y + R && p.z > b.min.z - R && p.z < b.max.z + R);
 export function grenadeStep(h) {
   if (W.grenT > 0 && player.alive) { // the throw: pin out at 25 %, released at the hitAt share (killed mid-throw: it never leaves the hand)
-    W.grenT = Math.max(0, W.grenT - h); const pr = 1 - W.grenT / GRENADE.time;
+    const cooking = W.grenPin && !W.grenOut && W.grenKind === 'frag' && k('Digit4'); // holding the frag key with the pin out: the throw waits, the fuse runs
+    if (cooking) W.cook += h; else W.grenT = Math.max(0, W.grenT - h); const pr = 1 - W.grenT / GRENADE.time, cooked = W.cook >= GRENADE.fuse;
     if (!W.grenPin && pr >= .22) { W.grenPin = true; SND.grenade?.('pin'); }
-    if (!W.grenOut && pr >= GRENADE.releaseAt) {
+    if (!W.grenOut && (pr >= GRENADE.releaseAt || cooked)) {
       W.grenOut = true; W[STOCK[W.grenKind]]--; const P = player, d = fromAngles(P.yaw, P.pitch), right = new V3(Math.cos(P.yaw), 0, -Math.sin(P.yaw)), o = eye(P).addScaledVector(d, .45).addScaledVector(right, .18).add(new V3(0, .05, 0));
-      const vel = d.clone().multiplyScalar(GRENADE.speed).add(new V3(0, GRENADE.up, 0)).add(P.vel.clone().multiplyScalar(.5));
-      addNade(o, vel, P, false, W.grenKind); netNade(o, vel, W.grenKind); // online: the others see the same throw
+      const vel = cooked ? new V3() : d.clone().multiplyScalar(GRENADE.speed).add(new V3(0, GRENADE.up, 0)).add(P.vel.clone().multiplyScalar(.5)); // cooked too long: it goes off in your hand
+      const fuse = W.grenKind === 'smoke' ? SMOKE.fuse : Math.max(0, GRENADE.fuse - W.cook); if (cooked) W.grenT = 0;
+      addNade(o, vel, P, false, W.grenKind, fuse); netNade(o, vel, W.grenKind, P, fuse); // online: the others see the same throw
       SND.grenade?.('spoon');
     }
   }

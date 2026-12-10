@@ -6,7 +6,7 @@
 // Search & Destroy: the host plays every round; snapshots carry the side, the bomb and who's planting/defusing, events the defuse / blast / result.
 import { SND } from '../audio/sound.js';
 import { FFA, MODE, MODES, MODE_ID } from '../config/modes.js';
-import { RULES } from '../config/tuning.js';
+import { GRENADE, RULES, SMOKE } from '../config/tuning.js';
 import { WEAPONS, stats } from '../config/weapons.js';
 import { S } from '../core/settings.js';
 import { addPing, match } from '../core/state.js';
@@ -131,7 +131,8 @@ export function netShot(c, end) { // a shot was fired here: everyone else draws 
 }
 export function netPing(at, en) { if (!NET.on || !LOBBY.started) return; const m = { t: 'ping', p: [r3(at.x), r3(at.z)], by: player.nid, e: en ? 1 : 0 }; if (NET.client) send(m); else queue(m); } // your team sees it on their minimaps
 export function netChat(i) { if (!NET.on || !LOBBY.started) return; if (NET.client) send({ t: 'chat', i }); else queue({ t: 'chat', i, by: player.nid }); } // quick chat: your team sees it
-export function netNade(o, v, k = 'frag', by = player) { if (!NET.on || !LOBBY.started) return; const m = { t: 'nade', o: o.toArray().map(r3), v: v.toArray().map(r3), by: by.nid, k }; if (NET.client) send(m); else queue(m); }
+const nadeFuse = m => m.k === 'smoke' ? SMOKE.fuse : clamp(Number.isFinite(m.f) ? m.f : GRENADE.fuse, 0, GRENADE.fuse); // (a sender's number: clamp it)
+export function netNade(o, v, k = 'frag', by = player, f) { if (!NET.on || !LOBBY.started) return; const m = { t: 'nade', o: o.toArray().map(r3), v: v.toArray().map(r3), by: by.nid, k, f: f == null ? undefined : r3(f) }; if (NET.client) send(m); else queue(m); } // f: fuse left (a cooked frag)
 function shotFx(c, end) { // someone else's shot, drawn here (like a bot's: render only)
   if (!c || !c.alive) return; const u = c.mesh?.userData, G2 = c.G || WEAPONS.ar, gf = GFX[G2.id] || GFX.ar;
   const o = new V3(c.pos.x, c.pos.y + c.h - .12, c.pos.z), e = new V3(...end), dir = e.clone().sub(o).normalize();
@@ -168,7 +169,7 @@ function hostMsg(m, pid) {
   else if (m.t === 'ks' && c) ksHost(m, c); // a friend used a killstreak
   else if (m.t === 'chat' && c && CHAT[m.i] && Number.isInteger(m.i)) { if (match.time - (c.chatAt ?? -9) < 2) return; c.chatAt = match.time; if (c.team === player.team) showChat(c, m.i); queue({ t: 'chat', i: m.i, by: c.nid }); }
   else if (m.t === 'ping' && c && Array.isArray(m.p)) { const p = [clamp(+m.p[0] || 0, -500, 500), clamp(+m.p[1] || 0, -500, 500)]; if (c.team === player.team) { addPing(...p, c, m.e === 1); SND.click(); } queue({ t: 'ping', p, by: c.nid, e: m.e === 1 ? 1 : 0 }); }
-  else if (m.t === 'nade' && c) { addNade(new V3(...m.o), new V3(...m.v), c, true, m.k); queue({ ...m, by: c.nid }); }
+  else if (m.t === 'nade' && c) { addNade(new V3(...m.o), new V3(...m.v), c, true, m.k, nadeFuse(m)); queue({ ...m, by: c.nid }); }
   else if (m.t === 'hit' && c) { // a friend says they hit someone: check it makes sense, then it counts
     const t = byNid(m.v), dmg = clamp(+m.a || 0, 0, 300);
     if (!t || !t.alive || !c.alive || t === c || !dmg) return;
@@ -229,7 +230,7 @@ function event(ev) { // host events, replayed on a friend's game
   else if (ev.t === 'ping') { const by = byNid(ev.by); if (by && by !== player && by.team === player.team && Array.isArray(ev.p)) { addPing(+ev.p[0] || 0, +ev.p[1] || 0, by, ev.e === 1); SND.click(); } }
   else if (ev.t === 'kc') kcEvent(ev, byNid);
   else if (ev.t === 'ks') ksEvent(ev, byNid);
-  else if (ev.t === 'nade') { const by = byNid(ev.by); if (by !== player) addNade(new V3(...ev.o), new V3(...ev.v), by, true, ev.k); }
+  else if (ev.t === 'nade') { const by = byNid(ev.by); if (by !== player) addNade(new V3(...ev.o), new V3(...ev.v), by, true, ev.k, nadeFuse(ev)); }
 }
 let pending = null;
 let lifeN, spawnSeq = 0; // a friend: the spawn its reports belong to (host: numbers each spawn of a friend)
