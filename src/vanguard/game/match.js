@@ -25,7 +25,7 @@ import { NET, clientStarted, hostHurt, hostKill, netHit } from '../net/sync.js';
 const DROP = { geo: new THREE.BoxGeometry(.4, .25, .3), mat: null }; // Scavenger ammo drops share one shape and material
 
 export function startMatch() {
-  match.time = 0; match.timeLeft = MODE.practice ? Infinity : RULES.timeLimit; match.score = [0, 0]; match.overtime = false; match.firstKill = null; match.deathsLog = []; match.myLog = []; view.pings = []; match.paused = false;
+  match.time = 0; match.timeLeft = MODE.practice ? Infinity : RULES.timeLimit; match.score = [0, 0]; match.overtime = false; match.firstKill = null; match.deathsLog = []; match.myLog = []; match.gunK = {}; view.pings = []; match.paused = false;
   for (const c of chars) { Object.assign(c, { kills: 0, deaths: 0, assists: 0, headshots: 0, best: 0, caps: 0, tags: 0, denies: 0, pingGoal: null, alive: false, slot: Math.floor(rnd(0, 3)), firedT: -99, hurtT: -99, hurtBy: null, lastSeen: null, lastSeenT: -99 }); c.pos.set(999, 0, 999); } // nothing carries over from the last match
   if (MODE.duel) { MODE.limit = [5, 10, 20].includes(S.duelTo) ? S.duelTo : 10; $('limitLbl').textContent = `First to ${MODE.limit}`; } // 1v1 Duel: the kill target picked on the Play sheet (the label was written at load)
   resetMode();
@@ -76,6 +76,7 @@ export function kill(v, k, head, src, aimed) { // aimed: the victim's model alre
   }
   hostKill(v, k, head, src); // (after the model has the hit: the event carries it)
   k.kills++; if (head) k.headshots++;
+  if (k.isPlayer && !v.isPlayer) { const id = src || G.id; match.gunK[id] = (match.gunK[id] || 0) + 1; } // your kills by gun (knife, frag, streak), for Records
   if (k.isPlayer || v.isPlayer) match.myLog.push([match.time, k.isPlayer && !v.isPlayer]); // your kills and deaths over time (results timeline)
   if ((!src || src === 'knife' || src === 'frag') && MODE_ID !== 'sd') { // killstreak kills don't build streaks (knife kills do)
     k.streak++; k.best = Math.max(k.best, k.streak);
