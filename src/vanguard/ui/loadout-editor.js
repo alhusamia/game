@@ -4,7 +4,10 @@ import { PERKS, PERK_SLOTS, STREAKS } from '../config/loadouts.js';
 import { ATT_SLOTS, PRIMARIES, WEAPONS, allowedAtt, statBars, stats } from '../config/weapons.js';
 import { S, saveS } from '../core/settings.js';
 import { $ } from '../core/util.js';
-import { CLASSES, classWeapon, saveC, unlocked } from '../game/loadout.js';
+import { CLASSES, classWeapon, resetWeapon, saveC, unlocked } from '../game/loadout.js';
+import { MODE_ID } from '../config/modes.js';
+import { match } from '../core/state.js';
+import { player } from '../game/characters.js';
 import { setHero } from '../render/hero.js';
 import { pickShowcase } from '../render/showcase.js';
 import { showPanel, toDeploy, wireSounds } from './screens.js';
@@ -22,7 +25,7 @@ export function renderClasses() {
   const c = CLASSES[S.cls] || CLASSES[0], w = classWeapon(c); setHero(w, c.skin); // the print: this class's real gun, its true length in the caption
   $('capClass').textContent = c.name; $('capGun').textContent = `${WEAPONS[w].full}${GUNS[w] ? ` · ${GUNS[w].len.toFixed(2)} m` : ''}`;
   $('pClass').innerHTML = CLASSES.map((c, i) => `<button aria-pressed="${i === S.cls}" data-i="${i}">${c.name}</button>`).join('');
-  for (const b of $('pClass').children) b.onclick = () => { S.cls = +b.dataset.i; saveS(); SND.click(); renderClasses(); };
+  for (const b of $('pClass').children) b.onclick = () => { S.cls = +b.dataset.i; saveS(); SND.click(); renderClasses(); if (MODE_ID === 'sd' && match.state === 'countdown' && player.alive) resetWeapon(); }; // S&D countdown: now, as 1 / 2 / 3 do (otherwise: next spawn)
 }
 // the weapon pick (deploy screen): the same cards, every gun as a chip, the gun's stats; the gun on its stand (render/showcase.js)
 export function renderPick() {
