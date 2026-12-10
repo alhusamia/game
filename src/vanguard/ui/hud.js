@@ -71,9 +71,9 @@ export function updateHUD(dt) {
   const hp = Math.max(0, Math.round(P.hp));
   put('hpArc', '@stroke-dasharray', `${hp} 100`); put('hpArc', '@stroke', hp <= 35 ? '#EF4444' : '#F2F3F5'); put('hpNum', 'text', hp);
   put('mag', 'text', W.mag); put('reserve', 'text', W.reserve); { const crit = Math.max(1, Math.round(G.mag * .1)), low = Math.max(crit, Math.floor(G.mag * .25)); put('mag', 'class', W.mag <= crit ? 'crit' : W.mag <= low ? 'low' : ''); } // amber at a quarter of this gun's magazine, red at a tenth (AR 7 / 3, sniper 1, LMG 18 / 7)
-  put('vignette', 'opacity', op(P.alive ? clamp((60 - hp) / 60, 0, 1) * .9 : 0));
+  put('vignette', 'opacity', op(P.alive && S.lowFx ? clamp((60 - hp) / 60, 0, 1) * .9 : 0)); // Settings → Low-health effects
   view.hurtT = Math.max(0, view.hurtT - dt * 2.5); put('dmgFlash', 'opacity', op(P.alive ? view.hurtT : 0));
-  const low = P.alive ? clamp((55 - hp) / 55, 0, 1) : 0; put('blood', 'opacity', op(low * .85));
+  const low = P.alive && S.lowFx ? clamp((55 - hp) / 55, 0, 1) : 0; put('blood', 'opacity', op(low * .85));
   setMuffle(low); if (low > .35 && (heartT -= dt) <= 0) { heartT = 1.05 - low * .4; SND.heart(Math.min(1, (low - .35) / .4 + .3)); } // ~35 HP and under: a heartbeat, faster as it drops
   const filt = low > .02 ? `saturate(${(1 - low * .7).toFixed(2)}) contrast(${(1 + low * .12).toFixed(2)})` : ''; // colour drains as you get hurt
   if (filt !== lastFilter) { lastFilter = filt; $('game').style.filter = filt; }

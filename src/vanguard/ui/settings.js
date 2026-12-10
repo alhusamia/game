@@ -33,6 +33,7 @@ const SET_ROWS = [
   ['killcam', 'Headshot killcam', 'Slow-motion bullet camera on a headshot kill (offline only)'],
   ['feedMine', 'Kill feed: only yours', 'The kill feed lists only your kills and your deaths'],
   ['hud', 'HUD size', 'Size of the minimap, score, kill feed, health and ammo (%)', 75, 130, 5],
+  ['lowFx', 'Low-health effects', 'Red screen edges, muffled sound and a heartbeat when your health is low'],
   ['compass', 'Compass', 'A strip at the top of the screen showing which way you face (north is up on the minimap)'],
   ['mmBig', 'Large minimap', 'The minimap at one and a half times the size'],
   ['fps', 'FPS counter', 'Frames per second at the bottom of the screen during a match'],
@@ -73,11 +74,13 @@ export function openSettings() {
   if ($('settings').classList.contains('hidden')) opener = document.activeElement; $('settings').classList.remove('hidden'); grab = null;
   $('setTabs').innerHTML = TABS.map(([id, name]) => `<button role="tab" aria-pressed="${id === tab}" aria-selected="${id === tab}" data-t="${id}">${name}</button>`).join('');
   for (const b of $('setTabs').children) b.onclick = () => { SND.click(); tab = b.dataset.t; openSettings(); $('setTabs').querySelector(`[data-t=${tab}]`).focus(); };
-  $('setRows').innerHTML = tab === 'general' ? SET_ROWS.map(r => typeof r === 'string' ? `<div class="set-h"><span class="h3">${r}</span></div>` : row(r)).join('')
+  $('setRows').innerHTML = tab === 'general' ? '<input id="setFind" class="setcode setfind" placeholder="Search settings" aria-label="Search settings" autocomplete="off" spellcheck="false">' + SET_ROWS.map(r => typeof r === 'string' ? `<div class="set-h"><span class="h3">${r}</span></div>` : row(r)).join('')
     : tab === 'cross' ? `<div class="set-h"><span class="h3">Crosshair</span><span class="sm">Preview below; it updates as you change it</span><button class="btn ghost" id="xReset">Reset crosshair</button></div><div class="setcoderow"><span class="sm">Share it</span><button class="btn ghost" id="xCopy">Copy code</button><input id="xCode" class="setcode" placeholder="Paste a code" aria-label="Paste a crosshair code" spellcheck="false" autocomplete="off"></div><div id="xPrev" aria-hidden="true"><div class="xh"><i></i><i></i><i></i><i></i><b></b></div></div><div id="xSlots" style="display:flex;align-items:center;gap:8px;padding:6px 0 10px"><span class="sm" style="flex:1">Saved crosshairs</span><span class="sm">Use</span><span class="seg">${[0, 1, 2].map(i => `<button data-xl="${i}" aria-label="Use saved crosshair ${i + 1}"${S.xSlots?.[i] ? '' : ' disabled'}>${i + 1}</button>`).join('')}</span><span class="sm">Save to</span><span class="seg">${[0, 1, 2].map(i => `<button data-xs="${i}" aria-label="Save this crosshair to ${i + 1}">${i + 1}</button>`).join('')}</span></div>` + XH_ROWS.map(row).join('')
     : `<div class="set-h"><span class="h3">Controls</span><span class="sm">Click an action, then press its new key or mouse button (Esc cancels; Ctrl, Cmd and F-keys can't be used)</span><button class="btn ghost" id="keyReset">Reset keys</button></div>`
       + ACTIONS.map(a => `<div class="set"><span>${a.label}</span><button class="keybtn mono" data-a="${a.id}"></button></div>`).join('');
   $('settings').querySelector('.panel').scrollTop = 0;
+  if ($('setFind')) $('setFind').oninput = $('setFind').onkeydown = e => { e.stopPropagation(); const q = $('setFind').value.trim().toLowerCase(); let head = null, any = false; // General: show only the rows whose name or description match; a heading stays while any of its rows do
+    for (const el of $('setRows').children) { if (el.id === 'setFind') continue; if (el.classList.contains('set-h')) { if (head) head.hidden = !any; head = el; any = false; continue; } const hit = !q || el.textContent.toLowerCase().includes(q); el.hidden = !hit; any ||= hit; } if (head) head.hidden = !any; };
   if ($('xCopy')) { // crosshair codes: share yours, paste a friend's (only known keys, clamped to each row's range)
     $('xCopy').onclick = async () => { SND.click(); const code = 'VX' + btoa(JSON.stringify(Object.fromEntries(XH_ROWS.map(([k]) => [k, S[k]])))); try { await navigator.clipboard.writeText(code); $('xCopy').textContent = 'Copied'; } catch { $('xCode').value = code; $('xCode').select(); } };
     $('xCode').onkeydown = e => e.stopPropagation(); $('xCode').oninput = () => { const v = readCross($('xCode').value.trim()); if (!v) return; Object.assign(S, v); saveS(); SND.click(); openSettings(); };

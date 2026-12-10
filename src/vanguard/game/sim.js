@@ -8,6 +8,7 @@ import { banner, streakStep } from './killstreaks.js';
 import { endMatch } from './match.js';
 import { clientModeStep, modeStep, tied } from './modes.js';
 import { timeUp } from '../config/match-rules.js';
+import { MAP } from '../world/maps.js';
 import { FFA, MODE, MODE_ID } from '../config/modes.js';
 import { commsStep, playerStep } from './player.js';
 import { targetsStep } from './targets.js';
@@ -28,7 +29,7 @@ export function step(h) {
   match.time += h;
   if (match.state === 'countdown') {
     match.countdown -= h; const n = Math.ceil(match.countdown);
-    if (n !== match.lastCount) { match.lastCount = n; if (n > 0) { SND.countdown(n); $('center').innerHTML = `<div class="display mono">${n}</div>`; } else { SND.go(); $('center').innerHTML = `<div class="display" style="color:var(--accent)">GO</div>`; setTimeout(() => { if (match.state === 'live') $('center').innerHTML = ''; }, 700); } }
+    if (n !== match.lastCount) { match.lastCount = n; if (n > 0) { SND.countdown(n); $('center').innerHTML = `<div class="display mono">${n}</div><div class="sm" style="margin-top:6px;letter-spacing:.12em">${MAP.name.toUpperCase()} · ${MODE.name}</div>`; } else { SND.go(); $('center').innerHTML = `<div class="display" style="color:var(--accent)">GO</div>`; setTimeout(() => { if (match.state === 'live') $('center').innerHTML = ''; }, 700); } }
     if (match.countdown <= 0) match.state = 'live'; lastLead = 0; mp = [false, false];
   } else if (match.state === 'live' && !NET.client && MODE_ID !== 'sd') { // (online, a friend's clock and score come from the host; Search & Destroy runs its own round clock)
     match.timeLeft -= h;

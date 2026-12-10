@@ -63,6 +63,7 @@ canvas#game{position:fixed;inset:0;display:block}
 .set{display:grid;grid-template-columns:1fr 180px 56px;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--border-subtle)}
 .set .sm{display:block;color:var(--text-tertiary)}
 .setcoderow{display:flex;align-items:center;gap:10px;margin:0 0 10px}.setcoderow .sm{margin-right:auto}
+.setfind{width:100%;box-sizing:border-box;margin:4px 0 10px;padding:8px 10px;font:inherit}
 .setcode{width:14em;background:transparent;color:inherit;border:1px solid var(--border-subtle);border-radius:4px;padding:4px 6px;font:12px ui-monospace,"SF Mono",Menlo,monospace} /* Settings → Crosshair: paste a code */
 .setnum{width:100%;text-align:right;background:transparent;color:inherit;border:1px solid transparent;border-radius:4px;padding:2px 4px;font:inherit;-moz-appearance:textfield}.setnum:hover,.setnum:focus{border-color:var(--border-default);outline:none}.setnum::-webkit-inner-spin-button{display:none}
 #settings .panel{max-height:92vh;overflow:auto}
