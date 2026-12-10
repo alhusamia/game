@@ -45,7 +45,7 @@ export function targetHit(t, p, dist, dir) { // a round hit target t at world po
   range.hits++; range.last = `${dist.toFixed(1)} m · ${dmg} dmg${head ? ' · head' : ''}`; dmgNumber(p, dmg, head, false);
   if (t.kind === 'steel') { t.sv += 7 * Math.sign(dir.x || 1); SND.impact('metal', p); spark(p, .3); hitmarker('body'); return; }
   const local = t.face.worldToLocal(p.clone()), h = new THREE.Mesh(holeGeo, MAT.hole); h.position.set(local.x, local.y, .002); t.face.add(h); t.holes.push(h);
-  if (drill.on && t === drill.cur) { drill.hits++; drill.rt += drill.clock - drill.upT; t.held = true; drill.cur = null; drill.wait = rnd(.3, .8); placeBox(t); SND.impact('wood', p); hitmarker('kill'); return; } // drill: one hit drops it
+  if (drill.on && t === drill.cur) { drill.hits++; drill.rt += drill.clock - drill.upT; t.held = true; drill.cur = null; drill.wait = rnd(.3, .8); t.root.position.z = t.z; placeBox(t); SND.impact('wood', p); hitmarker('kill'); return; } // drill: one hit drops it
   t.hp -= dmg; SND.impact('wood', p);
   if (t.hp <= 0) { t.down = 2.5; placeBox(t); hitmarker('kill'); } else hitmarker(head ? 'head' : 'body');
 }
@@ -61,20 +61,23 @@ export function targetsStep(h) {
   }
 }
 // aim drill (T): 30 s, every paper target lies down and one at a time pops up somewhere along the range; one hit drops it; the score is hits, average time to hit and accuracy
-const drillBest = () => { try { return JSON.parse(localStorage.getItem('vanguard-drill-best')) || { hits: 0, ms: 0 }; } catch { return { hits: 0, ms: 0 }; } }; // best: most targets, then quickest
-const drill = { on: false, t: 0, clock: 0, cur: null, upT: 0, wait: 0, hits: 0, rt: 0, shots0: 0, res: '' };
+// drill types: Quick (every paper target), Long range (the 25 m and 40 m ones), Moving (each target slides side to side while up); a best score each
+export const DRILLS = [{ id: 'quick', name: 'Quick', key: 'vanguard-drill-best' }, { id: 'long', name: 'Long range', key: 'vanguard-drill-best-long' }, { id: 'move', name: 'Moving', key: 'vanguard-drill-best-move' }];
+export const drillBest = (d = DRILLS[drill.type]) => { try { return JSON.parse(localStorage.getItem(d.key)) || { hits: 0, ms: 0 }; } catch { return { hits: 0, ms: 0 }; } }; // best: most targets, then quickest
+const drill = { type: 0, on: false, t: 0, clock: 0, cur: null, upT: 0, wait: 0, hits: 0, rt: 0, shots0: 0, res: '' };
 function drillStart() {
   Object.assign(drill, { on: true, t: 30, cur: null, wait: 1, hits: 0, rt: 0, shots0: range.shots, res: '' });
-  for (const t of targets) if (t.kind === 'paper') { t.held = true; t.down = 0; t.hp = 100; for (const o of t.holes) t.face.remove(o); t.holes.length = 0; }
+  for (const t of targets) if (t.kind === 'paper') { t.root.position.z = t.z; t.held = true; t.down = 0; t.hp = 100; for (const o of t.holes) t.face.remove(o); t.holes.length = 0; }
 }
 function drillStep(h) {
-  if (!drill.on) return; if (!MODE.practice) { drill.on = false; for (const t of targets) t.held = false; return; } // left the range mid-drill
+  if (!drill.on) return; if (!MODE.practice) { drill.on = false; for (const t of targets) { t.held = false; if (t.kind === 'paper') t.root.position.z = t.z; } return; } // left the range mid-drill
   drill.clock += h; drill.t -= h;
-  if (drill.t <= 0) { drill.on = false; for (const t of targets) t.held = false; const n = range.shots - drill.shots0;
+  if (drill.t <= 0) { drill.on = false; for (const t of targets) { t.held = false; if (t.kind === 'paper') t.root.position.z = t.z; } const n = range.shots - drill.shots0;
     const ms = drill.hits ? Math.round(drill.rt / drill.hits * 1000) : 0, best = drillBest(), beat = drill.hits > best.hits || (drill.hits && drill.hits === best.hits && ms < best.ms);
-    if (beat) localStorage.setItem('vanguard-drill-best', JSON.stringify({ hits: drill.hits, ms }));
+    if (beat) localStorage.setItem(DRILLS[drill.type].key, JSON.stringify({ hits: drill.hits, ms }));
     drill.res = `${drill.hits} targets · ${ms ? ms + ' ms each' : '-'} · ${n ? Math.round(drill.hits / n * 100) : 0}% accuracy` + (beat ? ' · <b>New best!</b>' : best.hits ? ` · best ${best.hits} (${best.ms} ms)` : ''); SND.click?.(); return; }
-  if (!drill.cur && (drill.wait -= h) <= 0) { const pool = targets.filter(t => t.kind === 'paper' && t !== drill.last); const t = pool[Math.floor(rnd(0, pool.length))];
+  const c = drill.cur; if (c && DRILLS[drill.type].id === 'move') c.root.position.z = c.z + Math.sin((drill.clock - drill.upT) * 1.6 + c.ph) * 1.6; // ±1.6 m, about 2.5 m/s at the middle
+  if (!drill.cur && (drill.wait -= h) <= 0) { const pool = targets.filter(t => t.kind === 'paper' && t !== drill.last && (DRILLS[drill.type].id !== 'long' || t.x > -10)); const t = pool[Math.floor(rnd(0, pool.length))];
     t.held = false; t.down = 0; t.hp = 100; drill.cur = drill.last = t; drill.upT = drill.clock; }
 }
 // range controls (rebindable, config/keys.js): B next weapon, N suppressor on / off, T aim drill, endless ammo; a small stats panel
@@ -85,9 +88,10 @@ export function rangeStep(tap) {
   if (tap('KeyB')) { wi = (wi + 1) % IDS.length; give(); }
   if (tap('KeyN')) { supp = !supp; give(); }
   if (tap('KeyT')) drillStart(); // (again: restart)
+  if (tap('KeyY') && !drill.on) { drill.type = (drill.type + 1) % DRILLS.length; drill.res = ''; }
   W.reserve = 999; for (const s of SLOT) s.reserve = 999;
   if (!panel) { panel = document.createElement('div'); panel.style.cssText = 'position:fixed;left:16px;top:50%;transform:translateY(-50%);font:13px/1.6 Inter,system-ui,sans-serif;color:#e8eaed;background:rgba(10,12,15,.55);padding:10px 14px;border-radius:8px;pointer-events:none;z-index:5'; document.body.append(panel); }
-  const html = `<b>FIRING RANGE</b><br>${G.full}${G.quiet ? ' · suppressed' : ''}<br><span style="opacity:.7">${keyOf('rangeGun')} next weapon · ${keyOf('rangeSupp')} suppressor · ${keyOf('swap')} pistol · ${keyOf('rangeDrill')} aim drill</span><br>${drill.on ? `<b style="color:#f5b83d">DRILL ${Math.ceil(drill.t)} s · ${drill.hits} hits</b>` : drill.res ? `<span style="color:#f5b83d">Last drill: ${drill.res}</span>` : ''}<br>shots ${range.shots} · hits ${range.hits} · ${range.shots ? Math.round(range.hits / range.shots * 100) : 0}%<br>${range.last ? 'last: ' + range.last : ''}`;
+  const html = `<b>FIRING RANGE</b><br>${G.full}${G.quiet ? ' · suppressed' : ''}<br><span style="opacity:.7">${keyOf('rangeGun')} next weapon · ${keyOf('rangeSupp')} suppressor · ${keyOf('swap')} pistol · ${keyOf('rangeDrill')} aim drill: ${DRILLS[drill.type].name} (${keyOf('rangeDrillType')} change)</span><br>${drill.on ? `<b style="color:#f5b83d">DRILL · ${DRILLS[drill.type].name.toUpperCase()} · ${Math.ceil(drill.t)} s · ${drill.hits} hits</b>` : drill.res ? `<span style="color:#f5b83d">Last drill: ${drill.res}</span>` : ''}<br>shots ${range.shots} · hits ${range.hits} · ${range.shots ? Math.round(range.hits / range.shots * 100) : 0}%<br>${range.last ? 'last: ' + range.last : ''}`;
   if (panel.dataset.h !== html) { panel.dataset.h = html; panel.innerHTML = html; }
 }
 export function rangeSign(x, z, text) { // distance board on a post, facing the firing line

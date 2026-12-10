@@ -12,6 +12,7 @@ import { $, esc, pick } from '../core/util.js';
 import { chars, player } from '../game/characters.js';
 import { W } from '../game/loadout.js';
 import { startMatch } from '../game/match.js';
+import { DRILLS, drillBest } from '../game/targets.js';
 import { dmgReport, ffaPlace, playerWon } from '../game/modes.js';
 import { lock } from '../input/input.js';
 import { A, camera, renderer, scene } from '../render/scene.js';
@@ -33,17 +34,16 @@ export function showPanel(id) {
   for (const b of document.querySelectorAll('#deploy [data-go]')) b.setAttribute('aria-current', b.dataset.go === id);
   if (id === 'pInfo') $('ctrlKeys').innerHTML = '<b>Mouse</b> look · ' + ACTIONS.map(a => `<b>${shownKey(a)}</b> ${a.label}`).join(' · ') + ' · <b>Esc</b> pause<br><span class="sm">Your keys: change any of them in Settings → Controls</span>'; // the player's own bindings
   if (id === 'pRec') { // records: your profile, personal bests, the drill and the duel (all kept in this browser)
-    let d = {}; try { d = JSON.parse(localStorage.getItem('vanguard-drill-best')) || {}; } catch {}
     const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '-';
     $('recs').innerHTML = [['Level', `${prof.level} · ${prof.xp} / ${xpToNext(prof.level)} XP`], ['Matches played', prof.matches], ['Wins', `${prof.wins} · ${pct(prof.wins, prof.matches)}`],
       ['Kills · deaths', `${prof.kills} · ${prof.deaths}`], ['K/D', prof.deaths ? (prof.kills / prof.deaths).toFixed(2) : prof.kills], ['Most kills in a match', prof.bestKills ?? '-'], ['Longest kill streak', prof.bestStreak ?? '-'],
-      ['1v1 Duel', prof.duels ? `${prof.duelWins || 0} won of ${prof.duels}` : 'not played yet'], ['Firing Range drill', d.hits ? `${d.hits} targets · ${d.ms} ms each` : 'not run yet']]
+      ['1v1 Duel', prof.duels ? `${prof.duelWins || 0} won of ${prof.duels}` : 'not played yet'], ...DRILLS.map(x => [`Drill · ${x.name}`, (d => d.hits ? `${d.hits} targets · ${d.ms} ms each` : 'not run yet')(drillBest(x))])]
       .map(([k, v]) => `<tr><th>${k}</th><td class="mono">${v}</td></tr>`).join('');
   }
   $('recReset').onclick = () => { // stats only: level, XP and unlocks stay
     if (!confirm('Reset your records? Matches, wins, kills, deaths, bests, the duel record and the drill best go back to zero. Your level and unlocks stay. This can\'t be undone.')) return;
     Object.assign(prof, { matches: 0, wins: 0, kills: 0, deaths: 0 }); for (const k of ['bestKills', 'bestStreak', 'duels', 'duelWins']) delete prof[k]; saveP();
-    localStorage.removeItem('vanguard-drill-best'); SND.click(); toDeploy(); showPanel('pRec');
+    for (const d of DRILLS) localStorage.removeItem(d.key); SND.click(); toDeploy(); showPanel('pRec');
   };
   if (id) $(id).querySelector('[aria-pressed="true"], button:not(:disabled), input')?.focus();
 }
