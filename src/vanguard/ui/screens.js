@@ -40,6 +40,11 @@ export function showPanel(id) {
       ['1v1 Duel', prof.duels ? `${prof.duelWins || 0} won of ${prof.duels}` : 'not played yet'], ['Firing Range drill', d.hits ? `${d.hits} targets · ${d.ms} ms each` : 'not run yet']]
       .map(([k, v]) => `<tr><th>${k}</th><td class="mono">${v}</td></tr>`).join('');
   }
+  $('recReset').onclick = () => { // stats only: level, XP and unlocks stay
+    if (!confirm('Reset your records? Matches, wins, kills, deaths, bests, the duel record and the drill best go back to zero. Your level and unlocks stay. This can\'t be undone.')) return;
+    Object.assign(prof, { matches: 0, wins: 0, kills: 0, deaths: 0 }); for (const k of ['bestKills', 'bestStreak', 'duels', 'duelWins']) delete prof[k]; saveP();
+    localStorage.removeItem('vanguard-drill-best'); SND.click(); toDeploy(); showPanel('pRec');
+  };
   if (id) $(id).querySelector('[aria-pressed="true"], button:not(:disabled), input')?.focus();
 }
 for (const b of document.querySelectorAll('#deploy [data-go]')) b.onclick = () => { SND.click(); showPanel(panel === b.dataset.go ? null : b.dataset.go); };
