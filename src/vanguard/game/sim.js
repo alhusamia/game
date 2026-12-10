@@ -40,6 +40,7 @@ export function step(h) {
     if (d !== lastLead && d && performance.now() - (+$('banner').dataset.t || 0) > 1500) banner(d > 0 ? 'LEAD TAKEN' : 'LEAD LOST', d < 0); lastLead = d; } // (a streak or other banner from the last 1.5 s stays up)
   if (match.state === 'live' && (MODE.duel || ['tdm', 'kc', 'sd'].includes(MODE_ID))) for (const t of [0, 1]) if (!mp[t] && match.score[t] === MODE.limit - 1) { mp[t] = true; banner(t === player.team ? 'MATCH POINT' : 'ENEMY MATCH POINT', t !== player.team); } // one point from winning (once per side per match; over the lead banner)
   if ((match.state === 'live' || match.state === 'ending') ) streakStep(h); // (online: a friend's bombs only show; the host's do the damage)
+  if (match.state === 'live' && !FFA) match.down = Math.max(match.down || 0, match.score[1 - player.team] - match.score[player.team]); // the furthest your team fell behind (results: "Won from N behind")
   if (match.state === 'live') { if (!NET.client) { modeStep(h); targetsStep(h); } else clientModeStep(h); grenadeStep(h); } // (a friend: S&D's fuse light and beeps, spinning dog tags)
   commsStep(h);
   for (const c of chars) {
