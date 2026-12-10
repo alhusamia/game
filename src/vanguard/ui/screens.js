@@ -29,6 +29,13 @@ import { MAP, MAPS, MAP_ID } from '../world/maps.js';
 function setScreen(id) { for (const s of ['deploy', 'loading', 'results']) $(s).classList.toggle('hidden', s !== id); $('hud').classList.toggle('hidden', id !== 'hud'); }
 // menu panels (Play, Online, Controls & credits): one open at a time beside the action stack; Esc closes it
 let panel = null;
+export function firstCard() { // your very first match: the main controls (your own keys), for 15 s, once per browser
+  if (localStorage.getItem('vanguard-seen-controls')) return; localStorage.setItem('vanguard-seen-controls', '1');
+  const k = id => `<b>${keyOf(id)}</b>`, el = $('firstCard');
+  const items = [['fire', 'fire'], ['aim', 'aim'], ['sprint', 'sprint'], ['crouch', 'slide'], ['jump', 'jump'], ['reload', 'reload'], ['swap', 'swap gun'], ['frag', 'grenade'], ['ks1', 'killstreak'], ['board', 'scores']];
+  el.innerHTML = `<div class="label" style="margin-bottom:4px;grid-column:1/-1">Controls</div><div style="grid-column:1/-1">${k('fwd')}${k('left')}${k('back')}${k('right')}move</div>${items.map(([id, t]) => `<div>${k(id)}${t}</div>`).join('')}<div><b>Esc</b>pause</div><div class="sm muted" style="grid-column:1/-1">All keys: Settings → Controls</div>`;
+  el.hidden = false; el.classList.remove('out'); setTimeout(() => el.classList.add('out'), 14000); setTimeout(() => { el.hidden = true; }, 15000);
+}
 export function readBackup(text) { // a backup file -> its { 'vanguard-…': string } saves, or null; the file comes from anywhere, so check it
   try { const b = JSON.parse(text), d = b?.data;
     if (b?.app !== 'vanguard' || !d || typeof d !== 'object' || Array.isArray(d)) return null;
