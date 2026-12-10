@@ -72,7 +72,7 @@ export function hurtFeedback(t, amount, by, at) { // what a hit looks and sounds
 }
 export function kill(v, k, head, src, aimed) { // aimed: the victim's model already holds the hit's direction (damage, or the host's kill event)
   if (v.isPlayer && v.lifeAt != null) match.bestLife = Math.max(match.bestLife, match.time - v.lifeAt); // your longest life, for the results and Records
-  v.alive = false; v.deaths++; v.respawnT = RULES.respawn; v.streak = 0; match.deathsLog.push({ p: v.pos.clone(), t: match.time });
+  v.alive = false; v.deaths++; v.respawnT = RULES.respawn; v.streak = 0; match.deathsLog.push({ p: v.pos.clone(), t: match.time, team: v.team, me: v.isPlayer }); // (team / me: the minimap's death marks)
   if (v.mesh) { // the fall (and the ragdoll's push) go along the killing hit; without one, away from the killer
     const u = v.mesh.userData;
     if (!aimed) { u.hitDir.set(v.pos.x - k.pos.x, 0, v.pos.z - k.pos.z).normalize(); u.hitK = 1; u.hitPart = head ? 'head' : 'body'; }
