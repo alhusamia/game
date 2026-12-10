@@ -72,6 +72,7 @@ export function updateHUD(dt) {
   put('timer', 'text', tStr); put('timer', 'color', SD.bomb ? '#EF4444' : ''); put('timer', 'class', match.state === 'live' && match.timeLeft <= 10 ? 'mono crit' : 'mono'); // the last 10 s: red, pulsing // S&D: the fuse
   const hp = Math.max(0, Math.round(P.hp));
   put('hpArc', '@stroke-dasharray', `${hp} 100`); put('hpArc', '@stroke', hp <= 35 ? '#EF4444' : '#F2F3F5'); put('hpNum', 'text', hp);
+  put('myKD', 'text', S.myKD ? `${P.kills} K · ${P.deaths} D` : ''); // Settings → Your kills · deaths
   put('mag', 'text', W.mag); put('reserve', 'text', W.reserve); { const crit = Math.max(1, Math.round(G.mag * .1)), low = Math.max(crit, Math.floor(G.mag * .25)); put('mag', 'class', W.mag <= crit ? 'crit' : W.mag <= low ? 'low' : ''); } // amber at a quarter of this gun's magazine, red at a tenth (AR 7 / 3, sniper 1, LMG 18 / 7)
   put('vignette', 'opacity', op(P.alive && S.lowFx ? clamp((60 - hp) / 60, 0, 1) * .9 : 0)); // Settings → Low-health effects
   view.hurtT = Math.max(0, view.hurtT - dt * 2.5); put('dmgFlash', 'opacity', op(P.alive ? view.hurtT : 0));
@@ -103,7 +104,7 @@ export function updateHUD(dt) {
     if (!n && cost - P.streak > 1) return ''; // a card shows only when it's one kill away or ready
     return `<div class="ks ${n ? 'ready' : ''}"><kbd>${keyOf('ks' + (i + 1))}</kbd><b>${STREAKS[id].name}${n > 1 ? ' ×' + n : ''}</b>${n ? 'READY' : `${Math.min(P.streak, cost)} / ${cost} kills`}<div class="p"><i style="width:${n ? 100 : Math.min(P.streak / cost, 1) * 100}%"></i></div></div>`; }).join('');
   if ($('streak').dataset.h !== ksHtml) { $('streak').dataset.h = ksHtml; $('streak').innerHTML = ksHtml; }
-  if (!P.alive && MODE_ID !== 'sd') { const r = clamp(P.respawnT / RULES.respawn, 0, 1); $('ring').setAttribute('stroke-dasharray', `${(1 - r) * 100} 100`); $('ringNum').textContent = Math.max(1, Math.ceil(P.respawnT)); }
+  if (!P.alive && MODE_ID !== 'sd') { const r = clamp(P.respawnT / RULES.respawn, 0, 1); $('ring').setAttribute('stroke-dasharray', `${(1 - r) * 100} 100`); $('ringNum').textContent = Math.max(1, Math.ceil(P.respawnT)); const n = Math.ceil(P.respawnT); if (n >= 1 && n <= 3 && n !== view.rsBeep) { view.rsBeep = n; SND.count(n); } } else view.rsBeep = 0; // a beep for each of the last 3 s before you respawn
   for (const n of numPool) {
     if (n.life <= 0) { n.el.style.display = 'none'; continue; }
     n.life -= dt; const p = n.p.clone(); p.y += (.6 - n.life) * .8; p.project(camera);

@@ -29,6 +29,7 @@ const SET_ROWS = [
   'Movement & weapons', // (a heading)
   ['boardToggle', 'Toggle scoreboard', 'Press the scoreboard key once to show it and again to hide it, instead of holding it'],
   ['sprintToggle', 'Toggle sprint', 'Press sprint once while moving forward to run until you stop, aim or fire, instead of holding it'],
+  ['autoSprint', 'Auto sprint', 'Moving forward always sprints (aiming, firing or crouching still stops it)'],
   ['crouchToggle', 'Toggle crouch', 'Press crouch once to stay down and again to stand, instead of holding it'],
   ['autoReload', 'Auto reload', 'Reload by itself when the magazine runs empty, instead of waiting for the reload key'],
   ['allGuns', 'Free weapons', 'Every gun unlocked, whatever your level: pick any of them for a class in Loadouts'],
@@ -53,6 +54,7 @@ const SET_ROWS = [
   ['mmBig', 'Large minimap', 'The minimap at one and a half times the size'],
   ['mmOp', 'Minimap opacity', 'How solid the minimap is: lower lets you see the game through it (%)', 30, 100, 5],
   ['fps', 'FPS counter', 'Frames per second at the bottom of the screen during a match'],
+  ['myKD', 'Your kills · deaths', 'Your kills and deaths this match, in the ammo panel'],
   ['clock', 'Clock', 'The time of day at the bottom of the screen during a match (with the FPS counter if it is on)'],
   ['gfx', 'High quality graphics', 'Ambient occlusion and bloom. Turn off if the game stutters'],
 ];

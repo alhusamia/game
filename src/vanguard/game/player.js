@@ -47,7 +47,7 @@ export function playerStep(h) {
   const crouchKey = live && (S.crouchToggle ? crouchOn : k('KeyC')) || still;
   const walkKey = live && k('ShiftLeft', 'ShiftRight'); // keys as in CS:GO: Shift walks slow and quiet, Alt sprints (CS has no sprint)
   if (!live || iz <= 0 || W.adsHeld || W.firing) sprintOn = false; else if (S.sprintToggle && (tap('AltLeft') || tap('AltRight'))) sprintOn = !sprintOn; // stopping, aiming or firing ends a toggled sprint
-  const sprinting = live && (S.sprintToggle ? sprintOn : k('AltLeft', 'AltRight')) && iz > 0 && !W.adsHeld && !W.firing && !crouchKey && W.slideT <= 0; // firing or ADS cancels sprint
+  const sprinting = live && (S.autoSprint || (S.sprintToggle ? sprintOn : k('AltLeft', 'AltRight'))) && iz > 0 && !W.adsHeld && !W.firing && !crouchKey && W.slideT <= 0; // firing or ADS cancels sprint
   if (live && tap('KeyC') && P.onGround && Math.hypot(P.vel.x, P.vel.z) > 6.5) { W.slideT = MOVE.slideTime * (has('double') ? 1.3 : 1); W.slideDir.set(P.vel.x, 0, P.vel.z).normalize(); noise(.6, { freq: 2400, to: 500, type: 'bandpass', vol: .1 }); }
   // height: crouch / slide / stand (can't stand up under a ceiling)
   const wantH = (crouchKey || W.slideT > 0) ? MOVE.crouchH : MOVE.stand;
