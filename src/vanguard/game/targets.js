@@ -61,6 +61,7 @@ export function targetsStep(h) {
   }
 }
 // aim drill (T): 30 s, every paper target lies down and one at a time pops up somewhere along the range; one hit drops it; the score is hits, average time to hit and accuracy
+const drillBest = () => { try { return JSON.parse(localStorage.getItem('vanguard-drill-best')) || { hits: 0, ms: 0 }; } catch { return { hits: 0, ms: 0 }; } }; // best: most targets, then quickest
 const drill = { on: false, t: 0, clock: 0, cur: null, upT: 0, wait: 0, hits: 0, rt: 0, shots0: 0, res: '' };
 function drillStart() {
   Object.assign(drill, { on: true, t: 30, cur: null, wait: 1, hits: 0, rt: 0, shots0: range.shots, res: '' });
@@ -70,7 +71,9 @@ function drillStep(h) {
   if (!drill.on) return; if (!MODE.practice) { drill.on = false; for (const t of targets) t.held = false; return; } // left the range mid-drill
   drill.clock += h; drill.t -= h;
   if (drill.t <= 0) { drill.on = false; for (const t of targets) t.held = false; const n = range.shots - drill.shots0;
-    drill.res = `${drill.hits} targets · ${drill.hits ? Math.round(drill.rt / drill.hits * 1000) + ' ms each' : '-'} · ${n ? Math.round(drill.hits / n * 100) : 0}% accuracy`; SND.click?.(); return; }
+    const ms = drill.hits ? Math.round(drill.rt / drill.hits * 1000) : 0, best = drillBest(), beat = drill.hits > best.hits || (drill.hits && drill.hits === best.hits && ms < best.ms);
+    if (beat) localStorage.setItem('vanguard-drill-best', JSON.stringify({ hits: drill.hits, ms }));
+    drill.res = `${drill.hits} targets · ${ms ? ms + ' ms each' : '-'} · ${n ? Math.round(drill.hits / n * 100) : 0}% accuracy` + (beat ? ' · <b>New best!</b>' : best.hits ? ` · best ${best.hits} (${best.ms} ms)` : ''); SND.click?.(); return; }
   if (!drill.cur && (drill.wait -= h) <= 0) { const pool = targets.filter(t => t.kind === 'paper' && t !== drill.last); const t = pool[Math.floor(rnd(0, pool.length))];
     t.held = false; t.down = 0; t.hp = 100; drill.cur = drill.last = t; drill.upT = drill.clock; }
 }
