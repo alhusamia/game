@@ -84,7 +84,7 @@ export function updateHUD(dt) {
   { let at = null; if (P.alive) { const e = eye(P), d = fromAngles(P.yaw, P.pitch); // who you're aiming at: the aim line passes within ~0.4 m of a visible soldier's chest or head (up to 120 m)
     for (const c of chars) { if (at || c === P || !c.alive) continue; for (const pt of [chest(c), eye(c)]) { const to = pt.clone().sub(e), t = to.dot(d); if (t > 0 && t < 120 && to.addScaledVector(d, -t).length() < .4 && seen(e, pt)) { at = c; break; } } } }
     put('cross', '--xc', S.xFoe && at && foe(at, P) ? '#FF4040' : ''); // Settings → Crosshair → Red over enemies
-    put('aimName', 'text', at ? at.name : ''); put('aimName', 'class', at ? (at.team ? 'tb' : 'ta') : ''); } // ('' falls back to the chosen colour on the page root)
+    put('aimName', 'text', at ? `${at.name} · ${Math.round(at.pos.distanceTo(P.pos))} m` : ''); put('aimName', 'class', at ? (at.team ? 'tb' : 'ta') : ''); } // ('' falls back to the chosen colour on the page root)
   view.hitT -= dt; put('hitm', 'opacity', view.hitT > 0 ? '1' : '0'); put('hitm', 'transform', `scale(${view.hitT > .06 ? 1.15 : 1})`);
   { let near = null, nd = GRENADE.radius; // grenade warning: the nearest live frag in blast range that isn't a teammate's, shown on a ring around the crosshair
     for (const n of nades) { const d = n.kind === 'frag' && n.by && (n.by === P || foe(n.by, P)) ? n.pos.distanceTo(P.pos) : 99; if (d < nd) { nd = d; near = n; } }

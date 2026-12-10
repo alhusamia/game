@@ -49,6 +49,7 @@ const XH_ROWS = [
   ['xFixed', 'Fixed size', 'The crosshair stays the same size instead of opening as you move and fire'],
   ['xFoe', 'Red over enemies', 'The crosshair turns red while it is over an enemy you can see'],
   ['xHit', 'Hitmarker colour', 'The X that flashes when your shot lands (a headshot stays amber, a kill red)', { white: 'White', cyan: 'Cyan', yellow: 'Yellow', green: 'Green' }],
+  ['xT', 'T shape', 'No top line: the crosshair looks like an upside-down T'],
   ['xOutline', 'Outline', 'A thin black outline, so the crosshair shows against bright walls and sky'],
 ];
 export function readCross(code) { // 'VX' + base64 JSON → the crosshair settings it holds, or null
@@ -60,7 +61,7 @@ export function readCross(code) { // 'VX' + base64 JSON → the crosshair settin
 export function applyCross() { for (const id of ['minimap', 'topc', 'objs', 'feed', 'health', 'ammo', 'streak']) $(id).style.zoom = (S.hud ?? 100) / 100; // Settings → HUD size (the crosshair keeps its own size settings)
  // CSS variables on the page root drive both the match crosshair and the preview
   const r = document.documentElement.style; r.setProperty('--xc', XCOL[S.xColor] || XCOL.white); r.setProperty('--xl', S.xLen + 'px'); r.setProperty('--xt', S.xThick + 'px'); r.setProperty('--hc', XCOL[S.xHit] || XCOL.white);
-  document.documentElement.classList.toggle('xdot', !!S.xDot); document.documentElement.classList.toggle('xline', !!S.xOutline); $('xPrev')?.firstElementChild.style.setProperty('--gap', S.xGap + 'px');
+  document.documentElement.classList.toggle('xdot', !!S.xDot); document.documentElement.classList.toggle('xline', !!S.xOutline); document.documentElement.classList.toggle('xtee', !!S.xT); $('xPrev')?.firstElementChild.style.setProperty('--gap', S.xGap + 'px');
 }
 applyCross();
 const row = ([key, label, desc, min, max, st]) => typeof min === 'object'
@@ -75,7 +76,7 @@ export function openSettings() {
   if ($('settings').classList.contains('hidden')) opener = document.activeElement; $('settings').classList.remove('hidden'); grab = null;
   $('setTabs').innerHTML = TABS.map(([id, name]) => `<button role="tab" aria-pressed="${id === tab}" aria-selected="${id === tab}" data-t="${id}">${name}</button>`).join('');
   for (const b of $('setTabs').children) b.onclick = () => { SND.click(); tab = b.dataset.t; openSettings(); $('setTabs').querySelector(`[data-t=${tab}]`).focus(); };
-  $('setRows').innerHTML = tab === 'general' ? '<input id="setFind" class="setcode setfind" placeholder="Search settings" aria-label="Search settings" autocomplete="off" spellcheck="false">' + SET_ROWS.map(r => typeof r === 'string' ? `<div class="set-h"><span class="h3">${r}</span></div>` : row(r)).join('')
+  $('setRows').innerHTML = tab === 'general' ? '<input id="setFind" class="setcode setfind" placeholder="Search settings" aria-label="Search settings" autocomplete="off" spellcheck="false">' + SET_ROWS.map(r => typeof r === 'string' ? `<div class="set-h"><span class="h3">${r}</span></div>` : row(r)).join('') + '<div class="set-h"><span></span><button class="btn ghost" id="gReset">Reset these settings</button></div>'
     : tab === 'cross' ? `<div class="set-h"><span class="h3">Crosshair</span><span class="sm">Preview below; it updates as you change it</span><button class="btn ghost" id="xReset">Reset crosshair</button></div><div class="setcoderow"><span class="sm">Share it</span><button class="btn ghost" id="xCopy">Copy code</button><input id="xCode" class="setcode" placeholder="Paste a code" aria-label="Paste a crosshair code" spellcheck="false" autocomplete="off"></div><div id="xPrev" aria-hidden="true"><div class="xh"><i></i><i></i><i></i><i></i><b></b></div></div><div id="xSlots" style="display:flex;align-items:center;gap:8px;padding:6px 0 10px"><span class="sm" style="flex:1">Saved crosshairs</span><span class="sm">Use</span><span class="seg">${[0, 1, 2].map(i => `<button data-xl="${i}" aria-label="Use saved crosshair ${i + 1}"${S.xSlots?.[i] ? '' : ' disabled'}>${i + 1}</button>`).join('')}</span><span class="sm">Save to</span><span class="seg">${[0, 1, 2].map(i => `<button data-xs="${i}" aria-label="Save this crosshair to ${i + 1}">${i + 1}</button>`).join('')}</span></div>` + XH_ROWS.map(row).join('')
     : `<div class="set-h"><span class="h3">Controls</span><span class="sm">Click an action, then press its new key or mouse button (Esc cancels; Ctrl, Cmd and F-keys can't be used)</span><button class="btn ghost" id="keyReset">Reset keys</button></div>`
       + ACTIONS.map(a => `<div class="set"><span>${a.label}</span><button class="keybtn mono" data-a="${a.id}"></button></div>`).join('');
@@ -90,6 +91,8 @@ export function openSettings() {
   for (const b of document.querySelectorAll('[data-xs]')) b.onclick = () => { SND.click(); (S.xSlots ||= [null, null, null])[+b.dataset.xs] = Object.fromEntries(XH_ROWS.map(([k]) => [k, S[k]])); saveS(); openSettings(); }; // up to three crosshairs to switch between
   for (const b of document.querySelectorAll('[data-xl]')) b.onclick = () => { SND.click(); Object.assign(S, S.xSlots[+b.dataset.xl]); saveS(); openSettings(); };
   showKeys(); for (const b of $('setRows').querySelectorAll('.keybtn')) b.onclick = () => { SND.click(); grab = grab === b ? null : b; showKeys(); };
+  if ($('gReset')) $('gReset').onclick = () => { SND.click(); const b = $('gReset'); if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Click again to reset'; setTimeout(() => { delete b.dataset.armed; b.textContent = 'Reset these settings'; }, 3000); return; } // second click within 3 s: every row on this tab back to its default (crosshair, keys and classes stay)
+    for (const r of SET_ROWS) if (typeof r !== 'string') S[r[0]] = DEF[r[0]]; saveS(); applyVolume(); applyCross(); renderClasses(); openSettings(); };
   if ($('keyReset')) $('keyReset').onclick = () => { SND.click(); S.keys = {}; saveS(); grab = null; showKeys(); };
   for (const el of $('setRows').querySelectorAll('input[data-k], select[data-k]')) el.oninput = el.onchange = e => {
     if (el.type === 'number') { const v = +el.value, lo = +el.min, hi = +el.max; if (e.type === 'change') el.value = Math.min(hi, Math.max(lo, v || lo)); else if (!(v >= lo && v <= hi)) return; } // half-typed or out of range: wait, then clamp on Enter / leaving the box
