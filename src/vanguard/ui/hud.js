@@ -76,7 +76,7 @@ export function updateHUD(dt) {
   const arrows = $('dmgDir').children; for (let i = 0; i < arrows.length; i++) { const d = DIRS[i], s = arrows[i].style; // (bearing from you to the hit's source, against where you face now)
     if (!d || d.t <= 0 || !P.alive) { if (s.opacity !== '0') s.opacity = '0'; continue; } d.t -= dt;
     s.transform = `rotate(${-angDiff(Math.atan2(-(d.x - P.pos.x), -(d.z - P.pos.z)), P.yaw)}rad) scale(${d.k})`; s.opacity = op(clamp(d.t / .6, 0, 1)); }
-  const prompt = view.spec ? `Spectating ${view.spec}` : !P.alive || KS.chopper || KS.missile ? '' : sdPrompt(P) || (W.reloadT > 0 ? 'Reloading' : W.mag === 0 ? (W.reserve ? `Press ${keyOf('reload')} to reload` : 'Out of ammo') : P.protectT > 0 ? 'Spawn protected' : '');
+  const prompt = view.spec ? `Spectating ${view.spec} · ${keyOf('fire')} / ${keyOf('aim')} to switch` : !P.alive || KS.chopper || KS.missile ? '' : sdPrompt(P) || (W.reloadT > 0 ? 'Reloading' : W.mag === 0 ? (W.reserve ? `Press ${keyOf('reload')} to reload` : 'Out of ammo') : P.protectT > 0 ? 'Spawn protected' : '');
   put('prompt', 'text', P.act > 0 ? '' : prompt);
   const ab = sdAct(P); put('actBar', 'display', ab ? 'block' : 'none'); if (ab) { put('actLbl', 'text', ab.label); put('actFill', 'width', (ab.k * 100).toFixed(1) + '%'); } // S&D: plant / defuse progress
   const ksHtml = MYSTREAKS.map((id, i) => { const cost = streakCost(id), n = KS.inv[id] || 0;
