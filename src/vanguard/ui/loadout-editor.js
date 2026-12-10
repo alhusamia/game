@@ -74,4 +74,4 @@ $('editBtn').onclick = () => { SND.click(); showPanel(null); editI = S.cls; $('l
 $('loDone').onclick = () => { SND.back(); $('loadout').classList.add('hidden'); S.cls = editI; saveS(); toDeploy(); $('editBtn').focus(); };
 addEventListener('keydown', e => { if (e.code === 'Escape' && !$('loadout').classList.contains('hidden')) $('loDone').onclick(); });
 gunsReady.then(renderClasses); // (a skin shows on the class cards once its gun's model is in)
-requestThumbs(PRIMARIES); thumbsReady.then(() => { if (!$('loadout').classList.contains('hidden')) renderEditor(); if (!$('loading').classList.contains('hidden')) renderPick(); }); // the weapon cards' pictures (render/gunsmith.js)
+requestThumbs([...PRIMARIES, 'pistol']); thumbsReady.then(() => { if (!$('loadout').classList.contains('hidden')) renderEditor(); if (!$('loading').classList.contains('hidden')) renderPick(); }); // the weapon cards' pictures (render/gunsmith.js)

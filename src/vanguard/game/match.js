@@ -1,4 +1,5 @@
 // Match flow: start, damage, kills, kill feed, end.
+import { silhouettes } from '../render/gunsmith.js';
 import * as THREE from 'three';
 import { SND } from '../audio/sound.js';
 import { KSR, STREAKS } from '../config/loadouts.js';
@@ -89,7 +90,8 @@ const HS_ICON = '<svg class="hs" viewBox="0 0 16 16" role="img" aria-label="head
 function feed(k, v, head, src) {
   const el = document.createElement('div'); el.className = 'kf';
   const nm = c => `<span class="${c.team ? 'tb' : 'ta'} ${c.isPlayer ? 'me' : ''}">${esc(c.name)}</span>`;
-  el.innerHTML = `${nm(k)}<span class="w">${src === 'knife' ? 'Combat knife' : src === 'frag' ? 'Frag grenade' : src === 'bomb' ? 'Bomb' : src ? STREAKS[src].name : (k.isPlayer ? G : k.G || WEAPONS.ar).name}${head ? HS_ICON : ''}</span>${nm(v)}`;
+  const gun = !src && (k.isPlayer ? G : k.G || WEAPONS.ar), pic = gun && silhouettes[gun.id]; // a gun kill shows the gun's silhouette, as in CS; knife, grenade and streak kills keep their names
+  el.innerHTML = `${nm(k)}<span class="w">${pic ? `<img class="wi" src="${pic}" alt="${esc(gun.name)}" title="${esc(gun.name)}">` : src === 'knife' ? 'Combat knife' : src === 'frag' ? 'Frag grenade' : src === 'bomb' ? 'Bomb' : src ? STREAKS[src].name : gun.name}${head ? HS_ICON : ''}</span>${nm(v)}`;
   $('feed').prepend(el); while ($('feed').children.length > 4) $('feed').lastChild.remove();
   setTimeout(() => el.style.opacity = '0', 4600); setTimeout(() => el.remove(), 5000);
 }

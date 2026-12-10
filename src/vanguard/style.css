@@ -88,6 +88,7 @@ input:focus-visible{outline:none;box-shadow:var(--glow-focus)}
 .kf{background:rgba(11,13,16,.65);border:1px solid var(--border-subtle);border-radius:var(--r-sm);padding:4px 10px;font-size:13px;font-weight:550;animation:kfIn 180ms var(--ease-out);transition:opacity 400ms}
 @keyframes kfIn{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
 .kf .w{color:var(--text-tertiary);margin:0 6px;font-size:11px;letter-spacing:.06em}
+.kf .wi{height:15px;max-width:64px;vertical-align:-3px;opacity:.85}
 .kf .hs{width:13px;height:13px;margin-left:5px;vertical-align:-2px;color:var(--amber)}
 .kf .me{text-decoration:underline;text-underline-offset:3px}
 #health{position:absolute;left:24px;bottom:24px;width:96px;height:96px}

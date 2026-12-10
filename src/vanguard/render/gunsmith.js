@@ -65,8 +65,14 @@ export function renderStand(left = 0) { // left: px the pick panel covers; the g
   smithScene.background = null; renderer.render(smithScene, standCam);
 }
 
-// weapon-card pictures: id → JPEG data URL
-export const thumbs = {};
+// weapon-card pictures: id → JPEG data URL; silhouettes: id → white-on-clear PNG cropped to the gun (kill feed icons)
+export const thumbs = {}, silhouettes = {};
+function silhouette(ctx, W, H) { // pixels unlike the card's background corner turn white, the rest clear
+  const img = ctx.getImageData(0, 0, W, H), d = img.data, bg = [d[0], d[1], d[2]]; let x0 = W, y0 = H, x1 = 0, y1 = 0;
+  for (let i = 0; i < d.length; i += 4) { const a = Math.min(255, Math.max(0, (Math.abs(d[i] - bg[0]) + Math.abs(d[i + 1] - bg[1]) + Math.abs(d[i + 2] - bg[2]) - 6) * 25));
+    d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = a; if (a > 128) { const p = i / 4, x = p % W, y = p / W | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+  if (x1 < x0) return null; const c = Object.assign(document.createElement('canvas'), { width: x1 - x0 + 1, height: y1 - y0 + 1 }); c.getContext('2d').putImageData(img, -x0, -y0); return c.toDataURL();
+}
 let want = null, done; export const thumbsReady = new Promise(r => { done = r; });
 export function requestThumbs(ids) { gunsReady.then(() => { want = ids; }); }
 export function thumbFrame() { // called at the start of a menu frame: draw each gun into a corner of the canvas, copy it out; the frame's render then paints over it
@@ -75,6 +81,6 @@ export function thumbFrame() { // called at the start of a menu frame: draw each
   const keep = cur; if (keep) keep.visible = false; stand.visible = false; holder.position.y = 0; holder.scale.setScalar(1); holder.rotation.set(0, 0, 0); smithScene.background = new THREE.Color(CARD);
   renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.setScissorTest(true);
   for (const id of ids) { if (thumbs[id]) continue; const g = gunModel(id); holder.add(g); renderer.render(smithScene, thumbCam); holder.remove(g);
-    ctx.drawImage(src, 0, src.height - H * px, W * px, H * px, 0, 0, W, H); thumbs[id] = cv.toDataURL('image/jpeg', .85); }
+    ctx.drawImage(src, 0, src.height - H * px, W * px, H * px, 0, 0, W, H); thumbs[id] = cv.toDataURL('image/jpeg', .85); silhouettes[id] = silhouette(ctx, W, H); }
   renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight); if (keep) keep.visible = true; done();
 }
