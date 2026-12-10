@@ -1,6 +1,7 @@
 // Player + bot character records and teams.
 import { FFA, MODE } from '../config/modes.js';
 import { MOVE, RULES } from '../config/tuning.js';
+import { S } from '../core/settings.js';
 import { V3 } from '../core/util.js';
 
 // =====================================================================
@@ -18,7 +19,7 @@ export function makeChar(name, team, isPlayer) {
 export const player = makeChar('You', 0, true);
 export const chars = [player];
 if (!MODE.practice) { const names = [...NAMES].sort(() => Math.random() - .5); // the firing range: just you
-  const n = MODE.duel ? 1 : RULES.teamSize; // 1v1 Duel: just you and one bot
+  const n = MODE.duel ? 1 : S.size === 3 ? 3 : RULES.teamSize; // 1v1 Duel: just you and one bot; Play → Teams 3v3 (online the lobby's roster decides)
   for (let i = 0; i < n - 1; i++) chars.push(makeChar(names[i], FFA ? 1 : 0, false));
   for (let i = 0; i < n; i++) chars.push(makeChar(names[i + 6], 1, false)); }
 export const eye = c => new V3(c.pos.x, c.pos.y + c.h - .12, c.pos.z);

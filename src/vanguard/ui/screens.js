@@ -103,6 +103,8 @@ export function toDeploy() {
   renderClasses();
   $('diff').innerHTML = MODE.practice ? '<span class="sm">none on the range</span>' : DIFF.map((d, i) => `<button aria-pressed="${i === S.diff}" data-i="${i}">${d.name}</button>`).join('');
   for (const b of $('diff').children) b.onclick = () => { S.diff = +b.dataset.i; saveS(); SND.click(); toDeploy(); $('diff').children[S.diff]?.focus(); };
+  const sz = S.size === 3 ? 3 : 6; $('sizeRow').hidden = MODE.practice || MODE.duel; $('size').innerHTML = [3, 6].map(n => `<button aria-pressed="${n === sz}" data-n="${n}">${FFA ? `${n * 2} players` : `${n}v${n}`}</button>`).join(''); // the bots are made at load: a change reloads, like map and mode
+  for (const b of $('size').children) b.onclick = () => { if (+b.dataset.n === sz) return; S.size = +b.dataset.n; saveS(); SND.click(); sessionStorage.vgPanel = 'pPlay'; location.reload(); };
   $('lenRow').hidden = MODE.practice || MODE_ID === 'sd'; $('len').innerHTML = LENGTHS.map((m, i) => `<button aria-pressed="${i === (S.len ?? 1)}" data-i="${i}">${m} min</button>`).join(''); // (S&D runs on round clocks)
   for (const b of $('len').children) b.onclick = () => { S.len = +b.dataset.i; saveS(); SND.click(); toDeploy(); $('len').children[S.len]?.focus(); };
   $('hcRow').hidden = MODE.practice; $('hc').innerHTML = ['Off', 'On'].map((t, i) => `<button aria-pressed="${!!S.hc === !!i}" data-i="${i}">${t}</button>`).join(''); // hardcore: triple damage, bare HUD
@@ -115,7 +117,7 @@ export function toDeploy() {
   $('mapSel').innerHTML = Object.entries(MAPS).filter(([id, m]) => !m.practice || id === MAP_ID).map(([id, m]) => `<button class="tile" aria-pressed="${id === MAP_ID}" data-id="${id}" title="${m.desc}">
     <span class="shot">${m.practice ? '' : `<img src="${A[`ui/maps/${id}.jpg`]}" alt="" loading="lazy">`}</span><span class="name">${m.name}</span></button>`).join('');
   for (const b of $('mapSel').children) b.onclick = () => { if (b.dataset.id === MAP_ID) return; if (NET.on) { LOBBY.msg = 'Leave the room to change map or mode.'; LOBBY.err = true; return renderOnline(); } S.map = b.dataset.id; saveS(); SND.click(); sessionStorage.vgPanel = 'pPlay'; location.reload(); }; // maps are built at load, so switching reloads
-  $('modeSel').innerHTML = Object.entries(MODES).map(([id, m]) => `<button class="tile" aria-pressed="${id === MODE_ID}" data-id="${id}"><b>${m.name}</b><span>${m.desc}</span></button>`).join('');
+  $('modeSel').innerHTML = Object.entries(MODES).map(([id, m]) => `<button class="tile" aria-pressed="${id === MODE_ID}" data-id="${id}"><b>${m.name}</b><span>${m.desc.replace('6v6', `${sz}v${sz}`).replace('12 players', `${sz * 2} players`)}</span></button>`).join('');
   for (const b of $('modeSel').children) b.onclick = () => { if (b.dataset.id === MODE_ID) return; if (NET.on) { LOBBY.msg = 'Leave the room to change map or mode.'; LOBBY.err = true; return renderOnline(); } S.mode = b.dataset.id; saveS(); SND.click(); sessionStorage.vgPanel = 'pPlay'; location.reload(); };
   $('goSum').textContent = `${MODE.name} · ${MAP.name}${MODE.practice ? '' : ` · ${DIFF[S.diff].name} bots${S.hc ? ' · Hardcore' : ''}`}`;
   renderOnline(); wireSounds();
