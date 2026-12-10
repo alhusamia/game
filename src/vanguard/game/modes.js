@@ -179,7 +179,7 @@ function showRound() { // this round's sites (the defenders' pair), no bomb
 }
 function newRound() { // everyone back to their home edge, a 3 s countdown, attackers pick a site
   showRound(); SD.target = Math.random() < .5 ? 0 : 1; SD.stage = null; SD.wait = rnd(15, 35); match.timeLeft = SDR.round; // wait: seconds the attackers hold at their staging spot
-  for (const c of chars) { c.slot = Math.floor(rnd(0, 3)); c.rk0 = c.kills; c.robj = 0; }
+  for (const c of chars) { c.slot = Math.floor(rnd(0, 3)); c.rk0 = c.kills; c.robj = 0; c.rdmg = 0; }
 }
 const roundBanner = () => banner(player.team === SD.att ? `ROUND ${SD.round + 1} · ATTACK · PLANT AT A OR B` : `ROUND ${SD.round + 1} · DEFEND A AND B`, player.team !== SD.att);
 function nextRound() {
@@ -202,8 +202,8 @@ function roundOver(w, why, mvp, line, hist) { // the result card (mvp: a soldier
 }
 function endRound(w, why, by) { // by: who defused (each game names them its own way: "You")
   match.score[w]++; const hist = [...SD.hist, w];
-  const pts = c => (c.kills - c.rk0) * 2 + c.robj * 3, mvp = chars.filter(c => c.team === w).reduce((a, c) => !a || pts(c) > pts(a) ? c : a, null); // the winning side's best: kills, and the plant / defuse counts extra
-  const rk = mvp ? mvp.kills - mvp.rk0 : 0, line = mvp ? [rk ? `${rk} kill${rk > 1 ? 's' : ''}` : '', mvp.robj ? (w === SD.att ? 'planted' : 'defused') : ''].filter(Boolean).join(' · ') : '';
+  const pts = c => ((c.kills - c.rk0) * 2 + c.robj * 3) * 1000 + (c.rdmg || 0), mvp = chars.filter(c => c.team === w).reduce((a, c) => !a || pts(c) > pts(a) ? c : a, null); // the winning side's best: kills, and the plant / defuse counts extra
+  const rk = mvp ? mvp.kills - mvp.rk0 : 0, line = mvp ? [rk ? `${rk} kill${rk > 1 ? 's' : ''}` : '', mvp.rdmg >= 1 ? `${Math.round(mvp.rdmg)} damage` : '', mvp.robj ? (w === SD.att ? 'planted' : 'defused') : ''].filter(Boolean).join(' · ') : ''; // ties go to the most damage, as in CS
   roundOver(w, why, mvp, line, hist); queue({ t: 'sd', k: 'end', w, why, m: mvp ? mvp.nid : -1, l: line, h: hist, d: by ? by.nid : -1 });
   checkEnd(); // (6 rounds: the match ends here)
 }
