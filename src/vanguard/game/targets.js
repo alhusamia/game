@@ -5,6 +5,7 @@ import { SND } from '../audio/sound.js';
 import { MODE } from '../config/modes.js';
 import { WEAPONS, falloff, partDmg, stats } from '../config/weapons.js';
 import { rnd } from '../core/util.js';
+import { keyOf } from '../config/keys.js';
 import { G, SLOT, W, cur, equip } from './loadout.js';
 import { scene } from '../render/scene.js';
 import { boxes } from '../world/builder.js';
@@ -56,7 +57,7 @@ export function targetsStep(h) {
     placeBox(t);
   }
 }
-// range controls: B next weapon, N suppressor on / off, endless ammo; a small stats panel
+// range controls (rebindable, config/keys.js): B next weapon, N suppressor on / off, endless ammo; a small stats panel
 const IDS = Object.keys(WEAPONS); let wi = 0, supp = false, panel = null;
 function give() { const g = stats(IDS[wi], supp ? { barrel: 'supp' } : undefined); SLOT[0] = { G: g, mag: g.mag, reserve: 999 }; if (cur === 0) { equip(0); SND.handle?.(g.id, 'in'); } }
 export function rangeStep(tap) {
@@ -65,7 +66,7 @@ export function rangeStep(tap) {
   if (tap('KeyN')) { supp = !supp; give(); }
   W.reserve = 999; for (const s of SLOT) s.reserve = 999;
   if (!panel) { panel = document.createElement('div'); panel.style.cssText = 'position:fixed;left:16px;top:50%;transform:translateY(-50%);font:13px/1.6 Inter,system-ui,sans-serif;color:#e8eaed;background:rgba(10,12,15,.55);padding:10px 14px;border-radius:8px;pointer-events:none;z-index:5'; document.body.append(panel); }
-  const html = `<b>FIRING RANGE</b><br>${G.full}${G.quiet ? ' · suppressed' : ''}<br><span style="opacity:.7">B next weapon · N suppressor · Q pistol</span><br>shots ${range.shots} · hits ${range.hits} · ${range.shots ? Math.round(range.hits / range.shots * 100) : 0}%<br>${range.last ? 'last: ' + range.last : ''}`;
+  const html = `<b>FIRING RANGE</b><br>${G.full}${G.quiet ? ' · suppressed' : ''}<br><span style="opacity:.7">${keyOf('rangeGun')} next weapon · ${keyOf('rangeSupp')} suppressor · ${keyOf('swap')} pistol</span><br>shots ${range.shots} · hits ${range.hits} · ${range.shots ? Math.round(range.hits / range.shots * 100) : 0}%<br>${range.last ? 'last: ' + range.last : ''}`;
   if (panel.dataset.h !== html) { panel.dataset.h = html; panel.innerHTML = html; }
 }
 export function rangeSign(x, z, text) { // distance board on a post, facing the firing line

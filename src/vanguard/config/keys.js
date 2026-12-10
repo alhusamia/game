@@ -7,8 +7,11 @@ export const ACTIONS = [
   ['reload', 'Reload', 'KeyR'], ['use', 'Plant / defuse', 'KeyE'], ['inspect', 'Inspect weapon', 'KeyF'], ['swap', 'Swap weapon', 'KeyQ'],
   ['primary', 'Primary weapon', 'Digit1'], ['secondary', 'Pistol', 'Digit2'], ['knife', 'Knife', 'Digit3'], ['frag', 'Frag grenade', 'Digit4'], ['smoke', 'Smoke grenade', 'Digit5'],
   ['ks1', 'Killstreak 1', 'Digit6'], ['ks2', 'Killstreak 2', 'Digit7'], ['ks3', 'Killstreak 3', 'Digit8'], ['board', 'Scoreboard', 'Tab'],
+  ['rangeGun', 'Firing Range: next gun', 'KeyB'], ['rangeSupp', 'Firing Range: suppressor', 'KeyN'],
 ].map(([id, label, ...def]) => ({ id, label, def }));
 
+// keys the browser keeps for itself (Ctrl+W / Cmd+W close the tab, F5 reloads, Esc frees the mouse): never bindable
+export const refused = code => /^(Control|Meta)(Left|Right)$|^Escape$|^F\d+$/.test(code);
 export const boundTo = a => S.keys?.[a.id] ? [S.keys[a.id]] : a.def;
 // a pressed key → the code the game reads: its action's default key; a default key moved off its action → null (does nothing); any other key passes through
 export function mapKey(code) {

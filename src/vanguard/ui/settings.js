@@ -2,7 +2,7 @@
 import { SND, applyVolume } from '../audio/sound.js';
 import { DEF, S, saveS } from '../core/settings.js';
 import { $ } from '../core/util.js';
-import { ACTIONS, bindKey, boundTo, keyName } from '../config/keys.js';
+import { ACTIONS, bindKey, boundTo, keyName, refused } from '../config/keys.js';
 import { renderClasses } from './loadout-editor.js';
 
 // settings panel (live preview, saved)
@@ -27,7 +27,7 @@ export function openSettings() {
     : min === undefined
     ? `<label class="set"><span>${label}<span class="sm">${desc}</span></span><span></span><input type="checkbox" data-k="${key}" ${S[key] ? 'checked' : ''}></label>`
     : `<label class="set"><span>${label}<span class="sm">${desc}</span></span><input type="range" data-k="${key}" min="${min}" max="${max}" step="${st}" value="${S[key]}"><output class="mono">${S[key]}</output></label>`).join('');
-  $('setRows').insertAdjacentHTML('beforeend', `<div class="set-h"><span class="h3">Controls</span><span class="sm">Click an action, then press its new key (Esc cancels)</span><button class="btn ghost" id="keyReset">Reset keys</button></div>`
+  $('setRows').insertAdjacentHTML('beforeend', `<div class="set-h"><span class="h3">Controls</span><span class="sm">Click an action, then press its new key (Esc cancels; Ctrl, Cmd and F-keys can't be used)</span><button class="btn ghost" id="keyReset">Reset keys</button></div>`
     + ACTIONS.map(a => `<div class="set"><span>${a.label}</span><button class="keybtn mono" data-a="${a.id}"></button></div>`).join(''));
   showKeys(); for (const b of $('setRows').querySelectorAll('.keybtn')) b.onclick = () => { SND.click(); grab = grab === b ? null : b; showKeys(); };
   $('keyReset').onclick = () => { SND.click(); S.keys = {}; saveS(); grab = null; showKeys(); };
@@ -42,6 +42,7 @@ const showKeys = () => { for (const b of $('setRows').querySelectorAll('.keybtn'
 addEventListener('keydown', e => {
   if (!grab || $('settings').classList.contains('hidden')) return;
   e.preventDefault(); e.stopImmediatePropagation();
+  if (e.code !== 'Escape' && refused(e.code)) { grab.textContent = `Can't use ${keyName(e.code)}`; return; } // still waiting for a key
   if (e.code !== 'Escape') { bindKey(grab.dataset.a, e.code); saveS(); }
   const b = grab; grab = null; showKeys(); b.focus();
 }, { capture: true });
