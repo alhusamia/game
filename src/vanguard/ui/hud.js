@@ -20,6 +20,7 @@ import { CHAT } from '../game/match.js';
 import { DIRS, numPool } from '../render/fx.js';
 import { camera } from '../render/scene.js';
 import { boardHTML } from './screens.js';
+import { NET } from '../net/net.js';
 import { MD, MW } from '../world/maps.js';
 import { boxes } from '../world/builder.js';
 
@@ -120,7 +121,7 @@ export function updateHUD(dt) {
     el.classList.toggle('enemy', !!p.enemy); el.textContent = `${p.enemy ? '◆ Enemy · ' : '◆ '}${Math.round(Math.hypot(p.x - camera.position.x, p.z - camera.position.z))} m`; el.style.opacity = op(Math.min(1, (5 - (match.time - p.t)) / 1));
   }
   for (const [p, el] of pingEl) if (!view.pings.includes(p) || view.muted.has(p.by.name) && !p.by.isPlayer || match.time - p.t >= 5) { el.remove(); pingEl.delete(p); }
-  if ((hudTick -= dt) <= 0 && !$('board').classList.contains('hidden')) { hudTick = .25; $('board').innerHTML = boardHTML(); }
+  if ((hudTick -= dt) <= 0 && !$('board').classList.contains('hidden')) { hudTick = .25; $('board').innerHTML = boardHTML() + (NET.client ? `<div class="sm mono" style="margin-top:8px;text-align:right">Ping to host: ${NET.ping ?? '–'} ms</div>` : ''); } // (a friend online: the round trip to the host, measured every 2 s)
   // minimap: north-up, team dots, enemies only while they fire
   sizeMinimap(); mm.drawImage(mmBg, 0, 0, 160, 120);
   const uav = KS.uav[player.team] > match.time;

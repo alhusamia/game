@@ -6,19 +6,21 @@ const loadPeer = () => import('peerjs').then(m => m.Peer); // loaded on first us
 export const PROTOCOL = 7, MAX_PLAYERS = 6;
 const PREFIX = 'vanguard-game-v1-', LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I: codes are read aloud and typed
 export const NET = {
-  on: false, host: false, client: false, code: '', myPid: '', peer: null, conns: new Map(), hostConn: null,
+  on: false, host: false, client: false, code: '', myPid: '', peer: null, conns: new Map(), hostConn: null, ping: null, pings: new Map(), /* ping: a friend's ms to the host; pings: the host's ms to each friend */
   onMessage: null, onPeerLeft: null, onHostLost: null, onStatus: null, // set by net/sync.js
 };
 const status = (s, err = false) => NET.onStatus?.(s, err);
 // heartbeat: a closed tab can take WebRTC half a minute to notice, so both sides say "still here" every 2 s and give up after 10 s of silence
 const heard = new Map(); let beat = 0;
-const got = (d, from) => { heard.set(from, performance.now()); if (d?.t !== 'hb') NET.onMessage?.(d, from); };
+const got = (d, from) => { heard.set(from, performance.now()); if (d?.t !== 'hb') return NET.onMessage?.(d, from);
+  if (typeof d.s === 'number') (NET.host ? NET.conns.get(from) : NET.hostConn)?.send({ t: 'hb', e: d.s }); // ping: each side stamps its beat, the other echoes the stamp
+  if (typeof d.e === 'number') { const ms = Math.round(performance.now() - d.e); if (NET.host) NET.pings.set(from, ms); else NET.ping = ms; } };
 function heartbeat() {
   clearInterval(beat); beat = setInterval(() => {
     if (!NET.on) return clearInterval(beat);
     const now = performance.now();
-    if (NET.client) { send({ t: 'hb' }); if (now - (heard.get('host') ?? now) > 10000) { const lost = NET.onHostLost; reset(); lost?.(); } }
-    else for (const [pid, c] of NET.conns) { if (c.open) c.send({ t: 'hb' }); if (now - (heard.get(pid) ?? now) > 10000) { NET.conns.delete(pid); try { c.close(); } catch { /* gone */ } NET.onPeerLeft?.(pid); } }
+    if (NET.client) { send({ t: 'hb', s: now }); if (now - (heard.get('host') ?? now) > 10000) { const lost = NET.onHostLost; reset(); lost?.(); } }
+    else for (const [pid, c] of NET.conns) { if (c.open) c.send({ t: 'hb', s: now }); if (now - (heard.get(pid) ?? now) > 10000) { NET.conns.delete(pid); try { c.close(); } catch { /* gone */ } NET.onPeerLeft?.(pid); } }
   }, 2000);
 }
 const newCode = () => Array.from({ length: 5 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
@@ -61,7 +63,7 @@ export function send(msg, pid) { // host: to one friend; client: to the host
 export function broadcast(msg, except) { if (NET.host) for (const [pid, c] of NET.conns) if (pid !== except && c.open) c.send(msg); }
 export function reset() { // leave: close every connection and the broker registration
   clearInterval(beat); heard.clear(); const peer = NET.peer;
-  Object.assign(NET, { on: false, host: false, client: false, code: '', myPid: '', peer: null, hostConn: null }); NET.conns.clear(); // flags off first: destroying fires the close handlers, which must see we left on purpose
+  Object.assign(NET, { on: false, host: false, client: false, code: '', myPid: '', peer: null, hostConn: null, ping: null }); NET.conns.clear(); NET.pings.clear(); // flags off first: destroying fires the close handlers, which must see we left on purpose
   try { peer?.destroy(); } catch { /* already gone */ }
 }
 export function brokerError(e) { // the PeerJS error types worth explaining to a player

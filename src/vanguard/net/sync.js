@@ -13,7 +13,7 @@ import { addPing, match } from '../core/state.js';
 import { V3, clamp, pick } from '../core/util.js';
 import { chars, makeChar, player } from '../game/characters.js';
 import { CLASSES, classWeapon } from '../game/loadout.js';
-import { CHAT, damage, endMatch, hurtFeedback, kill, showChat } from '../game/match.js';
+import { CHAT, damage, endMatch, hurtFeedback, kill, leftNote, showChat } from '../game/match.js';
 import { ksEvent, ksHost } from '../game/killstreaks.js';
 import { FLAGS, HILL, HILLS, kcEvent, sdEvent, sdSnap, sdSync, setFlag, setHill } from '../game/modes.js';
 import { k as held } from '../input/input.js';
@@ -147,7 +147,7 @@ function shotFx(c, end) { // someone else's shot, drawn here (like a bot's: rend
 NET.onMessage = (m, from) => { if (NET.host) hostMsg(m, from); else clientMsg(m); };
 NET.onPeerLeft = pid => { // host: a friend closed their game; mid-match their soldier carries on as a bot
   LOBBY.players = LOBBY.players.filter(p => p.pid !== pid); broadcast(lobbyMsg());
-  const c = chars.find(x => x.remote === pid); if (c) { c.remote = null; c.bot = true; c.aimHold = false; c.name += ' (bot)'; }
+  const c = chars.find(x => x.remote === pid); if (c) { c.remote = null; c.bot = true; c.aimHold = false; if (LOBBY.started) { leftNote(c); queue({ t: 'left', by: c.nid }); } else c.name += ' (bot)'; } // (mid-match: say so in everyone's kill feed)
   changed();
 };
 NET.onHostLost = () => { LOBBY.players = []; LOBBY.started = false; LOBBY.msg = 'The host left, so the match ended.'; LOBBY.err = true; restoreOffline(); changed(); hostGone(); };
@@ -226,6 +226,7 @@ function event(ev) { // host events, replayed on a friend's game
     else showAlive(v, ...ev.p);
   } else if (ev.t === 'shot') { const c = byNid(ev.c); if (c && c !== player) shotFx(c, ev.e); }
   else if (ev.t === 'sd') sdEvent(ev, byNid);
+  else if (ev.t === 'left') { const c = byNid(ev.by); if (c && c !== player && !c.name.endsWith(' (bot)')) { c.bot = true; leftNote(c); } }
   else if (ev.t === 'chat') { const by = byNid(ev.by); if (by && by !== player && by.team === player.team && Number.isInteger(ev.i) && CHAT[ev.i]) showChat(by, ev.i); }
   else if (ev.t === 'ping') { const by = byNid(ev.by); if (by && by !== player && by.team === player.team && Array.isArray(ev.p)) { addPing(+ev.p[0] || 0, +ev.p[1] || 0, by, ev.e === 1); SND.click(); } }
   else if (ev.t === 'kc') kcEvent(ev, byNid);

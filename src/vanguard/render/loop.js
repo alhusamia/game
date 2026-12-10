@@ -47,7 +47,7 @@ const LONG_SPRINT = [-.15, .35, .55], PISTOL_SPRINT = [.3, .1, .2]; // sprint ca
 const DYN = { scale: 1, max: Math.min(devicePixelRatio, 1.5), ema: 16, t: 0, gfx: S.gfx };
 function adaptRes(dt) {
   DYN.ema += (dt * 1000 - DYN.ema) * .05; if ((DYN.t += dt) < 1) return; DYN.t = 0;
-  $('fps').hidden = !S.fps; $('fps').textContent = `${Math.round(1000 / DYN.ema)} FPS`; // Settings → FPS counter (updated once a second)
+  $('fps').hidden = !S.fps; $('fps').textContent = `${Math.round(1000 / DYN.ema)} FPS` + (NET.client && NET.ping != null ? ` · ${NET.ping} ms` : ''); // Settings → FPS counter (updated once a second)
   if (S.gfx && DYN.scale <= .55 && DYN.ema > 22) { S.gfx = false; saveS(); banner('RUNNING SLOW · HIGH QUALITY GRAPHICS OFF'); } // still slow at the lowest resolution: drop AO + bloom (they also draw the scene a second time); Settings turns it back on
   const s = clamp(DYN.ema > 22 ? DYN.scale - .1 : DYN.ema < 17.5 ? DYN.scale + .05 : DYN.scale, .55, 1);
   if (Math.abs(s - DYN.scale) < .01 && DYN.gfx === S.gfx) return;
