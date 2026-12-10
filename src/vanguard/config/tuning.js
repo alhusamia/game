@@ -9,7 +9,7 @@ export const MELEE = { range: 2.1, cone: 38, lunge: 3.4, lungeSpeed: 9, stop: 1.
 export const SMOKE = { count: 1, fuse: 1.2, life: 15, radius: 3.4, grow: 1.5, fade: 3.5 }; // smoke grenade (H): pops after fuse s, a cloud bots can't see through for life s
 export const GRENADE = { count: 2, fuse: 3, speed: 15, up: 3.5, radius: 8, kill: 2.5, damage: 200, time: .85, releaseAt: .56 }; // kill: inside this a blast is always lethal
 export const RULES = { teamSize: 6, scoreLimit: 75, timeLimit: 600, respawn: 3, protect: 1.2, protectFallback: 2, assistWindow: 8, regenDelay: 3, regenRate: 75 };
-export const XP = { kill: 100, headshot: 25, assist: 50, win: 500, loss: 150, completion: 100, firstKill: 50, revenge: 25, streak5: 100, cap: 150, tag: 50, deny: 25, daily: 750 };
+export const XP = { kill: 100, headshot: 25, assist: 50, win: 500, loss: 150, completion: 100, firstKill: 50, revenge: 25, longshot: 25, clutch: 150, streak5: 100, cap: 150, tag: 50, deny: 25, daily: 750 };
 // daily challenge: one goal per local day, the same for everyone that day; progress adds up over the day's matches (m: what you did in one match)
 export const DAILY = [
   { text: 'Get 5 headshot kills', goal: 5, n: m => m.heads }, { text: 'Get 25 kills', goal: 25, n: m => m.kills }, { text: 'Win 2 matches', goal: 2, n: m => m.win ? 1 : 0 },

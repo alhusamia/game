@@ -85,7 +85,7 @@ export function resetMode() {
   for (const t of TAGS) scene.remove(t.mesh); TAGS.length = 0; tagN = 0;
   for (const f of FLAGS) { Object.assign(f, { owner: -1, capTeam: -1, prog: 0 }); flagColor(f); } DOM.acc = 0;
   if (HILLS.length) { setHill(0); HILL.acc = 0; }
-  if (SDM) { Object.assign(SD, { att: Math.random() < .5 ? 0 : 1, round: 0, post: 0, hist: [] }); newRound(); }
+  if (SDM) { Object.assign(SD, { att: Math.random() < .5 ? 0 : 1, round: 0, post: 0, hist: [], clutchR: -1 }); newRound(); }
 }
 export function setFlag(f, owner, capTeam, prog) { const re = f.owner !== owner; Object.assign(f, { owner, capTeam, prog }); if (re) flagColor(f); } // online: the host's flag state
 function flagColor(f) { const c = f.owner < 0 ? 0xffffff : new THREE.Color(TEAMCOL[f.owner]).getHex(); f.ring.material.color.setHex(c); f.disc.material.color.setHex(c); f.icon.material.color.setHex(c); }
@@ -200,6 +200,7 @@ export const dmgReport = () => rep('Damage given', view.life.given) + rep('Damag
 function roundOver(w, why, mvp, line, hist) { // the result card (mvp: a soldier or null)
   SD.post = SDR.post; SD.hist = hist; for (const c of chars) c.act = 0;
   const me = w === player.team; me ? SND.ready() : SND.click();
+  if (me && SD.clutchR === SD.round) { match.clutches = (match.clutches || 0) + 1; banner('CLUTCH'); } // you were the last one alive and your side still won
   const strip = hist.map(t => `<i style="background:${TEAMCOL[t]}${t === player.team ? '' : ';opacity:.7'}"></i>`).join(''); // every round so far, in your colour or theirs
   $('center').innerHTML = `<div class="display" style="color:var(${me ? '--accent' : '--danger'})">ROUND ${me ? 'WON' : 'LOST'}</div><div class="label">${esc(why)}</div>` +
     `<div class="sd-card">${mvp && line ? `<div class="sd-mvp"><span class="label">Round MVP</span><b class="${mvp.team ? 'tb' : 'ta'}">${esc(mvp.name)}</b><span>${esc(line)}</span></div>` : ''}<div class="sd-hist">${strip}</div><div class="dmgrep">${dmgReport()}</div></div>`;
@@ -218,8 +219,12 @@ export function sdTick(h) { // both sides: the fuse burning (a friend's is corre
   if (B.t <= 1.5 && !B.alarm) { B.alarm = true; bombMesh.userData.led.visible = true; SND.bomb('alarm', B.pos); }
 }
 const alive = t => chars.filter(c => c.alive && c.team === t).length;
+function lastAlive() { // you, the last of your side against the rest: say so once a round (win it from here: CLUTCH). shortcut: offline and host only, a friend online never gets it
+  if (!player.alive || SD.clutchR === SD.round || alive(player.team) !== 1) return; const n = alive(1 - player.team); if (!n) return;
+  SD.clutchR = SD.round; banner(`LAST ONE ALIVE · 1v${n}`, true); }
 function sdStep(h) {
   if (SD.post > 0) { if ((SD.post -= h) <= 0) nextRound(); return; }
+  lastAlive();
   const B = SD.bomb;
   if (B) {
     sdTick(h);

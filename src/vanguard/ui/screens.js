@@ -195,7 +195,7 @@ export function showResults() {
   for (const b of $('rMaps').querySelectorAll('button')) b.onclick = () => { S.map = b.dataset.id; saveS(); SND.click(); sessionStorage.vgDeploy = '1'; location.reload(); }; // maps are built at load
   $('again').disabled = NET.client; $('again').textContent = NET.client ? 'WAITING FOR HOST' : 'PLAY AGAIN';
   const rows = [['Daily challenge', dl.done && !was ? XP.daily : 0], ['Kills', P.kills * XP.kill], ['Headshots', P.headshots * XP.headshot], ['Assists', P.assists * XP.assist], [win ? 'Match win' : 'Match loss', win ? XP.win : XP.loss],
-    ['Match completion', XP.completion], ['First blood', match.firstKill === P ? XP.firstKill : 0], ['Revenge', (match.revenge || 0) * XP.revenge], ['5-kill streak', P.best >= 5 ? XP.streak5 : 0], ['Flag captures', P.caps * XP.cap], ['Kills confirmed', P.tags * XP.tag], ['Kills denied', P.denies * XP.deny]].filter(r => r[1] > 0);
+    ['Match completion', XP.completion], ['First blood', match.firstKill === P ? XP.firstKill : 0], ['Revenge', (match.revenge || 0) * XP.revenge], ['Longshots', (match.longshots || 0) * XP.longshot], ['Clutch rounds', (match.clutches || 0) * XP.clutch], ['5-kill streak', P.best >= 5 ? XP.streak5 : 0], ['Flag captures', P.caps * XP.cap], ['Kills confirmed', P.tags * XP.tag], ['Kills denied', P.denies * XP.deny]].filter(r => r[1] > 0);
   const total = rows.reduce((s, r) => s + r[1], 0);
   $('rRows').innerHTML = rows.map((r, i) => `<div class="xprow" style="animation-delay:${i * 60}ms"><span>${r[0]}</span><span class="mono">+${r[1]}</span></div>`).join('');
   // count-up over 800 ms, then fill the level bar (and roll levels)
