@@ -7,28 +7,32 @@ import { renderClasses } from './loadout-editor.js';
 
 // settings panel (live preview, saved)
 const SET_ROWS = [
+  'Mouse & aim', // (a heading)
   ['sens', 'Sensitivity', 'How fast the camera turns with the mouse', .1, 5, .05],
   ['ads', 'ADS sensitivity', 'Multiplier while aiming down sights', .1, 2, .05],
   ['scopeSens', 'Scope sensitivity', 'Multiplier while looking through a marksman or sniper scope (they zoom much further, so many players want it lower)', .1, 2, .05],
   ['fov', 'Field of view', 'Horizontal field of view in degrees', 70, 110, 1],
+  ['invert', 'Invert Y', 'Moving the mouse up looks down'],
+  ['adsToggle', 'Toggle aim', 'Press aim once to aim down sights and again to stop, instead of holding it'],
+  'Sound', // (a heading)
   ['volume', 'Master volume', 'Overall game volume', 0, 1, .05],
   ['sfxVol', 'Effects volume', 'Guns, footsteps, explosions and the world', 0, 1, .05],
   ['uiVol', 'Menu & cues volume', 'Menu clicks, the countdown and the match-end jingles', 0, 1, .05],
-  ['allGuns', 'Free weapons', 'Every gun unlocked, whatever your level: pick any of them for a class in Loadouts'],
-  ['adsToggle', 'Toggle aim', 'Press aim once to aim down sights and again to stop, instead of holding it'],
+  ['hitSnd', 'Hit sound', 'The sound when your shot lands', { classic: 'Classic', tick: 'Sharp tick', off: 'Off' }],
+  'Movement & weapons', // (a heading)
   ['sprintToggle', 'Toggle sprint', 'Press sprint once while moving forward to run until you stop, aim or fire, instead of holding it'],
   ['crouchToggle', 'Toggle crouch', 'Press crouch once to stay down and again to stand, instead of holding it'],
-  ['invert', 'Invert Y', 'Moving the mouse up looks down'],
+  ['allGuns', 'Free weapons', 'Every gun unlocked, whatever your level: pick any of them for a class in Loadouts'],
+  'Screen', // (a heading)
   ['motion', 'Camera motion', 'How much the view bobs, leans and dips as you move (%)', 0, 100, 5],
   ['flash', 'Flashes', 'Brightness of muzzle flashes, explosion light and the killcam flash. Lower it if bright flashes bother you (%)', 0, 100, 5],
   ['shake', 'Camera shake', 'Small screen shake when firing and taking damage'],
-  ['hitSnd', 'Hit sound', 'The sound when your shot lands', { classic: 'Classic', tick: 'Sharp tick', off: 'Off' }],
-  ['feedMine', 'Kill feed: only yours', 'The kill feed lists only your kills and your deaths'],
   ['dmgNums', 'Damage numbers', 'Show the damage over a target or enemy as you hit them'],
   ['killcam', 'Headshot killcam', 'Slow-motion bullet camera on a headshot kill (offline only)'],
-  ['gfx', 'High quality graphics', 'Ambient occlusion and bloom. Turn off if the game stutters'],
+  ['feedMine', 'Kill feed: only yours', 'The kill feed lists only your kills and your deaths'],
   ['mmBig', 'Large minimap', 'The minimap at one and a half times the size'],
   ['fps', 'FPS counter', 'Frames per second at the bottom of the screen during a match'],
+  ['gfx', 'High quality graphics', 'Ambient occlusion and bloom. Turn off if the game stutters'],
 ];
 const XCOL = { white: '#F2F3F5', green: '#3BE36B', yellow: '#F5D90A', cyan: '#2FD9E8', red: '#FF4040' };
 const XH_ROWS = [
@@ -58,7 +62,7 @@ export function openSettings() {
   if ($('settings').classList.contains('hidden')) opener = document.activeElement; $('settings').classList.remove('hidden'); grab = null;
   $('setTabs').innerHTML = TABS.map(([id, name]) => `<button role="tab" aria-pressed="${id === tab}" aria-selected="${id === tab}" data-t="${id}">${name}</button>`).join('');
   for (const b of $('setTabs').children) b.onclick = () => { SND.click(); tab = b.dataset.t; openSettings(); $('setTabs').querySelector(`[data-t=${tab}]`).focus(); };
-  $('setRows').innerHTML = tab === 'general' ? SET_ROWS.map(row).join('')
+  $('setRows').innerHTML = tab === 'general' ? SET_ROWS.map(r => typeof r === 'string' ? `<div class="set-h"><span class="h3">${r}</span></div>` : row(r)).join('')
     : tab === 'cross' ? `<div class="set-h"><span class="h3">Crosshair</span><span class="sm">Preview below; it updates as you change it</span><button class="btn ghost" id="xReset">Reset crosshair</button></div><div id="xPrev" aria-hidden="true"><div class="xh"><i></i><i></i><i></i><i></i><b></b></div></div><div id="xSlots" style="display:flex;align-items:center;gap:8px;padding:6px 0 10px"><span class="sm" style="flex:1">Saved crosshairs</span><span class="sm">Use</span><span class="seg">${[0, 1, 2].map(i => `<button data-xl="${i}" aria-label="Use saved crosshair ${i + 1}"${S.xSlots?.[i] ? '' : ' disabled'}>${i + 1}</button>`).join('')}</span><span class="sm">Save to</span><span class="seg">${[0, 1, 2].map(i => `<button data-xs="${i}" aria-label="Save this crosshair to ${i + 1}">${i + 1}</button>`).join('')}</span></div>` + XH_ROWS.map(row).join('')
     : `<div class="set-h"><span class="h3">Controls</span><span class="sm">Click an action, then press its new key or mouse button (Esc cancels; Ctrl, Cmd and F-keys can't be used)</span><button class="btn ghost" id="keyReset">Reset keys</button></div>`
       + ACTIONS.map(a => `<div class="set"><span>${a.label}</span><button class="keybtn mono" data-a="${a.id}"></button></div>`).join('');
