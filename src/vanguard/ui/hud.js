@@ -8,6 +8,7 @@ import { keyOf } from '../config/keys.js';
 import { match, view } from '../core/state.js';
 import { S } from '../core/settings.js';
 import { $, DEG, V3, angDiff, clamp } from '../core/util.js';
+import { nades } from '../game/grenades.js';
 import { chars, player } from '../game/characters.js';
 import { KS } from '../game/killstreaks.js';
 import { G, MYSTREAKS, W, has, streakCost } from '../game/loadout.js';
@@ -75,6 +76,10 @@ export function updateHUD(dt) {
   const spread = currentSpread() * DEG / 2, gap = S.xFixed ? S.xGap : Math.max(S.xGap, Math.tan(spread) / Math.tan(camera.fov * DEG / 2) * innerHeight / 2);
   put('cross', '--gap', gap.toFixed(1) + 'px'); put('cross', 'opacity', op(P.alive && !P.sprinting && W.switchT <= 0 && !(KS.chopper || KS.missile) ? 1 - W.ads : 0)); for (const id of ['ammo', 'streak', 'health']) put(id, 'opacity', (KS.chopper || KS.missile || view.spec) ? '0' : '1');
   view.hitT -= dt; put('hitm', 'opacity', view.hitT > 0 ? '1' : '0'); put('hitm', 'transform', `scale(${view.hitT > .06 ? 1.15 : 1})`);
+  { let near = null, nd = GRENADE.radius; // grenade warning: the nearest live frag in blast range that isn't a teammate's, shown on a ring around the crosshair
+    for (const n of nades) { const d = n.kind === 'frag' && n.by && (n.by === P || foe(n.by, P)) ? n.pos.distanceTo(P.pos) : 99; if (d < nd) { nd = d; near = n; } }
+    put('nadeWarn', 'opacity', near && P.alive ? op(.55 + .45 * (1 - nd / GRENADE.radius)) : '0');
+    if (near) { const a = -angDiff(Math.atan2(-(near.pos.x - P.pos.x), -(near.pos.z - P.pos.z)), P.yaw), b = $('nadeWarn').firstChild; b.style.transform = `rotate(${a}rad)`; b.firstChild.style.transform = `rotate(${-a}rad)`; } } // (the icon itself stays upright)
   const arrows = $('dmgDir').children; for (let i = 0; i < arrows.length; i++) { const d = DIRS[i], s = arrows[i].style; // (bearing from you to the hit's source, against where you face now)
     if (!d || d.t <= 0 || !P.alive) { if (s.opacity !== '0') s.opacity = '0'; continue; } d.t -= dt;
     s.transform = `rotate(${-angDiff(Math.atan2(-(d.x - P.pos.x), -(d.z - P.pos.z)), P.yaw)}rad) scale(${d.k})`; s.opacity = op(clamp(d.t / .6, 0, 1)); }
