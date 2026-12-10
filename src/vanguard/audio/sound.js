@@ -9,7 +9,7 @@ import { A, camera } from '../render/scene.js';
 // =====================================================================
 const AC = new (window.AudioContext || window.webkitAudioContext)();
 const master = AC.createGain(); master.connect(AC.destination);
-const sfx = AC.createGain(), muffle = AC.createBiquadFilter(); muffle.frequency.value = 20000; sfx.connect(muffle).connect(master); // muffle: low health closes it (setMuffle)
+const sfx = AC.createGain(), muffle = AC.createBiquadFilter(); muffle.frequency.value = 20000; const fxOut = AC.createGain(); sfx.connect(muffle).connect(fxOut).connect(master); // fxOut: Settings → Effects volume (after the muffle, so the echo and ambience follow it too) // muffle: low health closes it (setMuffle)
 const uiBus = AC.createGain(); uiBus.gain.value = .8; uiBus.connect(master);
 const musicBus = AC.createGain(); musicBus.gain.value = .6; musicBus.connect(master);
 // Reverb: tails sent to `verb` play through the outdoor or the small-room impulse; indoors, everything on sfx also gets
@@ -54,7 +54,7 @@ let ambOn = false; const AMB = .45;
 export function setAmbience(on) { if (on === ambOn) return; ambOn = on; amb.gain.cancelScheduledValues(AC.currentTime); amb.gain.setTargetAtTime(on ? AMB : 0, AC.currentTime, on ? .8 : .25); }
 export function duckAmbience() { if (!ambOn) return; const t = AC.currentTime; amb.gain.cancelScheduledValues(t); amb.gain.setTargetAtTime(AMB * .4, t, .01); amb.gain.setTargetAtTime(AMB, t + .08, .5); }
 export const audio = { AC, master, sfx, verb }; // weapon voices (guns.js) and dev recording build on these
-export const applyVolume = () => { master.gain.value = S.volume; };
+export const applyVolume = () => { master.gain.value = S.volume; fxOut.gain.value = S.sfxVol; uiBus.gain.value = .8 * S.uiVol; musicBus.gain.value = .6 * S.uiVol; }; // effects: guns, steps, blasts (and their echo); menu & cues: clicks, countdown, results jingles
 applyVolume();
 const unlock = () => { if (AC.state !== 'running') AC.resume(); };
 addEventListener('pointerdown', unlock); addEventListener('keydown', unlock);

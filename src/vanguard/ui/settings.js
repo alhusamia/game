@@ -12,6 +12,8 @@ const SET_ROWS = [
   ['scopeSens', 'Scope sensitivity', 'Multiplier while looking through a marksman or sniper scope (they zoom much further, so many players want it lower)', .1, 2, .05],
   ['fov', 'Field of view', 'Horizontal field of view in degrees', 70, 110, 1],
   ['volume', 'Master volume', 'Overall game volume', 0, 1, .05],
+  ['sfxVol', 'Effects volume', 'Guns, footsteps, explosions and the world', 0, 1, .05],
+  ['uiVol', 'Menu & cues volume', 'Menu clicks, the countdown and the match-end jingles', 0, 1, .05],
   ['allGuns', 'Free weapons', 'Every gun unlocked, whatever your level: pick any of them for a class in Loadouts'],
   ['adsToggle', 'Toggle aim', 'Press aim once to aim down sights and again to stop, instead of holding it'],
   ['invert', 'Invert Y', 'Moving the mouse up looks down'],
