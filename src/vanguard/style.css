@@ -212,6 +212,7 @@ tr.me td{background:var(--accent-soft)}
 body.hc #minimap,body.hc #health,body.hc #ammo,body.hc #cross{display:none} /* hardcore */
 #fps{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font-size:12px;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000}
 #nadeWarn{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0}#nadeWarn b{position:absolute;left:-17px;top:-127px;width:34px;height:34px;transform-origin:17px 127px;display:grid;place-items:center;border-radius:50%;background:rgba(11,13,16,.75);border:2px solid var(--danger);color:var(--danger)}
+.kf .kd{margin-left:6px;font-size:11px;opacity:.7;font-family:var(--mono,monospace)}
 #rMaps{display:flex;gap:8px;align-items:center;margin-left:16px}#rMaps[hidden]{display:none}
 #firstCard.out{opacity:0}#firstCard[hidden]{display:none}
 #banner{position:absolute;top:126px;left:50%;transform:translateX(-50%);padding:8px 18px;border-radius:var(--r-md);background:rgba(11,13,16,.82);border:1px solid var(--amber);color:var(--amber);font-weight:700;letter-spacing:.12em;font-size:14px;opacity:0;white-space:nowrap}

@@ -105,10 +105,11 @@ export function showChat(by, i) { // a teammate's (or your) quick chat line, in 
 }
 function feed(k, v, head, src) {
   if (S.feedMine && !k.isPlayer && !v.isPlayer) return; // Settings: only yours
+  const dist = k.isPlayer && !src ? Math.round(k.pos.distanceTo(v.pos)) : 0; // your gun kills from 15 m out show how far
   const el = document.createElement('div'); el.className = 'kf';
   const nm = c => `<span class="${c.team ? 'tb' : 'ta'} ${c.isPlayer ? 'me' : ''}">${esc(c.name)}</span>`;
   const gun = !src && (k.isPlayer ? G : k.G || WEAPONS.ar), pic = gun && silhouettes[gun.id]; // a gun kill shows the gun's silhouette, as in CS; knife, grenade and streak kills keep their names
-  el.innerHTML = `${nm(k)}<span class="w">${pic ? `<img class="wi" src="${pic}" alt="${esc(gun.name)}" title="${esc(gun.name)}">` : src === 'knife' ? 'Combat knife' : src === 'frag' ? 'Frag grenade' : src === 'bomb' ? 'Bomb' : src ? STREAKS[src].name : gun.name}${head ? HS_ICON : ''}</span>${nm(v)}`;
+  el.innerHTML = `${nm(k)}<span class="w">${pic ? `<img class="wi" src="${pic}" alt="${esc(gun.name)}" title="${esc(gun.name)}">` : src === 'knife' ? 'Combat knife' : src === 'frag' ? 'Frag grenade' : src === 'bomb' ? 'Bomb' : src ? STREAKS[src].name : gun.name}${head ? HS_ICON : ''}</span>${nm(v)}${dist >= 15 ? `<span class="kd">${dist} m</span>` : ''}`;
   $('feed').prepend(el); while ($('feed').children.length > 4) $('feed').lastChild.remove();
   setTimeout(() => el.style.opacity = '0', 4600); setTimeout(() => el.remove(), 5000);
 }
