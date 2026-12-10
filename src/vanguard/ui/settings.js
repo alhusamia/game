@@ -37,23 +37,27 @@ const row = ([key, label, desc, min, max, st]) => typeof min === 'object'
   : min === undefined
   ? `<label class="set"><span>${label}<span class="sm">${desc}</span></span><span></span><input type="checkbox" data-k="${key}" ${S[key] ? 'checked' : ''}></label>`
   : `<label class="set"><span>${label}<span class="sm">${desc}</span></span><input type="range" data-k="${key}" min="${min}" max="${max}" step="${st}" value="${S[key]}"><output class="mono">${S[key]}</output></label>`;
-let opener = null;
+let opener = null, grab = null;
+const TABS = [['general', 'General'], ['cross', 'Crosshair'], ['keys', 'Controls']];
+let tab = 'general';
 export function openSettings() {
-  if ($('settings').classList.contains('hidden')) opener = document.activeElement; $('settings').classList.remove('hidden');
-  $('setRows').innerHTML = SET_ROWS.map(row).join('');
-  $('setRows').insertAdjacentHTML('beforeend', `<div class="set-h"><span class="h3">Crosshair</span><span class="sm">Preview below; it updates as you change it</span><button class="btn ghost" id="xReset">Reset crosshair</button></div><div id="xPrev" aria-hidden="true"><div class="xh"><i></i><i></i><i></i><i></i><b></b></div></div>` + XH_ROWS.map(row).join(''));
-  applyCross(); $('xReset').onclick = () => { SND.click(); for (const [k] of XH_ROWS) S[k] = DEF[k]; saveS(); openSettings(); };
-  $('setRows').insertAdjacentHTML('beforeend', `<div class="set-h"><span class="h3">Controls</span><span class="sm">Click an action, then press its new key (Esc cancels; Ctrl, Cmd and F-keys can't be used)</span><button class="btn ghost" id="keyReset">Reset keys</button></div>`
-    + ACTIONS.map(a => `<div class="set"><span>${a.label}</span><button class="keybtn mono" data-a="${a.id}"></button></div>`).join(''));
+  if ($('settings').classList.contains('hidden')) opener = document.activeElement; $('settings').classList.remove('hidden'); grab = null;
+  $('setTabs').innerHTML = TABS.map(([id, name]) => `<button role="tab" aria-pressed="${id === tab}" aria-selected="${id === tab}" data-t="${id}">${name}</button>`).join('');
+  for (const b of $('setTabs').children) b.onclick = () => { SND.click(); tab = b.dataset.t; openSettings(); $('setTabs').querySelector(`[data-t=${tab}]`).focus(); };
+  $('setRows').innerHTML = tab === 'general' ? SET_ROWS.map(row).join('')
+    : tab === 'cross' ? `<div class="set-h"><span class="h3">Crosshair</span><span class="sm">Preview below; it updates as you change it</span><button class="btn ghost" id="xReset">Reset crosshair</button></div><div id="xPrev" aria-hidden="true"><div class="xh"><i></i><i></i><i></i><i></i><b></b></div></div>` + XH_ROWS.map(row).join('')
+    : `<div class="set-h"><span class="h3">Controls</span><span class="sm">Click an action, then press its new key (Esc cancels; Ctrl, Cmd and F-keys can't be used)</span><button class="btn ghost" id="keyReset">Reset keys</button></div>`
+      + ACTIONS.map(a => `<div class="set"><span>${a.label}</span><button class="keybtn mono" data-a="${a.id}"></button></div>`).join('');
+  $('settings').querySelector('.panel').scrollTop = 0;
+  applyCross(); if ($('xReset')) $('xReset').onclick = () => { SND.click(); for (const [k] of XH_ROWS) S[k] = DEF[k]; saveS(); openSettings(); };
   showKeys(); for (const b of $('setRows').querySelectorAll('.keybtn')) b.onclick = () => { SND.click(); grab = grab === b ? null : b; showKeys(); };
-  $('keyReset').onclick = () => { SND.click(); S.keys = {}; saveS(); grab = null; showKeys(); };
+  if ($('keyReset')) $('keyReset').onclick = () => { SND.click(); S.keys = {}; saveS(); grab = null; showKeys(); };
   for (const el of $('setRows').querySelectorAll('input, select')) el.oninput = () => {
     S[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.tagName === 'SELECT' ? el.value : +el.value; if (el.nextElementSibling) el.nextElementSibling.textContent = el.value; saveS(); applyVolume(); applyCross(); if (el.dataset.k === 'allGuns') renderClasses(); // (the class cards' "unlocks at level" lines)
   };
-  $('setRows').querySelector('input').focus();
+  $('setRows').querySelector('input, select, button').focus();
 }
 // key bindings: the button waiting for a key shows "Press a key"; that key is taken before anything else sees it (Esc only cancels)
-let grab = null;
 const showKeys = () => { for (const b of $('setRows').querySelectorAll('.keybtn')) { const a = ACTIONS.find(x => x.id === b.dataset.a); b.textContent = b === grab ? 'Press a key' : keyName(boundTo(a)[0]); b.setAttribute('aria-pressed', b === grab); b.setAttribute('aria-label', `${a.label}: ${b.textContent}`); } };
 addEventListener('keydown', e => {
   if (!grab || $('settings').classList.contains('hidden')) return;
