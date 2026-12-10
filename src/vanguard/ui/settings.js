@@ -46,11 +46,14 @@ const SET_ROWS = [
   ['feedTime', 'Kill feed time', 'How long each kill stays in the kill feed (s)', 2, 10, 1],
   ['medalPops', 'Medal pop-ups', 'Show Buzzkill, No-scope, Point blank, Comeback and Avenger under the crosshair, with a chime (they count in Records either way)'],
   ['hud', 'HUD size', 'Size of the minimap, score, kill feed, health and ammo (%)', 75, 130, 5],
+  ['hudOp', 'HUD opacity', 'How solid the ammo, health, score, kill feed and streak panels are (%)', 30, 100, 5],
   ['lowFx', 'Low-health effects', 'Red screen edges, muffled sound and a heartbeat when your health is low'],
   ['compass', 'Compass', 'A strip at the top of the screen showing which way you face (north is up on the minimap)'],
+  ['mateNames', 'Teammate names', 'Names over teammates within 25 m'],
   ['mmBig', 'Large minimap', 'The minimap at one and a half times the size'],
   ['mmOp', 'Minimap opacity', 'How solid the minimap is: lower lets you see the game through it (%)', 30, 100, 5],
   ['fps', 'FPS counter', 'Frames per second at the bottom of the screen during a match'],
+  ['clock', 'Clock', 'The time of day at the bottom of the screen during a match (with the FPS counter if it is on)'],
   ['gfx', 'High quality graphics', 'Ambient occlusion and bloom. Turn off if the game stutters'],
 ];
 const XCOL = { white: '#F2F3F5', green: '#3BE36B', yellow: '#F5D90A', cyan: '#2FD9E8', red: '#FF4040', magenta: '#FF4FD8' };
@@ -74,7 +77,7 @@ export function readCross(code) { // 'VX' + base64 JSON → the crosshair settin
     if (a && typeof a === 'object') { if (typeof v === 'string' && v in a) out[k] = v; } else if (typeof a === 'number') { if (Number.isFinite(v)) out[k] = Math.min(hi, Math.max(a, Math.round(v / st) * st)); } else if (typeof v === 'boolean') out[k] = v; }
   return Object.keys(out).length ? out : null;
 }
-export function applyCross() { for (const id of ['minimap', 'topc', 'objs', 'feed', 'health', 'ammo', 'streak']) $(id).style.zoom = (S.hud ?? 100) / 100; $('minimap').style.opacity = (S.mmOp ?? 90) / 100; // Settings → Minimap opacity // Settings → HUD size (the crosshair keeps its own size settings)
+export function applyCross() { for (const id of ['minimap', 'topc', 'objs', 'feed', 'health', 'ammo', 'streak']) $(id).style.zoom = (S.hud ?? 100) / 100; for (const id of ['topc', 'objs', 'feed']) $(id).style.opacity = (S.hudOp ?? 100) / 100; $('minimap').style.opacity = (S.mmOp ?? 90) / 100; // Settings → Minimap opacity // Settings → HUD size (the crosshair keeps its own size settings)
  // CSS variables on the page root drive both the match crosshair and the preview
   const r = document.documentElement.style; r.setProperty('--xc', XCOL[S.xColor] || XCOL.white); r.setProperty('--xl', S.xLen + 'px'); r.setProperty('--xt', S.xThick + 'px'); r.setProperty('--hc', XCOL[S.xHit] || XCOL.white);
   document.documentElement.classList.toggle('xdot', !!S.xDot); document.documentElement.classList.toggle('xline', !!S.xOutline); document.documentElement.classList.toggle('xtee', !!S.xT); document.documentElement.classList.toggle('nohit', S.xHit === 'off'); $('xPrev')?.firstElementChild.style.setProperty('--gap', S.xGap + 'px'); if ($('xPrev')) $('xPrev').firstElementChild.style.opacity = (S.xOp ?? 100) / 100;

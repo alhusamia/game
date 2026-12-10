@@ -81,7 +81,7 @@ export function updateHUD(dt) {
   if (filt !== lastFilter) { lastFilter = filt; $('game').style.filter = filt; }
   // crosshair gap follows the real spread cone
   const spread = currentSpread() * DEG / 2, gap = S.xFixed ? S.xGap : Math.max(S.xGap, Math.tan(spread) / Math.tan(camera.fov * DEG / 2) * innerHeight / 2);
-  put('cross', '--gap', gap.toFixed(1) + 'px'); put('cross', 'opacity', op(P.alive && !P.sprinting && W.switchT <= 0 && !(KS.chopper || KS.missile) ? (1 - W.ads) * (S.xOp ?? 100) / 100 : 0)); for (const id of ['ammo', 'streak', 'health']) put(id, 'opacity', (KS.chopper || KS.missile || view.spec) ? '0' : '1'); // (crosshair: Settings → Crosshair → Opacity)
+  put('cross', '--gap', gap.toFixed(1) + 'px'); put('cross', 'opacity', op(P.alive && !P.sprinting && W.switchT <= 0 && !(KS.chopper || KS.missile) ? (1 - W.ads) * (S.xOp ?? 100) / 100 : 0)); for (const id of ['ammo', 'streak', 'health']) put(id, 'opacity', (KS.chopper || KS.missile || view.spec) ? '0' : String((S.hudOp ?? 100) / 100)); // (crosshair: Settings → Crosshair → Opacity)
   put('compass', 'display', S.compass && P.alive ? '' : 'none'); if (S.compass && P.alive) { const hd = ((-P.yaw * 180 / Math.PI) % 360 + 360) % 360; put('compassS', 'transform', `translateX(${Math.round(120 - (hd + 180) * 2)}px)`); } // heading: 0 = north (-z, the minimap's top), clockwise
   { let at = null; if (P.alive) { const e = eye(P), d = fromAngles(P.yaw, P.pitch); // who you're aiming at: the aim line passes within ~0.4 m of a visible soldier's chest or head (up to 120 m)
     for (const c of chars) { if (at || c === P || !c.alive) continue; for (const pt of [chest(c), eye(c)]) { const to = pt.clone().sub(e), t = to.dot(d); if (t > 0 && t < 120 && to.addScaledVector(d, -t).length() < .4 && seen(e, pt)) { at = c; break; } } } }
@@ -118,7 +118,7 @@ export function updateHUD(dt) {
     const top = c.mesh?.visible && c.mesh.userData.B.HeadTop_End; // the model's real head top (crouching, leaning); else standing height
     t.a = clamp(t.a + (on ? dt : -dt) / .2, 0, 1); (top ? _p.setFromMatrixPosition(top.matrixWorld) : _p.set(c.pos.x, c.pos.y + c.h, c.pos.z)).project(camera);
     const vis = t.a > 0 && _p.z < 1; t.el.style.display = vis ? 'block' : 'none';
-    if (vis) { t.el.dataset.n = c.pos.distanceTo(P.pos) < 25 ? c.name : ''; t.el.style.opacity = op(t.a); t.el.style.transform = `translate(${((_p.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - _p.y) / 2 * innerHeight - 12).toFixed(1)}px) translate(-50%,-100%)`; } // (a teammate's name shows over the chevron when close)
+    if (vis) { t.el.dataset.n = S.mateNames !== false && c.pos.distanceTo(P.pos) < 25 ? c.name : ''; t.el.style.opacity = op(t.a); t.el.style.transform = `translate(${((_p.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - _p.y) / 2 * innerHeight - 12).toFixed(1)}px) translate(-50%,-100%)`; } // (a teammate's name shows over the chevron when close)
   }
   for (const [c, t] of chev) if (!chars.includes(c)) { t.el.remove(); chev.delete(c); } // players who left, last match's bots
   for (const p of view.pings) { if (view.muted.has(p.by.name) && !p.by.isPlayer) continue; // pings in the world: a yellow diamond and the distance over the spot (kept on screen)
