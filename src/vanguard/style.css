@@ -63,6 +63,7 @@ canvas#game{position:fixed;inset:0;display:block}
 .set .sm{display:block;color:var(--text-tertiary)}
 .set output{text-align:right}
 #settings .panel{max-height:92vh;overflow:auto}
+#setTabs{display:flex;position:sticky;top:-14px;z-index:2;box-shadow:0 0 0 12px var(--bg-overlay)} /* the tabs stay in reach while a long tab scrolls under them */
 .set-h{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:22px 0 6px;border-bottom:1px solid var(--border-subtle)}
 .set-h .sm{grid-row:2}.set-h .btn{grid-row:1/3;grid-column:2}
 .keybtn{grid-column:2/4;justify-self:end;min-width:96px;padding:6px 12px;background:#15181C;color:inherit;border:1px solid #2A3038;border-radius:8px;font-size:13px;cursor:pointer}

@@ -76,5 +76,10 @@ addEventListener('mouseup', e => { if (e.button > 2 && !$('settings').classList.
 $('setBtn').onclick = () => { SND.click(); openSettings(); };
 const closeSettings = () => { grab = null; $('settings').classList.add('hidden'); opener?.focus?.(); }; // (focus back where it was: keyboard players keep their place)
 $('setClose').onclick = () => { SND.back(); closeSettings(); };
-$('setReset').onclick = () => { Object.assign(S, DEF); saveS(); applyVolume(); applyCross(); openSettings(); };
+let resetArm = 0; // "Reset to defaults" also wipes keys and crosshair: the first click asks, a second within 4 s resets
+$('setReset').onclick = () => {
+  const b = $('setReset'); clearTimeout(resetArm);
+  if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Click again: reset everything'; resetArm = setTimeout(() => { delete b.dataset.armed; b.textContent = 'Reset to defaults'; }, 4000); return; }
+  delete b.dataset.armed; b.textContent = 'Reset to defaults'; Object.assign(S, DEF); saveS(); applyVolume(); applyCross(); openSettings();
+};
 addEventListener('keydown', e => { if (e.code === 'Escape' && !$('settings').classList.contains('hidden')) closeSettings(); });
