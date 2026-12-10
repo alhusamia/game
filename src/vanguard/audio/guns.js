@@ -124,7 +124,7 @@ function footstep(pos, run, vol, opt) { // false while the files load (caller fa
   const s = underfoot(pos), k = s === 'metal' || s === 'wood' ? s : run ? 'run' : 'walk', b = stepBufs[k]; if (!b) return false;
   sample(b, { vol: vol * (run ? 1.3 : 1), from: (Math.random() * STEP_SLOTS[k] | 0) * .35, dur: .33, rate: run ? 1.05 : 1, ...opt }); return true;
 }
-SND.step = run => footstep(player.pos, run, .16) || synthStep(run);
+SND.step = run => { const k = (S.selfStep ?? 100) / 100; if (k) footstep(player.pos, run, .16 * k) || synthStep(run); }; // Settings → Your footsteps
 SND.stepAt = (pos, run) => { // an enemy: quieter and duller with distance, panned to where it is
   const k = (S.stepVol ?? 100) / 100; if (!k) return; // Settings → Enemy footsteps
   const d = pos.distanceTo(camera.position), rel = angDiff(Math.atan2(-(pos.x - camera.position.x), -(pos.z - camera.position.z)), player.yaw);

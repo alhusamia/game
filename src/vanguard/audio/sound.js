@@ -56,7 +56,7 @@ export function duckAmbience() { if (!ambOn) return; const t = AC.currentTime; a
 export const audio = { AC, master, sfx, verb }; // weapon voices (guns.js) and dev recording build on these
 let muted = false; export const toggleMute = () => { muted = !muted; applyVolume(); return muted; }; // M: mute for this visit (not saved)
 export const applyVolume = () => { master.gain.value = (document.hidden && S.bgMute) || muted ? 0 : S.volume; // Settings → Mute in background: silent while the tab is hidden or minimised
-  fxOut.gain.value = S.sfxVol; uiBus.gain.value = .8 * S.uiVol; musicBus.gain.value = .6 * S.uiVol; }; // effects: guns, steps, blasts (and their echo); menu & cues: clicks, countdown, results jingles
+  fxOut.gain.value = S.sfxVol; uiBus.gain.value = .8 * S.uiVol; musicBus.gain.value = .6 * S.uiVol * (S.musicVol ?? 1); }; // effects: guns, steps, blasts (and their echo); menu & cues: clicks, countdown, results jingles
 document.addEventListener('visibilitychange', () => applyVolume());
 applyVolume();
 const unlock = () => { if (AC.state !== 'running') AC.resume(); };

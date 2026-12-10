@@ -20,9 +20,12 @@ const SET_ROWS = [
   ['volume', 'Master volume', 'Overall game volume', 0, 1, .05],
   ['sfxVol', 'Effects volume', 'Guns, footsteps, explosions and the world', 0, 1, .05],
   ['stepVol', 'Enemy footsteps', 'How loud enemy footsteps are, on top of Effects volume (%)', 0, 200, 10],
+  ['selfStep', 'Your footsteps', 'How loud your own footsteps are (%)', 0, 200, 10],
   ['uiVol', 'Menu & cues volume', 'Menu clicks, the countdown and the match-end jingles', 0, 1, .05],
+  ['musicVol', 'Music volume', 'The menu music and the match-end jingles, on top of Menu & cues volume', 0, 1, .05],
   ['bgMute', 'Mute in background', 'No sound while the game\'s tab is hidden or the window is minimised'],
   ['hitSnd', 'Hit sound', 'The sound when your shot lands', { classic: 'Classic', tick: 'Sharp tick', pop: 'Soft pop', off: 'Off' }],
+  ['lowTick', 'Low ammo tick', 'A quiet tick with each shot from the last tenth of a magazine'],
   'Movement & weapons', // (a heading)
   ['boardToggle', 'Toggle scoreboard', 'Press the scoreboard key once to show it and again to hide it, instead of holding it'],
   ['sprintToggle', 'Toggle sprint', 'Press sprint once while moving forward to run until you stop, aim or fire, instead of holding it'],
