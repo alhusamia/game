@@ -26,3 +26,15 @@ export const DEF_CLASSES = [
   { name: 'Close quarters', primary: 'smg', att: { optic: 'reddot', barrel: 'short', under: 'agrip', mag: 'ext' }, perks: { blue: 'scav', red: 'tough', green: 'tracker' }, streaks: ['uav', 'air', 'chopper'] },
   { name: 'Marksman', primary: 'dmr', att: { barrel: 'long', under: 'vgrip', mag: 'std' }, perks: { blue: 'double', red: 'hard', green: 'mask' }, streaks: ['uav', 'care', 'chopper'] },
 ];
+
+// ---------- share codes: a class as text to paste to a friend ("VG1-" + base64 of [gun, attachments, perks, streaks, skin]) ----------
+export const classCode = c => 'VG1-' + btoa(JSON.stringify([c.primary, c.att, c.perks, c.streaks, c.skin || '']));
+export function readClassCode(text, primaries, validAtt) { // -> { primary, att, perks, streaks, skin } or null; the text comes from anyone, so check every field
+  try {
+    const [p, att, perks, streaks, skin] = JSON.parse(atob(String(text).trim().replace(/^VG1-/, '')));
+    if (!primaries.includes(p) || typeof att !== 'object' || !att || typeof perks !== 'object' || !perks) return null;
+    if (!Object.keys(PERKS).every(sl => PERKS[sl].some(x => x.id === perks[sl]))) return null;
+    if (!Array.isArray(streaks) || streaks.length !== 3 || new Set(streaks).size !== 3 || !streaks.every(k => Object.hasOwn(STREAKS, k))) return null;
+    return { primary: p, att: validAtt(p, att), perks: Object.fromEntries(Object.keys(PERKS).map(sl => [sl, perks[sl]])), streaks: [...streaks], skin: typeof skin === 'string' ? skin : '' };
+  } catch { return null; }
+}

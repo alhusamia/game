@@ -115,3 +115,12 @@ test('Search & Destroy: who takes the round', async () => {
   assert.equal(R(1, [2, 3], 'exploded', false), 1);
   assert.equal(R(1, [0, 3], 'defused', false), 0);
 });
+
+test('class share codes round-trip and refuse junk', async () => {
+  const { classCode, readClassCode } = await import('../src/vanguard/config/loadouts.js');
+  const { validAtt } = await import('../src/vanguard/config/weapons.js');
+  const c = DEF_CLASSES[1], r = readClassCode(classCode(c), PRIMARIES, validAtt);
+  assert.deepEqual([r.primary, r.att, r.perks, r.streaks], [c.primary, c.att, c.perks, c.streaks]);
+  for (const bad of ['', 'hello', 'VG1-' + btoa('[1,2]'), classCode({ ...c, primary: 'nuke' }), classCode({ ...c, streaks: ['uav', 'uav', 'air'] }), classCode({ ...c, perks: { blue: 'x' } })])
+    assert.equal(readClassCode(bad, PRIMARIES, validAtt), null, bad);
+});

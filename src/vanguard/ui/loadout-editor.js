@@ -1,7 +1,7 @@
 // Class picker and loadout editor.
 import { SND } from '../audio/sound.js';
-import { PERKS, PERK_SLOTS, STREAKS } from '../config/loadouts.js';
-import { ATT_SLOTS, PRIMARIES, WEAPONS, allowedAtt, statBars, stats } from '../config/weapons.js';
+import { PERKS, PERK_SLOTS, STREAKS, classCode, readClassCode } from '../config/loadouts.js';
+import { ATT_SLOTS, PRIMARIES, WEAPONS, allowedAtt, statBars, stats, validAtt } from '../config/weapons.js';
 import { S, saveS } from '../core/settings.js';
 import { $ } from '../core/util.js';
 import { CLASSES, classWeapon, resetWeapon, saveC, unlocked } from '../game/loadout.js';
@@ -74,6 +74,12 @@ function renderEditor() {
   renderClasses(); setHero(c.primary, c.skin); $('capClass').textContent = c.name; $('capGun').textContent = `${WEAPONS[c.primary].full} · ${attLabel(c)}`; wireSounds(); // (the caption under the gunsmith: the class being edited)
 }
 $('editBtn').onclick = () => { SND.click(); showPanel(null); editI = S.cls; $('loadout').classList.remove('hidden'); renderEditor(); $('loWeapons').querySelector('[aria-pressed="true"]')?.focus(); };
+const codeMsg = t => { $('loCodeMsg').textContent = t; };
+$('loCopy').onclick = async () => { const t = classCode(CLASSES[editI]); try { await navigator.clipboard.writeText(t); codeMsg('Code copied. Send it to a friend.'); } catch { $('loCode').value = t; $('loCode').select(); codeMsg('Copy the code from the box.'); } };
+$('loLoad').onclick = () => { const r = readClassCode($('loCode').value, PRIMARIES, validAtt); SND.click();
+  if (!r) return codeMsg('That code isn\'t a Vanguard class.');
+  if (!unlocked(r.primary)) return codeMsg(`${WEAPONS[r.primary].full} unlocks at level ${stats(r.primary).unlock}.`);
+  const c = CLASSES[editI]; Object.assign(c, r); if (!SKINS[c.skin]) delete c.skin; saveC(); $('loCode').value = ''; renderEditor(); codeMsg(`Loaded into ${c.name}.`); };
 $('loDone').onclick = () => { SND.back(); $('loadout').classList.add('hidden'); S.cls = editI; saveS(); toDeploy(); $('editBtn').focus(); };
 addEventListener('keydown', e => { if (e.code === 'Escape' && !$('loadout').classList.contains('hidden')) $('loDone').onclick(); });
 gunsReady.then(renderClasses); // (a skin shows on the class cards once its gun's model is in)
