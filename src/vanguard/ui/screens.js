@@ -13,7 +13,7 @@ import { chars, player } from '../game/characters.js';
 import { W } from '../game/loadout.js';
 import { startMatch } from '../game/match.js';
 import { DRILLS, drillBest } from '../game/targets.js';
-import { dmgReport, ffaPlace, playerWon } from '../game/modes.js';
+import { dmgReport, ffaPlace, playerWon, tied } from '../game/modes.js';
 import { lock } from '../input/input.js';
 import { A, camera, renderer, scene } from '../render/scene.js';
 import { pickShowcase, showcaseArt } from '../render/showcase.js';
@@ -39,12 +39,13 @@ export function showPanel(id) {
       ['Kills · deaths', `${prof.kills} · ${prof.deaths}`], ['K/D', prof.deaths ? (prof.kills / prof.deaths).toFixed(2) : prof.kills], ['Most kills in a match', prof.bestKills ?? '-'], ['Longest kill streak', prof.bestStreak ?? '-'], ['Headshot kills', prof.trk?.kills ? pct(prof.trk.heads, prof.trk.kills) : '-'], ['Accuracy', prof.trk?.shots ? `${pct(prof.trk.hits, prof.trk.shots)} of ${prof.trk.shots} shots` : '-'],
       ['1v1 Duel', prof.duels ? `${prof.duelWins || 0} won of ${prof.duels}` : 'not played yet'], ...DRILLS.map(x => [`Drill · ${x.name}`, (d => d.hits ? `${d.hits} targets · ${d.ms} ms each` : 'not run yet')(drillBest(x))])]
       .map(([k, v]) => `<tr><th>${k}</th><td class="mono">${v}</td></tr>`).join('');
+    $('recs').innerHTML += `<tr><th colspan="2" class="m-h" style="padding-top:16px">Recent matches</th></tr>` + (prof.recent?.length ? prof.recent.map(x => `<tr><th><b style="color:${x.w ? 'var(--m-red)' : 'inherit'}">${esc(x.r)}</b> · ${esc(x.m)} · ${esc(x.map)}<span class="muted"> · ${new Date(x.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span></th><td class="mono">${x.s ? x.s + ' · ' : ''}${x.k} / ${x.d}</td></tr>`).join('') : '<tr><th colspan="2">Listed from your next match</th></tr>');
     const gk = Object.entries(prof.gunK || {}).sort((a, b) => b[1] - a[1]); // kills by gun, counted since this panel existed
     $('recs').innerHTML += `<tr><th colspan="2" class="m-h" style="padding-top:16px">Kills by weapon</th></tr>` + (gk.length ? gk.map(([id, n]) => `<tr><th>${esc(WEAPONS[id]?.full || STREAKS[id]?.name || { knife: 'Knife', frag: 'Frag grenade', bomb: 'Bomb' }[id] || id)}</th><td class="mono">${n}</td></tr>`).join('') : '<tr><th colspan="2">Counted from your next match</th></tr>');
   }
   $('recReset').onclick = () => { // stats only: level, XP and unlocks stay
     if (!confirm('Reset your records? Matches, wins, kills, deaths, bests, the duel record and the drill best go back to zero. Your level and unlocks stay. This can\'t be undone.')) return;
-    Object.assign(prof, { matches: 0, wins: 0, kills: 0, deaths: 0 }); for (const k of ['bestKills', 'bestStreak', 'duels', 'duelWins', 'gunK', 'trk']) delete prof[k]; saveP();
+    Object.assign(prof, { matches: 0, wins: 0, kills: 0, deaths: 0 }); for (const k of ['bestKills', 'bestStreak', 'duels', 'duelWins', 'gunK', 'trk', 'recent']) delete prof[k]; saveP();
     for (const d of DRILLS) localStorage.removeItem(d.key); SND.click(); toDeploy(); showPanel('pRec');
   };
   if (id) $(id).querySelector('[aria-pressed="true"], button:not(:disabled), input')?.focus();
@@ -147,6 +148,8 @@ export function showResults() {
   for (const [, n, k] of rec) prof[k] = Math.max(prof[k] ?? 0, n);
   $('rScore').innerHTML += bests.map(([what, n]) => ` <span class="levelup" style="font-size:13px;vertical-align:middle">New best: ${n} ${what}</span>`).join('');
   Object.assign(prof, { level: lv, xp, matches: prof.matches + 1, wins: prof.wins + (win ? 1 : 0), kills: prof.kills + P.kills, deaths: prof.deaths + P.deaths }); prof.trk = ['kills', 'heads', 'shots', 'hits'].reduce((o, k, i) => (o[k] = (prof.trk?.[k] || 0) + [P.kills, P.headshots, match.shots || 0, match.hits || 0][i], o), {}); // kills, headshots, shots, hits: counted since accuracy joined Records
+  const place = ffaPlace(), res = FFA ? `${place}${['st', 'nd', 'rd'][place - 1] || 'th'} of ${chars.length}` : tied() ? 'Draw' : win ? 'Won' : 'Lost'; // recent matches (Records): newest first, the last 10
+  prof.recent = [{ r: res, w: win, m: MODE.short || MODE.name, map: MAP.name, s: FFA ? '' : `${match.score[P.team]}-${match.score[1 - P.team]}`, k: P.kills, d: P.deaths, at: Date.now() }, ...(prof.recent || [])].slice(0, 10);
   prof.gunK ??= {}; for (const [id, n] of Object.entries(match.gunK || {})) prof.gunK[id] = (prof.gunK[id] || 0) + n; if (MODE.duel) { prof.duels = (prof.duels || 0) + 1; prof.duelWins = (prof.duelWins || 0) + (win ? 1 : 0); } saveP();
   const bar = $('rBar'); $('rUp').textContent = ''; $('rLv').textContent = `Level ${startLv}`;
   bar.style.transition = 'none'; bar.style.width = startPct * 100 + '%';
