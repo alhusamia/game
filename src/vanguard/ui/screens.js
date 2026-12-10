@@ -101,6 +101,8 @@ export function toDeploy() {
   renderClasses();
   $('diff').innerHTML = MODE.practice ? '<span class="sm">none on the range</span>' : DIFF.map((d, i) => `<button aria-pressed="${i === S.diff}" data-i="${i}">${d.name}</button>`).join('');
   for (const b of $('diff').children) b.onclick = () => { S.diff = +b.dataset.i; saveS(); SND.click(); toDeploy(); $('diff').children[S.diff]?.focus(); };
+  $('hcRow').hidden = MODE.practice; $('hc').innerHTML = ['Off', 'On'].map((t, i) => `<button aria-pressed="${!!S.hc === !!i}" data-i="${i}">${t}</button>`).join(''); // hardcore: triple damage, bare HUD
+  for (const b of $('hc').children) b.onclick = () => { S.hc = !!+b.dataset.i; saveS(); SND.click(); toDeploy(); $('hc').children[+S.hc]?.focus(); };
   $('duelRow').hidden = !MODE.duel; // 1v1 Duel: kills to win, and the bot's gun
   $('duelTo').innerHTML = [5, 10, 20].map(n => `<button aria-pressed="${n === S.duelTo}" data-n="${n}">${n} kills</button>`).join('');
   $('duelGun').innerHTML = [['random', 'Random'], ['same', 'Same as yours'], ...PRIMARIES.map(w => [w, WEAPONS[w].full])].map(([v, t]) => `<option value="${v}"${v === S.duelGun ? ' selected' : ''}>${esc(t)}</option>`).join('');
@@ -111,7 +113,7 @@ export function toDeploy() {
   for (const b of $('mapSel').children) b.onclick = () => { if (b.dataset.id === MAP_ID) return; if (NET.on) { LOBBY.msg = 'Leave the room to change map or mode.'; LOBBY.err = true; return renderOnline(); } S.map = b.dataset.id; saveS(); SND.click(); sessionStorage.vgPanel = 'pPlay'; location.reload(); }; // maps are built at load, so switching reloads
   $('modeSel').innerHTML = Object.entries(MODES).map(([id, m]) => `<button class="tile" aria-pressed="${id === MODE_ID}" data-id="${id}"><b>${m.name}</b><span>${m.desc}</span></button>`).join('');
   for (const b of $('modeSel').children) b.onclick = () => { if (b.dataset.id === MODE_ID) return; if (NET.on) { LOBBY.msg = 'Leave the room to change map or mode.'; LOBBY.err = true; return renderOnline(); } S.mode = b.dataset.id; saveS(); SND.click(); sessionStorage.vgPanel = 'pPlay'; location.reload(); };
-  $('goSum').textContent = `${MODE.name} · ${MAP.name}${MODE.practice ? '' : ` · ${DIFF[S.diff].name} bots`}`;
+  $('goSum').textContent = `${MODE.name} · ${MAP.name}${MODE.practice ? '' : ` · ${DIFF[S.diff].name} bots${S.hc ? ' · Hardcore' : ''}`}`;
   renderOnline(); wireSounds();
   if (sessionStorage.vgPanel) { showPanel(sessionStorage.vgPanel); delete sessionStorage.vgPanel; }
   if (sessionStorage.vgDeploy) { delete sessionStorage.vgDeploy; $('deployBtn').onclick(); } // (picked a next map on the results card: straight to the weapon pick) // (back where you were after a map / mode reload)

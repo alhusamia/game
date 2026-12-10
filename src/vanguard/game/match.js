@@ -24,10 +24,11 @@ import { firstCard, showDeath } from '../ui/screens.js';
 import { NET, clientStarted, hostHurt, hostKill, netHit } from '../net/sync.js';
 const DROP = { geo: new THREE.BoxGeometry(.4, .25, .3), mat: null }; // Scavenger ammo drops share one shape and material
 
+const hardcore = () => !!S.hc && !NET.on && !MODE.practice; // offline only: online the host's rules would differ from the friends'
 export function startMatch() {
   match.time = 0; match.timeLeft = MODE.practice ? Infinity : RULES.timeLimit; match.score = [0, 0]; match.overtime = false; match.firstKill = null; match.deathsLog = []; match.myLog = []; match.gunK = {}; match.dailyShown = false; match.shots = match.hits = 0; match.gunS = {}; view.pings = []; match.paused = false;
   for (const c of chars) { Object.assign(c, { kills: 0, deaths: 0, assists: 0, headshots: 0, best: 0, caps: 0, tags: 0, denies: 0, pingGoal: null, alive: false, slot: Math.floor(rnd(0, 3)), firedT: -99, hurtT: -99, hurtBy: null, lastSeen: null, lastSeenT: -99 }); c.pos.set(999, 0, 999); } // nothing carries over from the last match
-  firstCard();
+  firstCard(); document.body.classList.toggle('hc', hardcore()); // (style.css hides the minimap, health, ammo and crosshair)
   if (MODE.duel) { MODE.limit = [5, 10, 20].includes(S.duelTo) ? S.duelTo : 10; $('limitLbl').textContent = `First to ${MODE.limit}`; } // 1v1 Duel: the kill target picked on the Play sheet (the label was written at load)
   resetMode();
   const GUNS = ['ar', 'ar', 'br', 'smg', 'smg', 'smg2', 'lmg', 'dmr', 'sr', 'sg'], roll = chars.filter(c => !c.isPlayer && c.team === 0).map(() => pick(GUNS)), hand = [[...roll], [...roll, 'ar']]; // team modes: both sides get the same guns (your slot counts as a rifle); random per bot, one side drew three snipers vs rifles and lost the fights 15:46
@@ -48,6 +49,7 @@ export function damage(t, amount, by, head, src, at, dir, part) { // src: undefi
   if (dir) hitReact(t, dir, head ? 'head' : part || 'body', amount / 35);
   if (NET.client) { if (by.isPlayer) netHit(t, amount, head, src, at, dir, part); return false; } // online, a friend's hit is a claim: the host referees and replies
   if (t.isPlayer && ['air', 'mortar', 'bomber', 'missile', 'frag'].includes(src) && has('mask')) amount *= KSR.maskFactor; // blast mask: all explosives
+  if (hardcore()) amount *= 3; // hardcore: everything hits three times as hard (bots too)
   const real = Math.min(amount, Math.max(0, t.hp)); by.rdmg = (by.rdmg || 0) + real; // rdmg: damage dealt this S&D round (MVP)
   if (by.isPlayer || t.isPlayer) { const m = view.life[by.isPlayer ? 'given' : 'taken'], o = by.isPlayer ? t : by, e = m.get(o) || [0, 0]; e[0] += real; e[1]++; m.set(o, e); }
   t.hp -= amount; t.hurtT = match.time; t.hurtBy = by; t.dmg.set(by, match.time);
