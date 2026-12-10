@@ -19,20 +19,36 @@ const SET_ROWS = [
   ['killcam', 'Headshot killcam', 'Slow-motion bullet camera on a headshot kill (offline only)'],
   ['gfx', 'High quality graphics', 'Ambient occlusion and bloom. Turn off if the game stutters'],
 ];
+const XCOL = { white: '#F2F3F5', green: '#3BE36B', yellow: '#F5D90A', cyan: '#2FD9E8', red: '#FF4040' };
+const XH_ROWS = [
+  ['xColor', 'Colour', 'Crosshair colour', { white: 'White', green: 'Green', yellow: 'Yellow', cyan: 'Cyan', red: 'Red' }],
+  ['xLen', 'Length', 'Length of each line (px)', 2, 20, 1],
+  ['xThick', 'Thickness', 'Line thickness (px)', 1, 4, 1],
+  ['xGap', 'Gap', 'Gap at the centre when your aim is steady (px); it still opens as you move and fire', 0, 15, 1],
+  ['xDot', 'Centre dot', 'A dot in the middle'],
+];
+export function applyCross() { // CSS variables on the page root drive both the match crosshair and the preview
+  const r = document.documentElement.style; r.setProperty('--xc', XCOL[S.xColor] || XCOL.white); r.setProperty('--xl', S.xLen + 'px'); r.setProperty('--xt', S.xThick + 'px');
+  document.documentElement.classList.toggle('xdot', !!S.xDot); $('xPrev')?.firstElementChild.style.setProperty('--gap', S.xGap + 'px');
+}
+applyCross();
+const row = ([key, label, desc, min, max, st]) => typeof min === 'object'
+  ? `<label class="set"><span>${label}<span class="sm">${desc}</span></span><select data-k="${key}">${Object.entries(min).map(([v, t]) => `<option value="${v}" ${S[key] === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`
+  : min === undefined
+  ? `<label class="set"><span>${label}<span class="sm">${desc}</span></span><span></span><input type="checkbox" data-k="${key}" ${S[key] ? 'checked' : ''}></label>`
+  : `<label class="set"><span>${label}<span class="sm">${desc}</span></span><input type="range" data-k="${key}" min="${min}" max="${max}" step="${st}" value="${S[key]}"><output class="mono">${S[key]}</output></label>`;
 let opener = null;
 export function openSettings() {
   if ($('settings').classList.contains('hidden')) opener = document.activeElement; $('settings').classList.remove('hidden');
-  $('setRows').innerHTML = SET_ROWS.map(([key, label, desc, min, max, st]) => typeof min === 'object'
-    ? `<label class="set"><span>${label}<span class="sm">${desc}</span></span><select data-k="${key}">${Object.entries(min).map(([v, t]) => `<option value="${v}" ${S[key] === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`
-    : min === undefined
-    ? `<label class="set"><span>${label}<span class="sm">${desc}</span></span><span></span><input type="checkbox" data-k="${key}" ${S[key] ? 'checked' : ''}></label>`
-    : `<label class="set"><span>${label}<span class="sm">${desc}</span></span><input type="range" data-k="${key}" min="${min}" max="${max}" step="${st}" value="${S[key]}"><output class="mono">${S[key]}</output></label>`).join('');
+  $('setRows').innerHTML = SET_ROWS.map(row).join('');
+  $('setRows').insertAdjacentHTML('beforeend', `<div class="set-h"><span class="h3">Crosshair</span><span class="sm">Preview below; it updates as you change it</span><button class="btn ghost" id="xReset">Reset crosshair</button></div><div id="xPrev" aria-hidden="true"><div class="xh"><i></i><i></i><i></i><i></i><b></b></div></div>` + XH_ROWS.map(row).join(''));
+  applyCross(); $('xReset').onclick = () => { SND.click(); for (const [k] of XH_ROWS) S[k] = DEF[k]; saveS(); openSettings(); };
   $('setRows').insertAdjacentHTML('beforeend', `<div class="set-h"><span class="h3">Controls</span><span class="sm">Click an action, then press its new key (Esc cancels; Ctrl, Cmd and F-keys can't be used)</span><button class="btn ghost" id="keyReset">Reset keys</button></div>`
     + ACTIONS.map(a => `<div class="set"><span>${a.label}</span><button class="keybtn mono" data-a="${a.id}"></button></div>`).join(''));
   showKeys(); for (const b of $('setRows').querySelectorAll('.keybtn')) b.onclick = () => { SND.click(); grab = grab === b ? null : b; showKeys(); };
   $('keyReset').onclick = () => { SND.click(); S.keys = {}; saveS(); grab = null; showKeys(); };
   for (const el of $('setRows').querySelectorAll('input, select')) el.oninput = () => {
-    S[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.tagName === 'SELECT' ? el.value : +el.value; if (el.nextElementSibling) el.nextElementSibling.textContent = el.value; saveS(); applyVolume(); if (el.dataset.k === 'allGuns') renderClasses(); // (the class cards' "unlocks at level" lines)
+    S[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.tagName === 'SELECT' ? el.value : +el.value; if (el.nextElementSibling) el.nextElementSibling.textContent = el.value; saveS(); applyVolume(); applyCross(); if (el.dataset.k === 'allGuns') renderClasses(); // (the class cards' "unlocks at level" lines)
   };
   $('setRows').querySelector('input').focus();
 }
@@ -49,5 +65,5 @@ addEventListener('keydown', e => {
 $('setBtn').onclick = () => { SND.click(); openSettings(); };
 const closeSettings = () => { grab = null; $('settings').classList.add('hidden'); opener?.focus?.(); }; // (focus back where it was: keyboard players keep their place)
 $('setClose').onclick = () => { SND.back(); closeSettings(); };
-$('setReset').onclick = () => { Object.assign(S, DEF); saveS(); applyVolume(); openSettings(); };
+$('setReset').onclick = () => { Object.assign(S, DEF); saveS(); applyVolume(); applyCross(); openSettings(); };
 addEventListener('keydown', e => { if (e.code === 'Escape' && !$('settings').classList.contains('hidden')) closeSettings(); });

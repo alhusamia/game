@@ -99,12 +99,17 @@ input:focus-visible{outline:none;box-shadow:var(--glow-focus)}
 #streak{position:absolute;bottom:32px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center}
 #streak i{width:28px;height:4px;border-radius:var(--r-pill);background:var(--border-default)}
 #streak i.on{background:var(--amber);box-shadow:0 0 8px var(--amber)}
-#cross{position:absolute;left:50%;top:50%;--gap:8px;transition:opacity 120ms}
-#cross i{position:absolute;background:var(--text-primary);box-shadow:0 0 2px rgba(0,0,0,.8)}
-#cross i:nth-child(1){width:2px;height:8px;left:-1px;top:calc(-1 * var(--gap) - 8px)}
-#cross i:nth-child(2){width:2px;height:8px;left:-1px;top:var(--gap)}
-#cross i:nth-child(3){height:2px;width:8px;top:-1px;left:calc(-1 * var(--gap) - 8px)}
-#cross i:nth-child(4){height:2px;width:8px;top:-1px;left:var(--gap)}
+:root{--xc:#F2F3F5;--xl:8px;--xt:2px}
+#cross{transition:opacity 120ms}
+.xh{position:absolute;left:50%;top:50%;--gap:5px} /* crosshair (#cross in a match, #xPrev in Settings): colour, length, thickness and dot from Settings */
+.xh i,.xh b{position:absolute;background:var(--xc);box-shadow:0 0 2px rgba(0,0,0,.8)}
+.xh i:nth-child(-n+2){width:var(--xt);height:var(--xl);left:calc(var(--xt) / -2)}
+.xh i:nth-child(n+3){height:var(--xt);width:var(--xl);top:calc(var(--xt) / -2)}
+.xh i:nth-child(1){top:calc(-1 * var(--gap) - var(--xl))}.xh i:nth-child(2){top:var(--gap)}
+.xh i:nth-child(3){left:calc(-1 * var(--gap) - var(--xl))}.xh i:nth-child(4){left:var(--gap)}
+.xh b{display:none;width:var(--xt);height:var(--xt);left:calc(var(--xt) / -2);top:calc(var(--xt) / -2)}
+.xdot .xh b{display:block}
+#xPrev{position:relative;height:96px;margin:10px 0 4px;border-radius:8px;background:linear-gradient(180deg,#8fa3b5 0,#b9c2c4 48%,#5d5a50 52%,#3c3a34 100%)} /* sky over ground: the crosshair seen on both */
 #hitm{position:absolute;left:50%;top:50%;opacity:0}
 #hitm i{position:absolute;width:2px;height:9px;background:#F2F3F5;left:-1px;top:-4px}
 #hitm i:nth-child(1){transform:rotate(45deg) translateY(-10px)}#hitm i:nth-child(2){transform:rotate(135deg) translateY(-10px)}
