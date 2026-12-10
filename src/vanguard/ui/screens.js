@@ -54,7 +54,7 @@ export function showPanel(id) {
     const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '-';
     const ch = dailyFor(dayNum()), dl = prof.daily?.day === dayNum() ? prof.daily : { n: 0 };
     const over = [[`Today's challenge · +${XP.daily} XP`, `${ch.text} · ${dl.done ? 'done' : `${dl.n} / ${ch.goal}`}`], ['Level', `${prof.level} · ${prof.xp} / ${xpToNext(prof.level)} XP`], ['Matches played', prof.matches], ['Wins', `${prof.wins} · ${pct(prof.wins, prof.matches)}`],
-      ['Kills · deaths', `${prof.kills} · ${prof.deaths}`], ['K/D', prof.deaths ? (prof.kills / prof.deaths).toFixed(2) : prof.kills], ['Most kills in a match', prof.bestKills ?? '-'], ['Longest kill streak', prof.bestStreak ?? '-'], ['Headshot kills', prof.trk?.kills ? pct(prof.trk.heads, prof.trk.kills) : '-'], ['Accuracy', prof.trk?.shots ? `${pct(prof.trk.hits, prof.trk.shots)} of ${prof.trk.shots} shots` : '-'],
+      ['Kills · deaths', `${prof.kills} · ${prof.deaths}`], ['K/D', prof.deaths ? (prof.kills / prof.deaths).toFixed(2) : prof.kills], ['Most kills in a match', prof.bestKills ?? '-'], ['Longest kill streak', prof.bestStreak ?? '-'], ['Wins in a row', prof.bestWinRun ? `${prof.winRun || 0} now · best ${prof.bestWinRun}` : '-'], ['Headshot kills', prof.trk?.kills ? pct(prof.trk.heads, prof.trk.kills) : '-'], ['Accuracy', prof.trk?.shots ? `${pct(prof.trk.hits, prof.trk.shots)} of ${prof.trk.shots} shots` : '-'],
       ['1v1 Duel', prof.duels ? `${prof.duelWins || 0} won of ${prof.duels}` : 'not played yet'], ...DRILLS.map(x => [`Drill · ${x.name}`, (d => d.hits ? `${d.hits} targets · ${d.ms} ms each` : 'not run yet')(drillBest(x))])]
       .map(([k, v]) => `<tr><th>${k}</th><td class="mono">${v}</td></tr>`).join('');
     const hist = (prof.recent?.length ? prof.recent.map(x => `<tr><th><b style="color:${x.w ? 'var(--m-red)' : 'inherit'}">${esc(x.r)}</b> · ${esc(x.m)} · ${esc(x.map)}<span class="muted"> · ${new Date(x.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span></th><td class="mono">${x.s ? x.s + ' · ' : ''}${x.k} / ${x.d}</td></tr>`).join('') : '<tr><th colspan="2">Listed from your next match</th></tr>');
@@ -80,7 +80,7 @@ export function showPanel(id) {
   };
   $('recReset').onclick = () => { // stats only: level, XP and unlocks stay
     if (!confirm('Reset your records? Matches, wins, kills, deaths, bests, the duel record and the drill best go back to zero. Your level and unlocks stay. This can\'t be undone.')) return;
-    Object.assign(prof, { matches: 0, wins: 0, kills: 0, deaths: 0 }); for (const k of ['bestKills', 'bestStreak', 'duels', 'duelWins', 'gunK', 'gunS', 'trk', 'recent']) delete prof[k]; saveP();
+    Object.assign(prof, { matches: 0, wins: 0, kills: 0, deaths: 0 }); for (const k of ['bestKills', 'bestStreak', 'duels', 'duelWins', 'gunK', 'gunS', 'trk', 'recent', 'winRun', 'bestWinRun']) delete prof[k]; saveP();
     for (const d of DRILLS) localStorage.removeItem(d.key); SND.click(); toDeploy(); showPanel('pRec');
   };
   if (id) ($(id).querySelector('[aria-pressed="true"]') || $(id).querySelector('button:not(:disabled), input'))?.focus(); // your current choice first (a selector list would take the first button on the page)
@@ -194,6 +194,8 @@ export function showResults() {
   Object.assign(prof, { level: lv, xp, matches: prof.matches + 1, wins: prof.wins + (win ? 1 : 0), kills: prof.kills + P.kills, deaths: prof.deaths + P.deaths }); prof.trk = ['kills', 'heads', 'shots', 'hits'].reduce((o, k, i) => (o[k] = (prof.trk?.[k] || 0) + [P.kills, P.headshots, match.shots || 0, match.hits || 0][i], o), {}); // kills, headshots, shots, hits: counted since accuracy joined Records
   const place = ffaPlace(), res = FFA ? `${place}${['st', 'nd', 'rd'][place - 1] || 'th'} of ${chars.length}` : tied() ? 'Draw' : win ? 'Won' : 'Lost'; // recent matches (Records): newest first, the last 10
   prof.recent = [{ r: res, w: win, m: MODE.short || MODE.name, map: MAP.name, s: FFA ? '' : `${match.score[P.team]}-${match.score[1 - P.team]}`, k: P.kills, d: P.deaths, at: Date.now() }, ...(prof.recent || [])].slice(0, 10);
+  prof.winRun = win ? (prof.winRun || 0) + 1 : 0; prof.bestWinRun = Math.max(prof.bestWinRun || 0, prof.winRun); // wins in a row (a loss or draw ends it)
+  if (prof.winRun >= 2) $('rScore').innerHTML += ` <span class="levelup" style="font-size:13px;vertical-align:middle">${prof.winRun} wins in a row</span>`;
   prof.gunS ??= {}; for (const [id, [s, h]] of Object.entries(match.gunS || {})) { const t = prof.gunS[id] ??= [0, 0]; t[0] += s; t[1] += h; } // shots, hits by gun
   prof.gunK ??= {}; for (const [id, n] of Object.entries(match.gunK || {})) prof.gunK[id] = (prof.gunK[id] || 0) + n; if (MODE.duel) { prof.duels = (prof.duels || 0) + 1; prof.duelWins = (prof.duelWins || 0) + (win ? 1 : 0); } saveP();
   const bar = $('rBar'); $('rUp').textContent = ''; $('rLv').textContent = `Level ${startLv}`;
