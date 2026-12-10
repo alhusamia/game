@@ -4,6 +4,7 @@ import { S } from '../core/settings.js';
 // ---------- game modes (chosen on the deploy screen; switching reloads, like maps) ----------
 export const MODES = {
   tdm: { name: 'Team Deathmatch', short: 'TDM', desc: '6v6 · first to 75 kills', limit: 75, rules: 'Two teams of six. Every kill scores a point for your team; the first team to 75, or the leader when time runs out, wins.' },
+  duel: { name: '1v1 Duel', short: '1v1', desc: 'you vs one bot · first to 10 kills', limit: 10, duel: true, rules: 'Just you and one bot, to warm up. Every kill scores; first to 10, or the leader when time runs out, wins.' },
   dom: { name: 'Domination', short: 'Domination', desc: '6v6 · hold flags A B C · first to 150', limit: 150, rules: 'Stand in a flag zone to capture it. Each flag you hold scores a point every few seconds; first team to 150 wins.' },
   hp: { name: 'Hardpoint', short: 'Hardpoint', desc: '6v6 · hold the moving zone · first to 150', limit: 150, rules: 'One zone is live at a time and it moves every minute. Every second your team holds it alone scores a point; if both teams are inside, nobody scores. First team to 150 wins.' },
   kc: { name: 'Kill Confirmed', short: 'Kill Confirmed', desc: '6v6 · grab enemy tags to score · first to 50', limit: 50, rules: 'A kill only counts when someone picks up the dog tag it drops. Grab enemy tags to score; grab your own team’s to deny them.' },

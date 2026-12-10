@@ -84,7 +84,7 @@ export function kill(v, k, head, src, aimed) { // aimed: the victim's model alre
   if (k.isPlayer && has('scav') && !src) { const d = new THREE.Mesh(DROP.geo, DROP.mat ??= std(0x3d4a2e, { emissive: 0x2a3a10, emissiveIntensity: .8 })); d.position.copy(v.pos).setY(v.pos.y + .15); d.castShadow = true; scene.add(d); KS.drops.push(d); }
   if (!match.firstKill) match.firstKill = k;
   for (const [a, t] of v.dmg) if (a !== k && foe(a, v) && match.time - t < RULES.assistWindow) a.assists++;
-  if (match.state === 'live' && !NET.client) { if (MODE_ID === 'tdm') match.score[k.team]++; else if (MODE_ID === 'kc') dropTag(v); } // a late airstrike can't flip the result
+  if (match.state === 'live' && !NET.client) { if (MODE_ID === 'tdm' || MODE.duel) match.score[k.team]++; else if (MODE_ID === 'kc') dropTag(v); } // a late airstrike can't flip the result
   feed(k, v, head, src);
   if (v.isPlayer) { closePicker(); showDeath(k, head, src); if (KS.chopper) endChopper(); if (KS.missile) endMissile(); }
   if (!NET.client) checkEnd(); // (online, the host decides when it ends)

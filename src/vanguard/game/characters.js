@@ -18,7 +18,8 @@ export function makeChar(name, team, isPlayer) {
 export const player = makeChar('You', 0, true);
 export const chars = [player];
 if (!MODE.practice) { const names = [...NAMES].sort(() => Math.random() - .5); // the firing range: just you
-  for (let i = 0; i < RULES.teamSize - 1; i++) chars.push(makeChar(names[i], FFA ? 1 : 0, false));
-  for (let i = 0; i < RULES.teamSize; i++) chars.push(makeChar(names[i + 6], 1, false)); }
+  const n = MODE.duel ? 1 : RULES.teamSize; // 1v1 Duel: just you and one bot
+  for (let i = 0; i < n - 1; i++) chars.push(makeChar(names[i], FFA ? 1 : 0, false));
+  for (let i = 0; i < n; i++) chars.push(makeChar(names[i + 6], 1, false)); }
 export const eye = c => new V3(c.pos.x, c.pos.y + c.h - .12, c.pos.z);
 export const chest = c => new V3(c.pos.x, c.pos.y + c.h * .72, c.pos.z);
