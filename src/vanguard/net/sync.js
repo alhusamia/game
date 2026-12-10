@@ -28,7 +28,7 @@ import { MAX_PLAYERS, NET, PROTOCOL, brokerError, broadcast, host, join, reset, 
 
 export { NET };
 export const ONLINE_MODES = ['tdm', 'dom', 'hp', 'kc', 'sd', 'ffa']; // (the Range stays offline)
-export const LOBBY = { players: [], teams: 'versus', bots: true, msg: '', err: false, started: false }; // players: { pid, name }
+export const LOBBY = { players: [], teams: 'versus', bots: true, msg: '', err: false, started: false, chat: [] }; // chat: the lobby's last lines { n: name, s: text } // players: { pid, name }
 let onLobby = () => {}; export const watchLobby = f => { onLobby = f; };
 const changed = () => onLobby();
 NET.onStatus = (s, err) => { LOBBY.msg = s; LOBBY.err = err; changed(); };
@@ -42,7 +42,7 @@ const byNid = n => chars.find(c => c.nid === n);
 export async function hostRoom() {
   if (!ONLINE_MODES.includes(MODE_ID)) { LOBBY.msg = `${MODE.name} is offline only. Every mode but the Firing Range can be played online.`; LOBBY.err = true; changed(); return; }
   try { await host(); } catch (e) { LOBBY.msg = brokerError(e); LOBBY.err = true; changed(); return; }
-  LOBBY.players = [{ pid: 'host', name: myName() }]; LOBBY.started = false; LOBBY.msg = ''; changed();
+  LOBBY.players = [{ pid: 'host', name: myName() }]; LOBBY.started = false; LOBBY.msg = ''; LOBBY.chat = []; changed();
 }
 export async function joinRoom(code) {
   try { await join(code); } catch (e) { LOBBY.msg = brokerError(e); LOBBY.err = true; changed(); return; }
@@ -54,9 +54,11 @@ function restoreOffline() { // out of online play: this page's own soldiers, tea
   for (const { c, name, team } of offline) { Object.assign(c, { name, team, remote: null, bot: !c.isPlayer, aimHold: false, nid: undefined }); chars.push(c); }
   offline = null;
 }
-export function leaveRoom() { if (NET.client) send({ t: 'bye' }); else broadcast({ t: 'closed' }); reset(); LOBBY.players = []; LOBBY.started = false; LOBBY.msg = ''; restoreOffline(); changed(); }
-const lobbyMsg = () => ({ t: 'lobby', players: LOBBY.players, teams: LOBBY.teams, bots: LOBBY.bots, mode: MODE_ID, map: MAP_ID, diff: S.diff });
+export function leaveRoom() { if (NET.client) send({ t: 'bye' }); else broadcast({ t: 'closed' }); reset(); LOBBY.players = []; LOBBY.started = false; LOBBY.msg = ''; LOBBY.chat = []; restoreOffline(); changed(); }
+const lobbyMsg = () => ({ t: 'lobby', chat: LOBBY.chat, players: LOBBY.players, teams: LOBBY.teams, bots: LOBBY.bots, mode: MODE_ID, map: MAP_ID, diff: S.diff });
 export function kickPlayer(pid) { if (!NET.host || LOBBY.started || pid === 'host') return; send({ t: 'bad', why: 'The host removed you from the room.' }, pid); const c = NET.conns.get(pid); NET.conns.delete(pid); NET.onPeerLeft(pid); setTimeout(() => c?.close(), 300); } // host, in the lobby: their game shows the reason and leaves (they can join again with the code)
+const say = (n, s) => { LOBBY.chat = [...LOBBY.chat, { n, s }].slice(-6); broadcast(lobbyMsg()); changed(); }, saidAt = new Map();
+export function lobbySay(s) { s = s.trim().slice(0, 80); if (!s || LOBBY.started) return; if (NET.host) say(myName(), s); else if (NET.client) send({ t: 'say', s }); } // lobby text chat: the host relays every line to everyone
 export function setReady(on) { if (NET.client) send({ t: 'ready', on }); }
 export function setOption(k, v) { LOBBY[k] = v; broadcast(lobbyMsg()); changed(); }
 // a friend whose game has another map or mode loaded reloads into the host's, then rejoins by itself
@@ -163,6 +165,7 @@ function hostMsg(m, pid) {
     if (LOBBY.players.length >= MAX_PLAYERS) return send({ t: 'bad', why: `The room is full (${MAX_PLAYERS} players).` }, pid);
     LOBBY.players.push({ pid, name: String(m.name || 'Player').slice(0, 16) }); broadcast(lobbyMsg()); changed();
   } else if (m.t === 'bye') { NET.conns.get(pid)?.close(); }
+  else if (m.t === 'say') { const p = LOBBY.players.find(x => x.pid === pid), s = String(m.s || '').trim().slice(0, 80); if (p && s && !LOBBY.started && Date.now() - (saidAt.get(pid) || 0) > 500) { saidAt.set(pid, Date.now()); say(p.name, s); } } // (one line per half second each)
   else if (m.t === 'ready') { const p = LOBBY.players.find(x => x.pid === pid); if (p && !LOBBY.started) { p.ready = !!m.on; broadcast(lobbyMsg()); changed(); } } // a friend's Ready button (an older host ignores it)
   else if (m.t === 'st' && c) { // their own game moves them; the host keeps the latest
     if (c.net.n !== undefined && m.n !== c.net.n) return; // (sent before their game heard of this life's spawn: it would drag them back to where they died)
@@ -187,7 +190,7 @@ function clientMsg(m) {
   if (m.t === 'bad') { LOBBY.msg = m.why; LOBBY.err = true; reset(); changed(); }
   else if (m.t === 'closed') { reset(); LOBBY.players = []; LOBBY.started = false; LOBBY.msg = 'The host closed the room.'; LOBBY.err = true; restoreOffline(); changed(); hostGone(); }
   else if (m.t === 'lobby') {
-    Object.assign(LOBBY, { players: m.players, teams: m.teams, bots: m.bots, msg: '', err: false });
+    Object.assign(LOBBY, { players: m.players, teams: m.teams, bots: m.bots, chat: Array.isArray(m.chat) ? m.chat.slice(-6) : [], msg: '', err: false });
     if (!MAPS[m.map] || !MODES[m.mode]) { LOBBY.msg = 'Your game is a different version from the host’s. Both reload the page, then join again.'; LOBBY.err = true; reset(); restoreOffline(); changed(); return; } // (an old tab can't load a newer map: reloading into it would loop)
     if (m.mode !== MODE_ID || m.map !== MAP_ID) { S.mode = m.mode; S.map = m.map; S.diff = m.diff; localStorage.setItem('vanguard-settings', JSON.stringify(S)); sessionStorage.setItem(rejoinKey, NET.code); reset(); location.reload(); return; } // load the host's map and mode, then rejoin
     S.diff = m.diff; changed();

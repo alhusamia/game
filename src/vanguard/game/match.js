@@ -26,7 +26,7 @@ const DROP = { geo: new THREE.BoxGeometry(.4, .25, .3), mat: null }; // Scavenge
 
 export const hardcore = () => !!S.hc && !NET.on && !MODE.practice; // offline only: online the host's rules would differ from the friends'
 export function startMatch() {
-  match.time = 0; match.timeLeft = MODE.practice ? Infinity : NET.on ? RULES.timeLimit : (LENGTHS[S.len] ?? LENGTHS[1]) * 60; match.score = [0, 0]; match.overtime = false; match.firstKill = null; match.gunH = {}; match.dmg = 0; match.longshots = 0; match.clutches = 0; match.nemesis = null; match.revenge = 0; match.longest = 0; match.multi = 0; match.lastKillT = null; match.bestMulti = 0; match.deathsLog = []; match.myLog = []; match.gunK = {}; match.dailyShown = false; match.shots = match.hits = 0; match.gunS = {}; view.pings = []; match.paused = false;
+  match.time = 0; match.timeLeft = MODE.practice ? Infinity : NET.on ? RULES.timeLimit : (LENGTHS[S.len] ?? LENGTHS[1]) * 60; match.score = [0, 0]; match.overtime = false; match.firstKill = null; match.gunH = {}; match.bestLife = 0; match.dmg = 0; match.longshots = 0; match.clutches = 0; match.nemesis = null; match.revenge = 0; match.longest = 0; match.multi = 0; match.lastKillT = null; match.bestMulti = 0; match.deathsLog = []; match.myLog = []; match.gunK = {}; match.dailyShown = false; match.shots = match.hits = 0; match.gunS = {}; view.pings = []; match.paused = false;
   for (const c of chars) { Object.assign(c, { kills: 0, deaths: 0, assists: 0, headshots: 0, best: 0, caps: 0, tags: 0, denies: 0, pingGoal: null, alive: false, slot: Math.floor(rnd(0, 3)), firedT: -99, hurtT: -99, hurtBy: null, lastSeen: null, lastSeenT: -99 }); c.pos.set(999, 0, 999); } // nothing carries over from the last match
   firstCard(); document.body.classList.toggle('hc', hardcore()); // (style.css hides the minimap, health, ammo and crosshair)
   MODE.base ??= MODE.limit; if (MODE.duel) MODE.limit = [5, 10, 20].includes(S.duelTo) ? S.duelTo : 10; // 1v1 Duel: the kill target picked on the Play sheet
@@ -71,6 +71,7 @@ export function hurtFeedback(t, amount, by, at) { // what a hit looks and sounds
   if (t.mesh) { t.flashT = .1; t.mesh.userData.hitT = .18; }
 }
 export function kill(v, k, head, src, aimed) { // aimed: the victim's model already holds the hit's direction (damage, or the host's kill event)
+  if (v.isPlayer && v.lifeAt != null) match.bestLife = Math.max(match.bestLife, match.time - v.lifeAt); // your longest life, for the results and Records
   v.alive = false; v.deaths++; v.respawnT = RULES.respawn; v.streak = 0; match.deathsLog.push({ p: v.pos.clone(), t: match.time });
   if (v.mesh) { // the fall (and the ragdoll's push) go along the killing hit; without one, away from the killer
     const u = v.mesh.userData;
