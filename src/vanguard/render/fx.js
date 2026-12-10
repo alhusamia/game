@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { SND } from '../audio/sound.js';
 import { match, view } from '../core/state.js';
+import { S } from '../core/settings.js';
 import { $, V3, clamp, rnd } from '../core/util.js';
 import { rifle } from '../game/loadout.js';
 import { scene, std } from './scene.js';
@@ -181,6 +182,7 @@ export function shell(gf = GFX.ar) {
 }
 export const numPool = [];
 export function dmgNumber(p, n, head, killed) {
+  if (!S.dmgNums) return; // Settings: off
   const el = numPool.find(e => e.life <= 0) || (() => { const e = { el: document.createElement('div'), life: 0 }; $('nums').append(e.el); numPool.push(e); return e; })();
   el.el.textContent = n; el.el.style.color = killed ? '#EF4444' : head ? '#F5A623' : '#F2F3F5'; el.el.style.fontSize = head ? '19px' : '15px';
   el.p = p.clone(); el.life = .6;
