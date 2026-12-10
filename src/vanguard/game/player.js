@@ -68,7 +68,7 @@ export function playerStep(h) {
 
   // weapon
   // weapon switching: Q toggles, 1 / 2 pick a slot, mouse wheel toggles; the gun lowers, swaps at the midpoint, raises (0.7 s)
-  if (live && (tap('KeyQ') || tap('Wheel'))) startSwitch(1 - cur);
+  if (live && (tap('KeyQ') || tap('WheelUp') || tap('WheelDown'))) startSwitch(1 - cur);
   if (live && tap('Digit1')) startSwitch(0); if (live && tap('Digit2')) startSwitch(1);
   if (live && W.firing && W.mag === 0 && W.reserve === 0 && cur === 0 && SLOT[1].mag + SLOT[1].reserve > 0) startSwitch(1); // primary completely empty → pistol
   if (W.switchT > 0) { W.switchT -= h; if (!W.swapped && W.switchT <= W.switchDur / 2) { W.swapped = true; equip(W.switchTo); SND.handle(G.id, 'in'); } if (W.switchT < 0) W.switchT = 0; }

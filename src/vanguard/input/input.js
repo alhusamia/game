@@ -49,7 +49,7 @@ addEventListener('mousemove', e => {
 canvas.addEventListener('mousedown', e => { if (!inMatch()) return; if (!locked()) return lock(); const c = mapKey('Mouse' + e.button); if (c) press(c, true); });
 addEventListener('mouseup', e => { if (e.button > 2 && inMatch()) e.preventDefault(); const c = mapKey('Mouse' + e.button); if (c) press(c, false); }); // (side buttons: no browser back / forward mid-match)
 addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('wheel', e => { if (inMatch() && locked() && Math.abs(e.deltaY) > 2) tapped.add('Wheel'); }, { passive: true });
+addEventListener('wheel', e => { if (!inMatch() || !locked() || Math.abs(e.deltaY) <= 2) return; const c = mapKey(e.deltaY < 0 ? 'WheelUp' : 'WheelDown'); if (c) { press(c, true); press(c, false); } }, { passive: true }); // a wheel notch is a tap
 const inMatch = () => ['countdown', 'live', 'ending'].includes(match.state);
 document.addEventListener('pointerlockchange', () => {
   if (!locked() && inMatch() && match.state !== 'ending' && !KS.selecting) { match.paused = true; W.firing = W.adsHeld = false; $('pause').classList.remove('hidden'); }

@@ -3,7 +3,7 @@ import { SND, setMuffle, tone } from '../audio/sound.js';
 import { STREAKS } from '../config/loadouts.js';
 import { FFA, MODE, MODES, MODE_ID } from '../config/modes.js';
 import { DIFF, XP, xpToNext } from '../config/tuning.js';
-import { ACTIONS, boundTo, keyName, keyOf } from '../config/keys.js';
+import { ACTIONS, keyOf, shownKey } from '../config/keys.js';
 import { PRIMARIES, WEAPONS } from '../config/weapons.js';
 import { S, prof, saveP, saveS } from '../core/settings.js';
 import { match, view } from '../core/state.js';
@@ -30,7 +30,7 @@ let panel = null;
 export function showPanel(id) {
   panel = id; for (const p of document.querySelectorAll('.m-panel')) p.hidden = p.id !== id;
   for (const b of document.querySelectorAll('#deploy [data-go]')) b.setAttribute('aria-current', b.dataset.go === id);
-  if (id === 'pInfo') $('ctrlKeys').innerHTML = '<b>Mouse</b> look · ' + ACTIONS.map(a => `<b>${keyName(boundTo(a)[0])}</b> ${a.label}`).join(' · ') + ' · <b>Esc</b> pause<br><span class="sm">Your keys: change any of them in Settings → Controls</span>'; // the player's own bindings
+  if (id === 'pInfo') $('ctrlKeys').innerHTML = '<b>Mouse</b> look · ' + ACTIONS.map(a => `<b>${shownKey(a)}</b> ${a.label}`).join(' · ') + ' · <b>Esc</b> pause<br><span class="sm">Your keys: change any of them in Settings → Controls</span>'; // the player's own bindings
   if (id) $(id).querySelector('[aria-pressed="true"], button:not(:disabled), input')?.focus();
 }
 for (const b of document.querySelectorAll('#deploy [data-go]')) b.onclick = () => { SND.click(); showPanel(panel === b.dataset.go ? null : b.dataset.go); };

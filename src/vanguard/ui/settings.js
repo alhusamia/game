@@ -2,7 +2,7 @@
 import { SND, applyVolume } from '../audio/sound.js';
 import { DEF, S, saveS } from '../core/settings.js';
 import { $ } from '../core/util.js';
-import { ACTIONS, bindKey, boundTo, keyName, refused } from '../config/keys.js';
+import { ACTIONS, bindKey, keyName, refused, shownKey } from '../config/keys.js';
 import { renderClasses } from './loadout-editor.js';
 
 // settings panel (live preview, saved)
@@ -61,7 +61,7 @@ export function openSettings() {
   $('setRows').querySelector('input, select, button').focus();
 }
 // key bindings: the button waiting for a key shows "Press a key"; that key is taken before anything else sees it (Esc only cancels)
-const showKeys = () => { for (const b of $('setRows').querySelectorAll('.keybtn')) { const a = ACTIONS.find(x => x.id === b.dataset.a); b.textContent = b === grab ? 'Press a key or button' : keyName(boundTo(a)[0]); b.setAttribute('aria-pressed', b === grab); b.setAttribute('aria-label', `${a.label}: ${b.textContent}`); } };
+const showKeys = () => { for (const b of $('setRows').querySelectorAll('.keybtn')) { const a = ACTIONS.find(x => x.id === b.dataset.a); b.textContent = b === grab ? 'Press a key or button' : shownKey(a); b.setAttribute('aria-pressed', b === grab); b.setAttribute('aria-label', `${a.label}: ${b.textContent}`); } };
 const waiting = () => grab && !$('settings').classList.contains('hidden');
 function take(code) {
   if (code !== 'Escape' && refused(code)) { grab.textContent = `Can't use ${keyName(code)}`; return; } // still waiting for a key
@@ -71,6 +71,7 @@ function take(code) {
 addEventListener('keydown', e => { if (!waiting()) return; e.preventDefault(); e.stopImmediatePropagation(); take(e.code); }, { capture: true });
 let eatClick = false; // the left click that binds a button must not also press whatever it landed on
 addEventListener('mousedown', e => { if (!waiting()) return; e.preventDefault(); e.stopImmediatePropagation(); eatClick = e.button === 0; take('Mouse' + e.button); }, { capture: true });
+addEventListener('wheel', e => { if (!waiting()) return; e.preventDefault(); take(e.deltaY < 0 ? 'WheelUp' : 'WheelDown'); }, { capture: true, passive: false });
 addEventListener('click', e => { if (eatClick) { eatClick = false; e.preventDefault(); e.stopImmediatePropagation(); } }, { capture: true });
 addEventListener('mouseup', e => { if (e.button > 2 && !$('settings').classList.contains('hidden')) e.preventDefault(); }); // (side buttons: no browser back / forward while binding)
 $('setBtn').onclick = () => { SND.click(); openSettings(); };
