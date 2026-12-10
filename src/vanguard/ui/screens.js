@@ -112,7 +112,8 @@ export function toDeploy() {
   for (const b of $('modeSel').children) b.onclick = () => { if (b.dataset.id === MODE_ID) return; if (NET.on) { LOBBY.msg = 'Leave the room to change map or mode.'; LOBBY.err = true; return renderOnline(); } S.mode = b.dataset.id; saveS(); SND.click(); sessionStorage.vgPanel = 'pPlay'; location.reload(); };
   $('goSum').textContent = `${MODE.name} · ${MAP.name}${MODE.practice ? '' : ` · ${DIFF[S.diff].name} bots`}`;
   renderOnline(); wireSounds();
-  if (sessionStorage.vgPanel) { showPanel(sessionStorage.vgPanel); delete sessionStorage.vgPanel; } // (back where you were after a map / mode reload)
+  if (sessionStorage.vgPanel) { showPanel(sessionStorage.vgPanel); delete sessionStorage.vgPanel; }
+  if (sessionStorage.vgDeploy) { delete sessionStorage.vgDeploy; $('deployBtn').onclick(); } // (picked a next map on the results card: straight to the weapon pick) // (back where you were after a map / mode reload)
 }
 const TIPS = () => [`Hold ${keyOf('board')} for the scoreboard`, `${keyOf('sprint')} to sprint — you cannot fire while sprinting · ${keyOf('walk')} to walk quietly`, 'Crouch while sprinting to slide', 'Recoil follows a pattern: learn it and pull against it', `${keyOf('aim')} to aim down sights for tighter spread`, 'Health regenerates after 5 seconds out of combat'];
 $('deployBtn').onclick = () => { if (NET.client) return; if (NET.host && hostStart()) return; deploy(); }; // online: the host's Deploy starts everyone (net/sync.js)
@@ -176,6 +177,9 @@ export function showResults() {
   const was = dl.done; dl.n = Math.min(ch.goal, dl.n + ch.n({ kills: P.kills, heads: P.headshots, win, best: P.best, knife: match.gunK?.knife || 0, frag: match.gunK?.frag || 0 })); dl.done = dl.n >= ch.goal; prof.daily = dl; // (saved with the profile below)
   $('rLine').innerHTML += `<div class="sm" style="margin-top:8px">Daily challenge · ${ch.text} · ${dl.done ? '<b>done</b>' : `${dl.n} / ${ch.goal}`}</div>`;
   if (match.shots) $('rLine').innerHTML += `<div class="sm" style="margin-top:8px">Accuracy <b>${Math.round(match.hits / match.shots * 100)}%</b> (${match.hits} of ${match.shots} shots hit) · Headshots <b>${P.headshots}</b> of ${P.kills} kills</div>`; // this match's aim (Records keeps the totals)
+  const next = Object.entries(MAPS).filter(([id, m]) => !m.practice && id !== MAP_ID).sort(() => Math.random() - .5).slice(0, 3); // next map: three others, one click plays there (offline; online the host changes it in the lobby)
+  $('rMaps').hidden = NET.on || MODE.practice; $('rMaps').innerHTML = `<span class="label" style="margin-right:4px">Next map</span>` + next.map(([id, m]) => `<button class="btn secondary" data-id="${id}">${esc(m.name)}</button>`).join('');
+  for (const b of $('rMaps').querySelectorAll('button')) b.onclick = () => { S.map = b.dataset.id; saveS(); SND.click(); sessionStorage.vgDeploy = '1'; location.reload(); }; // maps are built at load
   $('again').disabled = NET.client; $('again').textContent = NET.client ? 'WAITING FOR HOST' : 'PLAY AGAIN';
   const rows = [['Daily challenge', dl.done && !was ? XP.daily : 0], ['Kills', P.kills * XP.kill], ['Headshots', P.headshots * XP.headshot], ['Assists', P.assists * XP.assist], [win ? 'Match win' : 'Match loss', win ? XP.win : XP.loss],
     ['Match completion', XP.completion], ['First blood', match.firstKill === P ? XP.firstKill : 0], ['5-kill streak', P.best >= 5 ? XP.streak5 : 0], ['Flag captures', P.caps * XP.cap], ['Kills confirmed', P.tags * XP.tag], ['Kills denied', P.denies * XP.deny]].filter(r => r[1] > 0);
