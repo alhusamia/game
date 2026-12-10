@@ -55,6 +55,7 @@ const XH_ROWS = [
   ['xFixed', 'Fixed size', 'The crosshair stays the same size instead of opening as you move and fire'],
   ['xFoe', 'Red over enemies', 'The crosshair turns red while it is over an enemy you can see'],
   ['xHit', 'Hitmarker colour', 'The X that flashes when your shot lands (a headshot stays amber, a kill red)', { white: 'White', cyan: 'Cyan', yellow: 'Yellow', green: 'Green', off: 'Off' }],
+  ['xHitSize', 'Hitmarker size', 'How big the X is when your shot lands (%)', 50, 200, 10],
   ['xT', 'T shape', 'No top line: the crosshair looks like an upside-down T'],
   ['xOutline', 'Outline', 'A thin black outline, so the crosshair shows against bright walls and sky'],
 ];

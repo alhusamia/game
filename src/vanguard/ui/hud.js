@@ -85,7 +85,7 @@ export function updateHUD(dt) {
     for (const c of chars) { if (at || c === P || !c.alive) continue; for (const pt of [chest(c), eye(c)]) { const to = pt.clone().sub(e), t = to.dot(d); if (t > 0 && t < 120 && to.addScaledVector(d, -t).length() < .4 && seen(e, pt)) { at = c; break; } } } }
     put('cross', '--xc', S.xFoe && at && foe(at, P) ? '#FF4040' : ''); // Settings → Crosshair → Red over enemies
     put('aimName', 'text', at ? `${at.name} · ${Math.round(at.pos.distanceTo(P.pos))} m` : ''); put('aimName', 'class', at ? (at.team ? 'tb' : 'ta') : ''); } // ('' falls back to the chosen colour on the page root)
-  view.hitT -= dt; put('hitm', 'opacity', view.hitT > 0 ? '1' : '0'); put('hitm', 'transform', `scale(${view.hitT > .06 ? 1.15 : 1})`);
+  view.hitT -= dt; put('hitm', 'opacity', view.hitT > 0 ? '1' : '0'); put('hitm', 'transform', `scale(${(view.hitT > .06 ? 1.15 : 1) * (S.xHitSize ?? 100) / 100})`); // (Settings → Crosshair → Hitmarker size)
   { let near = null, nd = GRENADE.radius; // grenade warning: the nearest live frag in blast range that isn't a teammate's, shown on a ring around the crosshair
     for (const n of nades) { const d = n.kind === 'frag' && n.by && (n.by === P || foe(n.by, P)) ? n.pos.distanceTo(P.pos) : 99; if (d < nd) { nd = d; near = n; } }
     put('nadeWarn', 'opacity', near && P.alive ? op(.55 + .45 * (1 - nd / GRENADE.radius)) : '0');
@@ -115,7 +115,7 @@ export function updateHUD(dt) {
     const top = c.mesh?.visible && c.mesh.userData.B.HeadTop_End; // the model's real head top (crouching, leaning); else standing height
     t.a = clamp(t.a + (on ? dt : -dt) / .2, 0, 1); (top ? _p.setFromMatrixPosition(top.matrixWorld) : _p.set(c.pos.x, c.pos.y + c.h, c.pos.z)).project(camera);
     const vis = t.a > 0 && _p.z < 1; t.el.style.display = vis ? 'block' : 'none';
-    if (vis) { t.el.style.opacity = op(t.a); t.el.style.transform = `translate(${((_p.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - _p.y) / 2 * innerHeight - 12).toFixed(1)}px) translate(-50%,-100%)`; }
+    if (vis) { t.el.dataset.n = c.pos.distanceTo(P.pos) < 25 ? c.name : ''; t.el.style.opacity = op(t.a); t.el.style.transform = `translate(${((_p.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - _p.y) / 2 * innerHeight - 12).toFixed(1)}px) translate(-50%,-100%)`; } // (a teammate's name shows over the chevron when close)
   }
   for (const [c, t] of chev) if (!chars.includes(c)) { t.el.remove(); chev.delete(c); } // players who left, last match's bots
   for (const p of view.pings) { if (view.muted.has(p.by.name) && !p.by.isPlayer) continue; // pings in the world: a yellow diamond and the distance over the spot (kept on screen)
@@ -144,6 +144,7 @@ export function updateHUD(dt) {
   for (const t of TAGS) { mm.fillStyle = TEAMCOL[t.team]; mm.save(); mm.translate(mx(t.pos.x), mz(t.pos.z)); mm.rotate(Math.PI / 4); mm.fillRect(-2, -2, 4, 4); mm.restore(); }
   view.pings = view.pings.filter(p => match.time - p.t < 5); for (const p of view.pings) { if (view.muted.has(p.by.name) && !p.by.isPlayer) continue; const a = match.time - p.t, x = mx(p.x), z = mz(p.z); const col = p.enemy ? '#FF4040' : '#F5D90A'; mm.strokeStyle = col; mm.lineWidth = 2; mm.globalAlpha = 1 - a / 5; mm.beginPath(); mm.arc(x, z, 4 + (a * 8) % 8, 0, 7); mm.stroke(); mm.fillStyle = col; mm.beginPath(); mm.arc(x, z, 2.5, 0, 7); mm.fill(); mm.globalAlpha = 1; } // pings: a pulsing yellow mark for 5 s
   for (const cr of KS.crates) { mm.fillStyle = '#F5A623'; mm.fillRect(mx(cr.mesh.position.x) - 3, mz(cr.mesh.position.z) - 3, 6, 6); }
+  if (P.alive) { const a = -Math.PI / 2 - P.yaw, h = (S.fov || 90) * Math.PI / 360; mm.fillStyle = 'rgba(242,243,245,.13)'; mm.beginPath(); mm.moveTo(mx(P.pos.x), mz(P.pos.z)); mm.arc(mx(P.pos.x), mz(P.pos.z), 24, a - h, a + h); mm.fill(); } // your view: a faint cone as wide as your field of view
   if (P.alive) { mm.save(); mm.translate(mx(P.pos.x), mz(P.pos.z)); mm.rotate(-P.yaw); mm.fillStyle = '#F2F3F5';
     mm.beginPath(); mm.moveTo(0, -6); mm.lineTo(4, 4); mm.lineTo(0, 2); mm.lineTo(-4, 4); mm.fill(); mm.restore(); }
 }
