@@ -10,7 +10,7 @@ import { S } from '../core/settings.js';
 import { $, DEG, V3, angDiff, clamp } from '../core/util.js';
 import { chars, player } from '../game/characters.js';
 import { KS } from '../game/killstreaks.js';
-import { MYSTREAKS, W, has, streakCost } from '../game/loadout.js';
+import { G, MYSTREAKS, W, has, streakCost } from '../game/loadout.js';
 import { CATCH_UP, FLAGS, HILL, HILLS, SD, TAGS, TEAMCOL, catchUp, hillSoon, nextHill, sdAct, sdAlive, sdPrompt } from '../game/modes.js';
 import { MODE_ID } from '../config/modes.js';
 import { currentSpread } from '../game/weapon.js';
@@ -64,7 +64,7 @@ export function updateHUD(dt) {
   put('timer', 'text', tStr); put('timer', 'color', SD.bomb ? '#EF4444' : ''); // S&D: the fuse
   const hp = Math.max(0, Math.round(P.hp));
   put('hpArc', '@stroke-dasharray', `${hp} 100`); put('hpArc', '@stroke', hp <= 35 ? '#EF4444' : '#F2F3F5'); put('hpNum', 'text', hp);
-  put('mag', 'text', W.mag); put('reserve', 'text', W.reserve); put('mag', 'class', W.mag <= 3 ? 'crit' : W.mag <= 7 ? 'low' : '');
+  put('mag', 'text', W.mag); put('reserve', 'text', W.reserve); { const crit = Math.max(1, Math.round(G.mag * .1)), low = Math.max(crit, Math.floor(G.mag * .25)); put('mag', 'class', W.mag <= crit ? 'crit' : W.mag <= low ? 'low' : ''); } // amber at a quarter of this gun's magazine, red at a tenth (AR 7 / 3, sniper 1, LMG 18 / 7)
   put('vignette', 'opacity', op(P.alive ? clamp((60 - hp) / 60, 0, 1) * .9 : 0));
   view.hurtT = Math.max(0, view.hurtT - dt * 2.5); put('dmgFlash', 'opacity', op(P.alive ? view.hurtT : 0));
   const low = P.alive ? clamp((55 - hp) / 55, 0, 1) : 0; put('blood', 'opacity', op(low * .85));
