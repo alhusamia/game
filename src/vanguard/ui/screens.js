@@ -84,6 +84,7 @@ export function toDeploy() {
   $('pLv').textContent = prof.level; $('pXp').style.width = (prof.xp / xpToNext(prof.level) * 100) + '%';
   const kd = prof.deaths ? (prof.kills / prof.deaths).toFixed(2) : prof.kills.toFixed(2);
   $('stats').innerHTML = [['Level', prof.level], ['Matches', prof.matches], ['Wins', prof.wins], ['K/D', kd]].map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('');
+  { const ch = dailyFor(dayNum()), dl = prof.daily?.day === dayNum() ? prof.daily : { n: 0 }; $('pDaily').innerHTML = `Today: <b>${ch.text}</b> · ${dl.done ? 'done ✓' : `${dl.n} / ${ch.goal} · +${XP.daily} XP`}`; } // the daily challenge, under your record
   renderClasses();
   $('diff').innerHTML = MODE.practice ? '<span class="sm">none on the range</span>' : DIFF.map((d, i) => `<button aria-pressed="${i === S.diff}" data-i="${i}">${d.name}</button>`).join('');
   for (const b of $('diff').children) b.onclick = () => { S.diff = +b.dataset.i; saveS(); SND.click(); toDeploy(); $('diff').children[S.diff]?.focus(); };
