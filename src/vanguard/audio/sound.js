@@ -90,6 +90,7 @@ const uiBufs = {};
 for (const k of ['hover', 'click', 'confirm', 'back']) fetch(A[`sounds/ui/${k}.flac`]).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { uiBufs[k] = b; });
 function ui(k, vol) { const b = uiBufs[k]; if (!b || AC.state !== 'running') return !!b; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g).connect(uiBus); s.start(); return true; }
 export const SND = {
+  medal() { tone(1175, .07, { type: 'triangle', vol: .08, bus: uiBus }); tone(1568, .11, { type: 'triangle', vol: .08, delay: .07, bus: uiBus }); }, // a short rising two-note chime with each medal
   hover() { const n = performance.now(); if (n - hoverT < 80) return; hoverT = n; if (!ui('hover', .25)) noise(.012, { freq: 2600, type: 'highpass', vol: .03, bus: uiBus }); },
   click() { if (!ui('click', .45)) { tone(200, .045, { to: 120, vol: .14, bus: uiBus }); noise(.01, { freq: 3000, type: 'highpass', vol: .05, bus: uiBus }); } },
   confirm() { tone(130, .12, { to: 70, vol: .12, bus: uiBus }); // a low thump under it, for weight
