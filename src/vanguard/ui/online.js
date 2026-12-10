@@ -8,6 +8,8 @@ import { LOBBY, NET, ONLINE_MODES, hostRoom, joinRoom, kickPlayer, leaveRoom, lo
 import { MODE_ID } from '../config/modes.js';
 import { MAP } from '../world/maps.js';
 
+const fillPings = () => { for (const s of document.querySelectorAll('#online [data-ms]')) { const ms = NET.host ? NET.pings.get(s.dataset.ms) : NET.ping; s.textContent = ms == null ? '' : `${ms} ms`; } }; // host: each friend's ms; a friend: their own ms to the host
+setInterval(() => { if (NET.on) fillPings(); }, 2000);
 const invite = () => `${location.origin}${location.pathname}?join=${NET.code}`;
 export function renderOnline() {
   const el = $('online'); if (!el) return; const said = $('netSay'), draft = said?.value || '', typing = said && document.activeElement === said; // (the lobby re-renders on every update: keep a half-typed chat line)
@@ -25,7 +27,7 @@ export function renderOnline() {
     $('netJoin').onclick = go; $('netCode').onkeydown = e => { if (e.key === 'Enter') go(); };
   } else {
     const me = LOBBY.players.find(p => p.pid === NET.myPid), friends = LOBBY.players.filter(p => p.pid !== 'host'), nReady = friends.filter(p => p.ready).length;
-    const coop = LOBBY.teams === 'coop' && !FFA, list = LOBBY.players.map((p, i) => `<li><span class="net-n">${i + 1}</span>${esc(p.name)}${Number.isInteger(p.lvl) ? ` <span class="net-lv">Lv ${p.lvl}</span>` : ''}${p.pid === 'host' ? ' <em>host</em>' : ''}${p.pid === NET.myPid && NET.client ? ' <em>you</em>' : ''}${p.ready ? ' <em class="net-ok">ready</em>' : ''}${NET.host && !LOBBY.started && p.pid !== 'host' ? ` <button class="net-kick" data-kick="${esc(p.pid)}" aria-label="Remove ${esc(p.name)}">remove</button>` : ''}</li>`).join('');
+    const coop = LOBBY.teams === 'coop' && !FFA, list = LOBBY.players.map((p, i) => `<li><span class="net-n">${i + 1}</span>${esc(p.name)}${Number.isInteger(p.lvl) ? ` <span class="net-lv">Lv ${p.lvl}</span>` : ''}${(NET.host && p.pid !== 'host') || (NET.client && p.pid === NET.myPid) ? ` <span class="net-lv" data-ms="${esc(p.pid)}"></span>` : ''}${p.pid === 'host' ? ' <em>host</em>' : ''}${p.pid === NET.myPid && NET.client ? ' <em>you</em>' : ''}${p.ready ? ' <em class="net-ok">ready</em>' : ''}${NET.host && !LOBBY.started && p.pid !== 'host' ? ` <button class="net-kick" data-kick="${esc(p.pid)}" aria-label="Remove ${esc(p.name)}">remove</button>` : ''}</li>`).join('');
     el.innerHTML = `<h2 class="roll-h">Play with friends</h2>
       <div class="net-room"><span class="net-k">Room</span><b class="net-code">${esc(NET.code)}</b>${NET.host ? `<button class="pen" id="netCopy">Copy invite link</button>` : ''}<button class="pen" id="netLeave">Leave</button></div>
       <p class="net-cap">${esc(MODE.name)} · ${esc(MAP.name)}</p><ol class="net-list">${list}</ol>
@@ -38,6 +40,7 @@ export function renderOnline() {
     if ($('netCopy')) $('netCopy').onclick = async () => { try { await navigator.clipboard.writeText(invite()); LOBBY.msg = 'Invite link copied.'; LOBBY.err = false; } catch { LOBBY.msg = invite(); LOBBY.err = false; } renderOnline(); };
     $('netSay').value = draft; if (typing) $('netSay').focus(); $('netSay').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' && $('netSay').value.trim()) { lobbySay($('netSay').value); $('netSay').value = ''; } };
     if ($('netReady')) $('netReady').onclick = () => { SND.click(); setReady(!me?.ready); };
+    fillPings();
     for (const b of el.querySelectorAll('[data-kick]')) b.onclick = () => { SND.click(); kickPlayer(b.dataset.kick); };
     for (const b of el.querySelectorAll('[data-k]')) b.onclick = () => { SND.click(); setOption(b.dataset.k, b.dataset.k === 'bots' ? !!b.dataset.v : b.dataset.v); };
   }

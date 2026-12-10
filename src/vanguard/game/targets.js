@@ -46,8 +46,8 @@ export function targetHit(t, p, dist, dir) { // a round hit target t at world po
   if (t.kind === 'steel') { t.sv += 7 * Math.sign(dir.x || 1); SND.impact('metal', p); spark(p, .3); hitmarker('body'); return; }
   const local = t.face.worldToLocal(p.clone()), h = new THREE.Mesh(holeGeo, MAT.hole); h.position.set(local.x, local.y, .002); t.face.add(h); t.holes.push(h);
   if (drill.on && t === drill.cur) { drill.hits++; drill.rt += drill.clock - drill.upT; t.held = true; drill.cur = null; drill.wait = rnd(.3, .8); t.root.position.z = t.z; placeBox(t); SND.impact('wood', p); hitmarker('kill'); return; } // drill: one hit drops it
-  t.hp -= dmg; SND.impact('wood', p);
-  if (t.hp <= 0) { t.down = 2.5; placeBox(t); hitmarker('kill'); } else hitmarker(head ? 'head' : 'body');
+  if (t.hp >= 100) { t.t0 = performance.now(); t.n = 0; } t.n++; t.hp -= dmg; SND.impact('wood', p); // t0, n: this target's first hit and hits so far
+  if (t.hp <= 0) { t.down = 2.5; placeBox(t); hitmarker('kill'); range.last += ` · down in ${t.n} hit${t.n > 1 ? `s, ${((performance.now() - t.t0) / 1000).toFixed(2)} s` : ''}`; } else hitmarker(head ? 'head' : 'body');
 }
 export function targetsStep(h) {
   drillStep(h);
