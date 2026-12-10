@@ -9,6 +9,7 @@ import { renderClasses } from './loadout-editor.js';
 const SET_ROWS = [
   ['sens', 'Sensitivity', 'How fast the camera turns with the mouse', .1, 5, .05],
   ['ads', 'ADS sensitivity', 'Multiplier while aiming down sights', .1, 2, .05],
+  ['scopeSens', 'Scope sensitivity', 'Multiplier while looking through a marksman or sniper scope (they zoom much further, so many players want it lower)', .1, 2, .05],
   ['fov', 'Field of view', 'Horizontal field of view in degrees', 70, 110, 1],
   ['volume', 'Master volume', 'Overall game volume', 0, 1, .05],
   ['allGuns', 'Free weapons', 'Every gun unlocked, whatever your level: pick any of them for a class in Loadouts'],
