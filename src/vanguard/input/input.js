@@ -25,10 +25,17 @@ addEventListener('keydown', e => {
   if (inMatch() && ['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'AltLeft', 'AltRight'].some(x => x === c || x === e.code)) e.preventDefault(); // menus keep normal Tab navigation
   if (!c) return;
   const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
-  if (!e.repeat && inMatch() && !match.paused && !typing) tapped.add(c); keys.add(c); // menu / pause / text-field keys never leak into the match
-  if (c === 'Tab' && inMatch()) $('board').classList.remove('hidden');
+  if (!e.repeat && !typing) press(c, true);
 });
-addEventListener('keyup', e => { const c = mapKey(e.code); keys.delete(c); if (c === 'Tab') $('board').classList.add('hidden'); });
+addEventListener('keyup', e => { const c = mapKey(e.code); if (c) press(c, false); });
+// one path for keys and mouse buttons: c is the action's default code (config/keys.js), so Fire / Aim can sit on a key and any action on a mouse button
+function press(c, on) {
+  if (c === 'Mouse0') { W.firing = on && inMatch() && !match.paused; if (W.firing) W.pull = true; return; } // pull is remembered so a quick tap always fires
+  if (c === 'Mouse2') { W.adsHeld = on && inMatch() && !match.paused; return; }
+  if (!on) { keys.delete(c); if (c === 'Tab') $('board').classList.add('hidden'); return; }
+  if (inMatch() && !match.paused) tapped.add(c); keys.add(c); // menu / pause / text-field keys never leak into the match
+  if (c === 'Tab' && inMatch()) $('board').classList.remove('hidden');
+}
 addEventListener('blur', () => { keys.clear(); W.firing = W.adsHeld = false; });
 addEventListener('mousemove', e => {
   if (!locked() || !player.alive || match.paused) return;
@@ -38,8 +45,8 @@ addEventListener('mousemove', e => {
   player.yaw -= e.movementX * s; player.pitch = clamp(player.pitch - e.movementY * s * (S.invert ? -1 : 1), -1.5, 1.5);
   view.swayX = clamp(view.swayX - e.movementX * .0004, -.035, .035); view.swayY = clamp(view.swayY + e.movementY * .0004, -.035, .035);
 });
-canvas.addEventListener('mousedown', e => { if (!inMatch()) return; if (!locked()) return lock(); if (e.button === 0) { W.firing = true; W.pull = true; } /* pull is remembered so a quick tap always fires */ if (e.button === 2) W.adsHeld = true; });
-addEventListener('mouseup', e => { if (e.button === 0) W.firing = false; if (e.button === 2) W.adsHeld = false; });
+canvas.addEventListener('mousedown', e => { if (!inMatch()) return; if (!locked()) return lock(); const c = mapKey('Mouse' + e.button); if (c) press(c, true); });
+addEventListener('mouseup', e => { if (e.button > 2 && inMatch()) e.preventDefault(); const c = mapKey('Mouse' + e.button); if (c) press(c, false); }); // (side buttons: no browser back / forward mid-match)
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('wheel', e => { if (inMatch() && locked() && Math.abs(e.deltaY) > 2) tapped.add('Wheel'); }, { passive: true });
 const inMatch = () => ['countdown', 'live', 'ending'].includes(match.state);

@@ -48,7 +48,7 @@ export function openSettings() {
   for (const b of $('setTabs').children) b.onclick = () => { SND.click(); tab = b.dataset.t; openSettings(); $('setTabs').querySelector(`[data-t=${tab}]`).focus(); };
   $('setRows').innerHTML = tab === 'general' ? SET_ROWS.map(row).join('')
     : tab === 'cross' ? `<div class="set-h"><span class="h3">Crosshair</span><span class="sm">Preview below; it updates as you change it</span><button class="btn ghost" id="xReset">Reset crosshair</button></div><div id="xPrev" aria-hidden="true"><div class="xh"><i></i><i></i><i></i><i></i><b></b></div></div>` + XH_ROWS.map(row).join('')
-    : `<div class="set-h"><span class="h3">Controls</span><span class="sm">Click an action, then press its new key (Esc cancels; Ctrl, Cmd and F-keys can't be used)</span><button class="btn ghost" id="keyReset">Reset keys</button></div>`
+    : `<div class="set-h"><span class="h3">Controls</span><span class="sm">Click an action, then press its new key or mouse button (Esc cancels; Ctrl, Cmd and F-keys can't be used)</span><button class="btn ghost" id="keyReset">Reset keys</button></div>`
       + ACTIONS.map(a => `<div class="set"><span>${a.label}</span><button class="keybtn mono" data-a="${a.id}"></button></div>`).join('');
   $('settings').querySelector('.panel').scrollTop = 0;
   applyCross(); if ($('xReset')) $('xReset').onclick = () => { SND.click(); for (const [k] of XH_ROWS) S[k] = DEF[k]; saveS(); openSettings(); };
@@ -60,14 +60,18 @@ export function openSettings() {
   $('setRows').querySelector('input, select, button').focus();
 }
 // key bindings: the button waiting for a key shows "Press a key"; that key is taken before anything else sees it (Esc only cancels)
-const showKeys = () => { for (const b of $('setRows').querySelectorAll('.keybtn')) { const a = ACTIONS.find(x => x.id === b.dataset.a); b.textContent = b === grab ? 'Press a key' : keyName(boundTo(a)[0]); b.setAttribute('aria-pressed', b === grab); b.setAttribute('aria-label', `${a.label}: ${b.textContent}`); } };
-addEventListener('keydown', e => {
-  if (!grab || $('settings').classList.contains('hidden')) return;
-  e.preventDefault(); e.stopImmediatePropagation();
-  if (e.code !== 'Escape' && refused(e.code)) { grab.textContent = `Can't use ${keyName(e.code)}`; return; } // still waiting for a key
-  if (e.code !== 'Escape') { bindKey(grab.dataset.a, e.code); saveS(); }
+const showKeys = () => { for (const b of $('setRows').querySelectorAll('.keybtn')) { const a = ACTIONS.find(x => x.id === b.dataset.a); b.textContent = b === grab ? 'Press a key or button' : keyName(boundTo(a)[0]); b.setAttribute('aria-pressed', b === grab); b.setAttribute('aria-label', `${a.label}: ${b.textContent}`); } };
+const waiting = () => grab && !$('settings').classList.contains('hidden');
+function take(code) {
+  if (code !== 'Escape' && refused(code)) { grab.textContent = `Can't use ${keyName(code)}`; return; } // still waiting for a key
+  if (code !== 'Escape') { bindKey(grab.dataset.a, code); saveS(); }
   const b = grab; grab = null; showKeys(); b.focus();
-}, { capture: true });
+}
+addEventListener('keydown', e => { if (!waiting()) return; e.preventDefault(); e.stopImmediatePropagation(); take(e.code); }, { capture: true });
+let eatClick = false; // the left click that binds a button must not also press whatever it landed on
+addEventListener('mousedown', e => { if (!waiting()) return; e.preventDefault(); e.stopImmediatePropagation(); eatClick = e.button === 0; take('Mouse' + e.button); }, { capture: true });
+addEventListener('click', e => { if (eatClick) { eatClick = false; e.preventDefault(); e.stopImmediatePropagation(); } }, { capture: true });
+addEventListener('mouseup', e => { if (e.button > 2 && !$('settings').classList.contains('hidden')) e.preventDefault(); }); // (side buttons: no browser back / forward while binding)
 $('setBtn').onclick = () => { SND.click(); openSettings(); };
 const closeSettings = () => { grab = null; $('settings').classList.add('hidden'); opener?.focus?.(); }; // (focus back where it was: keyboard players keep their place)
 $('setClose').onclick = () => { SND.back(); closeSettings(); };

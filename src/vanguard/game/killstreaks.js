@@ -1,4 +1,5 @@
 // UAV, care package, mortar, airstrike, sentry, guided missile, chopper gunner, carpet bomber (+ bot streaks).
+import { keyOf } from '../config/keys.js';
 import * as THREE from 'three';
 import { SND, noise, tone } from '../audio/sound.js';
 import { KSR, STREAKS } from '../config/loadouts.js';
@@ -174,7 +175,7 @@ function sentryStep(tr, h) {
 // ---------- guided missile: launched high above the map, you steer it down; click to boost ----------
 function startMissile() {
   KS.missile = { pos: new V3(player.pos.x * .4, 95, player.pos.z * .4 + 18), yaw: player.yaw, pitch: -1.2, t: KSR.missileTime, trail: 0 };
-  W.firing = W.adsHeld = false; banner('GUIDED MISSILE AWAY'); SND.jets(); showBody(); $('chopperHud').style.display = 'block'; $('remoteLabel').textContent = 'Guided missile · steer with the mouse · left click to boost';
+  W.firing = W.adsHeld = false; banner('GUIDED MISSILE AWAY'); SND.jets(); showBody(); $('chopperHud').style.display = 'block'; $('remoteLabel').textContent = `Guided missile · steer with the mouse · ${keyOf('fire')} to boost`;
 }
 export function endMissile() { KS.missile = null; $('chopperHud').style.display = 'none'; hideBody(); }
 function missileStep(h) {
@@ -191,7 +192,7 @@ const hideBody = () => { if (player.alive && view.playerBody) { view.playerBody.
 function startChopper() {
   KS.chopper = { t: KSR.chopperTime, ang: Math.atan2(player.pos.z, player.pos.x), yaw: player.yaw, pitch: -.75, fireCd: 0, ammo: KSR.chopperAmmo };
   W.firing = false; W.adsHeld = false; banner('CHOPPER GUNNER ONLINE'); SND.jets(); showBody();
-  $('chopperHud').style.display = 'block'; $('remoteLabel').textContent = 'Chopper gunner · left click to fire';
+  $('chopperHud').style.display = 'block'; $('remoteLabel').textContent = `Chopper gunner · ${keyOf('fire')} to fire`;
 }
 export function endChopper() {
   KS.chopper = null; $('chopperHud').style.display = 'none'; hideBody();

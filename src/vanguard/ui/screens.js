@@ -55,7 +55,7 @@ export function toDeploy() {
   renderOnline(); wireSounds();
   if (sessionStorage.vgPanel) { showPanel(sessionStorage.vgPanel); delete sessionStorage.vgPanel; } // (back where you were after a map / mode reload)
 }
-const TIPS = () => [`Hold ${keyOf('board')} for the scoreboard`, `${keyOf('sprint')} to sprint — you cannot fire while sprinting · ${keyOf('walk')} to walk quietly`, 'Crouch while sprinting to slide', 'Recoil follows a pattern: learn it and pull against it', 'Right-click to aim down sights for tighter spread', 'Health regenerates after 5 seconds out of combat'];
+const TIPS = () => [`Hold ${keyOf('board')} for the scoreboard`, `${keyOf('sprint')} to sprint — you cannot fire while sprinting · ${keyOf('walk')} to walk quietly`, 'Crouch while sprinting to slide', 'Recoil follows a pattern: learn it and pull against it', `${keyOf('aim')} to aim down sights for tighter spread`, 'Health regenerates after 5 seconds out of combat'];
 $('deployBtn').onclick = () => { if (NET.client) return; if (NET.host && hostStart()) return; deploy(); }; // online: the host's Deploy starts everyone (net/sync.js)
 function deploy() { // the deploy screen: map, the mode's rules, a tip, and the weapon pick (your class's gun in your hands) while the world's shaders compile
   SND.confirm(); showPanel(null); setScreen('loading'); match.state = 'loading';
