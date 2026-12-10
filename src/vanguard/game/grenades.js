@@ -1,6 +1,6 @@
-// Frag grenades on G: pull the pin, overarm throw, the grenade bounces off walls and floors, the fuse runs from the throw,
+// Frag grenades (key 4 by default): pull the pin, overarm throw, the grenade bounces off walls and floors, the fuse runs from the throw,
 // then a blast that hurts everyone in sight of it (harder the closer), with fire, smoke and a scorch.
-// Smoke grenade on H (one per life): same throw, pops after a short fuse into a cloud that eyes can't see through (collision.js seen).
+// Smoke grenade (key 5 by default, one per life): same throw, pops after a short fuse into a cloud that eyes can't see through (collision.js seen).
 import { SND } from '../audio/sound.js';
 import { GRENADE, SMOKE } from '../config/tuning.js';
 import { S } from '../core/settings.js';
