@@ -32,6 +32,14 @@ export function showPanel(id) {
   panel = id; for (const p of document.querySelectorAll('.m-panel')) p.hidden = p.id !== id;
   for (const b of document.querySelectorAll('#deploy [data-go]')) b.setAttribute('aria-current', b.dataset.go === id);
   if (id === 'pInfo') $('ctrlKeys').innerHTML = '<b>Mouse</b> look · ' + ACTIONS.map(a => `<b>${shownKey(a)}</b> ${a.label}`).join(' · ') + ' · <b>Esc</b> pause<br><span class="sm">Your keys: change any of them in Settings → Controls</span>'; // the player's own bindings
+  if (id === 'pRec') { // records: your profile, personal bests, the drill and the duel (all kept in this browser)
+    let d = {}; try { d = JSON.parse(localStorage.getItem('vanguard-drill-best')) || {}; } catch {}
+    const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '-';
+    $('recs').innerHTML = [['Level', `${prof.level} · ${prof.xp} / ${xpToNext(prof.level)} XP`], ['Matches played', prof.matches], ['Wins', `${prof.wins} · ${pct(prof.wins, prof.matches)}`],
+      ['Kills · deaths', `${prof.kills} · ${prof.deaths}`], ['K/D', prof.deaths ? (prof.kills / prof.deaths).toFixed(2) : prof.kills], ['Most kills in a match', prof.bestKills ?? '-'], ['Longest kill streak', prof.bestStreak ?? '-'],
+      ['1v1 Duel', prof.duels ? `${prof.duelWins || 0} won of ${prof.duels}` : 'not played yet'], ['Firing Range drill', d.hits ? `${d.hits} targets · ${d.ms} ms each` : 'not run yet']]
+      .map(([k, v]) => `<tr><th>${k}</th><td class="mono">${v}</td></tr>`).join('');
+  }
   if (id) $(id).querySelector('[aria-pressed="true"], button:not(:disabled), input')?.focus();
 }
 for (const b of document.querySelectorAll('#deploy [data-go]')) b.onclick = () => { SND.click(); showPanel(panel === b.dataset.go ? null : b.dataset.go); };
@@ -131,7 +139,7 @@ export function showResults() {
   const rec = [['kills', P.kills, 'bestKills'], ['kill streak', P.best, 'bestStreak']], bests = rec.filter(([, n, k]) => prof[k] != null && n > prof[k]); // beat a record you already had (the first match just sets it)
   for (const [, n, k] of rec) prof[k] = Math.max(prof[k] ?? 0, n);
   $('rScore').innerHTML += bests.map(([what, n]) => ` <span class="levelup" style="font-size:13px;vertical-align:middle">New best: ${n} ${what}</span>`).join('');
-  Object.assign(prof, { level: lv, xp, matches: prof.matches + 1, wins: prof.wins + (win ? 1 : 0), kills: prof.kills + P.kills, deaths: prof.deaths + P.deaths }); saveP();
+  Object.assign(prof, { level: lv, xp, matches: prof.matches + 1, wins: prof.wins + (win ? 1 : 0), kills: prof.kills + P.kills, deaths: prof.deaths + P.deaths }); if (MODE.duel) { prof.duels = (prof.duels || 0) + 1; prof.duelWins = (prof.duelWins || 0) + (win ? 1 : 0); } saveP();
   const bar = $('rBar'); $('rUp').textContent = ''; $('rLv').textContent = `Level ${startLv}`;
   bar.style.transition = 'none'; bar.style.width = startPct * 100 + '%';
   (function tick() {

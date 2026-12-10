@@ -225,6 +225,7 @@ tr.me td{background:var(--accent-soft)}
 .kschip[aria-pressed="true"]{border-color:var(--amber);background:var(--amber-soft)}
 .kschip:focus-visible{outline:none;box-shadow:var(--glow-focus)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:1ms!important}}
+.recs{width:100%;border-collapse:collapse;font-size:14px}.recs th{text-align:left;font-weight:500;color:var(--text-secondary);padding:7px 0;border-bottom:1px solid var(--border-default)}.recs td{text-align:right;padding:7px 0;border-bottom:1px solid var(--border-default)}
 #duelGun,.set select{grid-column:2/4;justify-self:end;min-width:170px;padding:6px 10px;background:#15181C;color:inherit;border:1px solid #2A3038;border-radius:8px;font:inherit;font-size:13px}
 
 /* headshot killcam: letterbox, title, impact flash (render/killcam.js) */
