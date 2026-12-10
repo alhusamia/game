@@ -4,7 +4,7 @@ import { match } from '../core/state.js';
 import { $ } from '../core/util.js';
 import { botStep } from './bots.js';
 import { chars } from './characters.js';
-import { streakStep } from './killstreaks.js';
+import { banner, streakStep } from './killstreaks.js';
 import { endMatch } from './match.js';
 import { clientModeStep, modeStep, tied } from './modes.js';
 import { timeUp } from '../config/match-rules.js';
@@ -23,6 +23,7 @@ import { NET, netFollow, netRemote, netTick } from '../net/sync.js';
 // =====================================================================
 export const H = 1 / 60;
 
+let lastLeft = 0; // the clock last step (the one-minute warning fires as it crosses 1:00)
 export function step(h) {
   match.time += h;
   if (match.state === 'countdown') {
@@ -33,6 +34,7 @@ export function step(h) {
     match.timeLeft -= h;
     if (match.timeLeft <= 0) { match.timeLeft = 0; const t = timeUp(tied(), match.overtime); if (t === 'overtime') match.overtime = true; else if (t === 'end') endMatch(); }
   } else if (match.state === 'ending') { if ((match.endT -= h) <= 0) showResults(); }
+  if (match.state === 'live' && MODE_ID !== 'sd' && lastLeft > 60 && match.timeLeft <= 60) { banner('ONE MINUTE LEFT'); SND.countdown(1); } lastLeft = match.timeLeft; // (online too: a friend's clock comes from the host)
   if ((match.state === 'live' || match.state === 'ending') ) streakStep(h); // (online: a friend's bombs only show; the host's do the damage)
   if (match.state === 'live') { if (!NET.client) { modeStep(h); targetsStep(h); } else clientModeStep(h); grenadeStep(h); } // (a friend: S&D's fuse light and beeps, spinning dog tags)
   commsStep(h);
