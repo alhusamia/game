@@ -129,6 +129,7 @@ kbd{font:700 10px/1 var(--m-display);border:1px solid var(--m-line-2);border-rad
 .net-kick{margin-left:8px;background:none;border:0;padding:0;font:700 10px/1 var(--m-display);letter-spacing:.12em;text-transform:uppercase;color:var(--m-text-3);cursor:pointer}.net-kick:hover,.net-kick:focus-visible{color:var(--m-red)}
 .net-chat{margin:10px 0 6px;max-height:9em;overflow:auto;font:500 13px/1.45 var(--m-display);color:var(--m-text-2)}.net-chat p{margin:0;overflow-wrap:anywhere}.net-chat b{color:var(--m-text)}
 #netSay{width:100%;box-sizing:border-box}
+.net-lv{font:600 11px/1 var(--m-display);color:var(--m-text-3);margin-left:4px}
 .net-list em.net-ok{color:var(--m-text-2)}
 .net-list em{font-style:normal;font:700 10px/1 var(--m-display);letter-spacing:.12em;text-transform:uppercase;color:var(--m-red);margin-left:6px}
 .net-n{display:inline-block;width:1.6em;color:var(--m-text-3);font-variant-numeric:tabular-nums}

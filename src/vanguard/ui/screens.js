@@ -29,6 +29,7 @@ import { MAP, MAPS, MAP_ID } from '../world/maps.js';
 function setScreen(id) { for (const s of ['deploy', 'loading', 'results']) $(s).classList.toggle('hidden', s !== id); $('hud').classList.toggle('hidden', id !== 'hud'); }
 // menu panels (Play, Online, Controls & credits): one open at a time beside the action stack; Esc closes it
 let panel = null;
+const dStreak = () => prof.dStreakDay >= dayNum() - 1 ? prof.dStreak || 0 : 0; // (still alive until a whole day is missed)
 const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`; // 151 s → 2:31
 export function firstCard() { // your very first match: the main controls (your own keys), for 15 s, once per browser
   if (localStorage.getItem('vanguard-seen-controls')) return; localStorage.setItem('vanguard-seen-controls', '1');
@@ -85,7 +86,7 @@ export function showPanel(id) {
   };
   $('recReset').onclick = () => { // stats only: level, XP and unlocks stay
     if (!confirm('Reset your records? Matches, wins, kills, deaths, bests, the duel record and the drill best go back to zero. Your level and unlocks stay. This can\'t be undone.')) return;
-    Object.assign(prof, { matches: 0, wins: 0, kills: 0, deaths: 0 }); for (const k of ['bestKills', 'bestStreak', 'duels', 'duelWins', 'gunK', 'gunH', 'gunHK', 'gunS', 'trk', 'recent', 'winRun', 'bestWinRun', 'hcs', 'hcWins', 'maps', 'modes', 'longest', 'bestMulti', 'bestLife', 'secs', 'medals']) delete prof[k]; saveP();
+    Object.assign(prof, { matches: 0, wins: 0, kills: 0, deaths: 0 }); for (const k of ['bestKills', 'bestStreak', 'duels', 'duelWins', 'gunK', 'gunH', 'gunHK', 'gunS', 'trk', 'recent', 'winRun', 'bestWinRun', 'hcs', 'hcWins', 'maps', 'modes', 'dStreak', 'dStreakDay', 'longest', 'bestMulti', 'bestLife', 'secs', 'medals']) delete prof[k]; saveP();
     for (const d of DRILLS) localStorage.removeItem(d.key); SND.click(); toDeploy(); showPanel('pRec');
   };
   if (id) ($(id).querySelector('[aria-pressed="true"]') || $(id).querySelector('button:not(:disabled), input'))?.focus(); // your current choice first (a selector list would take the first button on the page)
@@ -101,7 +102,7 @@ export function toDeploy() {
   $('pLv').textContent = prof.level; $('pXp').style.width = (prof.xp / xpToNext(prof.level) * 100) + '%';
   const kd = prof.deaths ? (prof.kills / prof.deaths).toFixed(2) : prof.kills.toFixed(2);
   $('stats').innerHTML = [['Level', prof.level], ['Matches', prof.matches], ['Wins', prof.wins], ['K/D', kd]].map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('');
-  { const ch = dailyFor(dayNum()), dl = prof.daily?.day === dayNum() ? prof.daily : { n: 0 }; $('pDaily').innerHTML = `Today: <b>${ch.text}</b> · ${dl.done ? 'done ✓' : `${dl.n} / ${ch.goal} · +${XP.daily} XP`}`; } // the daily challenge, under your record
+  { const ch = dailyFor(dayNum()), dl = prof.daily?.day === dayNum() ? prof.daily : { n: 0 }; $('pDaily').innerHTML = `Today: <b>${ch.text}</b> · ${dl.done ? 'done ✓' : `${dl.n} / ${ch.goal} · +${XP.daily} XP`}${dStreak() >= 2 ? ` · <b>${dStreak()}-day streak</b>` : ''}`; } // the daily challenge, under your record
   { const x = prof.recent?.[0]; $('pLast').hidden = !x; if (x) $('pLast').innerHTML = `Last match: <b>${esc(x.r)}</b> · ${esc(x.m)} · ${esc(x.map)}${x.s ? ' · ' + x.s : ''} · ${x.k} kill${x.k === 1 ? '' : 's'}`; } // under the daily challenge
   renderClasses();
   $('diff').innerHTML = MODE.practice ? '<span class="sm">none on the range</span>' : DIFF.map((d, i) => `<button aria-pressed="${i === S.diff}" data-i="${i}">${d.name}</button>`).join('');
@@ -159,7 +160,7 @@ function renderMute() { // pause menu: the other people in an online match, each
 }
 document.addEventListener('pointerlockchange', () => queueMicrotask(() => { if ($('pause').classList.contains('hidden')) return; renderMute(); $('restart').hidden = NET.on; // the match so far, under PAUSED
   const t = match.timeLeft, P = player, clock = Number.isFinite(t) ? ` · ${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')} left` : '';
-  $('pMatch').textContent = `${MODE.name} · ${MAP.name}` + (MODE.practice ? '' : FFA ? ` · ${P.kills} kills · ${ffaPlace()}${['st', 'nd', 'rd'][ffaPlace() - 1] || 'th'} of ${chars.length}` : ` · ${match.score[P.team]} – ${match.score[1 - P.team]}`) + (MODE.practice ? '' : clock + (match.overtime ? ' · overtime' : '')); })); // (after input.js opened the pause menu)
+  $('pMatch').textContent = `${MODE.name} · ${MAP.name}` + (MODE.practice ? '' : FFA ? ` · ${P.kills} kills · ${ffaPlace()}${['st', 'nd', 'rd'][ffaPlace() - 1] || 'th'} of ${chars.length}` : ` · ${match.score[P.team]} – ${match.score[1 - P.team]} · you ${P.kills} K / ${P.deaths} D`) + (MODE.practice ? '' : clock + (match.overtime ? ' · overtime' : '')); })); // (after input.js opened the pause menu)
 export function showDeath(k, head, src) {
   $('death').classList.remove('hidden'); $('killer').innerHTML = `<span class="tb">${esc(k.name)}</span>${k.bot ? '<span class="bot">BOT</span>' : ''}`;
   const gun = !src && (k.G || WEAPONS.ar), pic = gun && silhouettes[gun.id]; // the killer's gun, drawn as in the kill feed
@@ -190,7 +191,8 @@ export function showResults() {
   $('rLine').innerHTML = log.length ? `<div class="label" style="margin-top:16px">Your match · <span style="color:var(--accent)">kills</span> above, <span style="color:var(--danger)">deaths</span> below</div><svg width="100%" height="44" role="img" aria-label="${P.kills} kills and ${P.deaths} deaths over ${Math.round(T / 60)} minutes"><line x1="0" x2="100%" y1="22" y2="22" stroke="var(--border-default)"/>${log.map(mark).join('')}</svg><div class="row sm" style="justify-content:space-between"><span>0:00</span><span>${Math.floor(T / 60)}:${String(Math.floor(T % 60)).padStart(2, '0')}</span></div>` : '';
   const today = dayNum(), ch = dailyFor(today), dl = prof.daily?.day === today ? prof.daily : { day: today, n: 0, done: false }; // daily challenge
   const was = dl.done; dl.n = Math.min(ch.goal, dl.n + ch.n({ kills: P.kills, heads: P.headshots, win, best: P.best, knife: match.gunK?.knife || 0, frag: match.gunK?.frag || 0 })); dl.done = dl.n >= ch.goal; prof.daily = dl; // (saved with the profile below)
-  $('rLine').innerHTML += `<div class="sm" style="margin-top:8px">Daily challenge · ${ch.text} · ${dl.done ? '<b>done</b>' : `${dl.n} / ${ch.goal}`}</div>`;
+  if (dl.done && !was) { prof.dStreak = prof.dStreakDay === dayNum() - 1 ? (prof.dStreak || 0) + 1 : 1; prof.dStreakDay = dayNum(); } // daily challenges done on days in a row
+  $('rLine').innerHTML += `<div class="sm" style="margin-top:8px">Daily challenge · ${ch.text} · ${dl.done ? '<b>done</b>' : `${dl.n} / ${ch.goal}`}${dStreak() >= 2 ? ` · ${dStreak()}-day streak` : ''}</div>`;
   if (match.shots) $('rLine').innerHTML += `<div class="sm" style="margin-top:8px">Accuracy <b>${Math.round(match.hits / match.shots * 100)}%</b> (${match.hits} of ${match.shots} shots hit) · Headshots <b>${P.headshots}</b> of ${P.kills} kills${NET.client ? '' : ` · Damage <b>${Math.round(match.dmg || 0).toLocaleString('en')}</b>`}</div>`; // (a friend online: the host referees hits, so there's no local tally)
   { const [bid, bn] = Object.entries(match.gunK || {}).sort((a, b) => b[1] - a[1])[0] || []; if (bn) $('rLine').innerHTML += `<div class="sm" style="margin-top:4px">Best weapon <b>${esc(wName(bid))}</b> · ${bn} kill${bn > 1 ? 's' : ''}${match.bestMulti >= 2 ? ` · Best multi-kill <b>${match.bestMulti}</b>` : ''}</div>`; } // the gun (or streak) with most kills this match // this match's aim (Records keeps the totals)
   { const t = Math.max(match.bestLife || 0, P.alive && P.lifeAt != null ? match.time - P.lifeAt : 0); match.lifeRec = t; if (t >= 1) $('rLine').innerHTML += `<div class="sm" style="margin-top:4px">Longest life <b>${mmss(t)}</b></div>`; } // (a life still going at the end counts)

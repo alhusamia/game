@@ -8,7 +8,7 @@ import { SND } from '../audio/sound.js';
 import { FFA, MODE, MODES, MODE_ID } from '../config/modes.js';
 import { GRENADE, RULES, SMOKE } from '../config/tuning.js';
 import { WEAPONS, stats } from '../config/weapons.js';
-import { S } from '../core/settings.js';
+import { S, prof } from '../core/settings.js';
 import { addPing, match } from '../core/state.js';
 import { V3, clamp, pick } from '../core/util.js';
 import { chars, makeChar, player } from '../game/characters.js';
@@ -42,11 +42,11 @@ const byNid = n => chars.find(c => c.nid === n);
 export async function hostRoom() {
   if (!ONLINE_MODES.includes(MODE_ID)) { LOBBY.msg = `${MODE.name} is offline only. Every mode but the Firing Range can be played online.`; LOBBY.err = true; changed(); return; }
   try { await host(); } catch (e) { LOBBY.msg = brokerError(e); LOBBY.err = true; changed(); return; }
-  LOBBY.players = [{ pid: 'host', name: myName() }]; LOBBY.started = false; LOBBY.msg = ''; LOBBY.chat = []; changed();
+  LOBBY.players = [{ pid: 'host', name: myName(), lvl: prof.level }]; LOBBY.started = false; LOBBY.msg = ''; LOBBY.chat = []; changed();
 }
 export async function joinRoom(code) {
   try { await join(code); } catch (e) { LOBBY.msg = brokerError(e); LOBBY.err = true; changed(); return; }
-  send({ t: 'hello', v: PROTOCOL, name: myName() });
+  send({ t: 'hello', v: PROTOCOL, name: myName(), lvl: prof.level });
 }
 function restoreOffline() { // out of online play: this page's own soldiers, teams and names again
   document.body.classList.remove('net'); if (!offline) return; hideAll();
@@ -163,7 +163,7 @@ function hostMsg(m, pid) {
     if (m.v !== PROTOCOL) return send({ t: 'bad', why: 'Your game is a different version from the host’s. Both reload the page and try again.' }, pid);
     if (LOBBY.started) return send({ t: 'bad', why: 'That match has already started. Ask the host to let you in after it ends.' }, pid);
     if (LOBBY.players.length >= MAX_PLAYERS) return send({ t: 'bad', why: `The room is full (${MAX_PLAYERS} players).` }, pid);
-    LOBBY.players.push({ pid, name: String(m.name || 'Player').slice(0, 16) }); broadcast(lobbyMsg()); changed();
+    LOBBY.players.push({ pid, name: String(m.name || 'Player').slice(0, 16), lvl: Math.min(999, Math.max(0, m.lvl | 0)) || undefined }); broadcast(lobbyMsg()); changed(); // lvl: their level, shown in the list (an older game sends none)
   } else if (m.t === 'bye') { NET.conns.get(pid)?.close(); }
   else if (m.t === 'say') { const p = LOBBY.players.find(x => x.pid === pid), s = String(m.s || '').trim().slice(0, 80); if (p && s && !LOBBY.started && Date.now() - (saidAt.get(pid) || 0) > 500) { saidAt.set(pid, Date.now()); say(p.name, s); } } // (one line per half second each)
   else if (m.t === 'ready') { const p = LOBBY.players.find(x => x.pid === pid); if (p && !LOBBY.started) { p.ready = !!m.on; broadcast(lobbyMsg()); changed(); } } // a friend's Ready button (an older host ignores it)
