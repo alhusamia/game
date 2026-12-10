@@ -109,6 +109,7 @@ input:focus-visible{outline:none;box-shadow:var(--glow-focus)}
 .xh i:nth-child(3){left:calc(-1 * var(--gap) - var(--xl))}.xh i:nth-child(4){left:var(--gap)}
 .xh b{display:none;width:var(--xt);height:var(--xt);left:calc(var(--xt) / -2);top:calc(var(--xt) / -2)}
 .xdot .xh b{display:block}
+.xline .xh i,.xline .xh b{box-shadow:0 0 0 1px #000}
 #xPrev{position:relative;height:96px;margin:10px 0 4px;border-radius:8px;background:linear-gradient(180deg,#8fa3b5 0,#b9c2c4 48%,#5d5a50 52%,#3c3a34 100%)} /* sky over ground: the crosshair seen on both */
 #hitm{position:absolute;left:50%;top:50%;opacity:0}
 #hitm i{position:absolute;width:2px;height:9px;background:#F2F3F5;left:-1px;top:-4px}

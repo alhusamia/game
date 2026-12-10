@@ -24,12 +24,14 @@ const XH_ROWS = [
   ['xColor', 'Colour', 'Crosshair colour', { white: 'White', green: 'Green', yellow: 'Yellow', cyan: 'Cyan', red: 'Red' }],
   ['xLen', 'Length', 'Length of each line (px)', 2, 20, 1],
   ['xThick', 'Thickness', 'Line thickness (px)', 1, 4, 1],
-  ['xGap', 'Gap', 'Gap at the centre when your aim is steady (px); it still opens as you move and fire', 0, 15, 1],
+  ['xGap', 'Gap', 'Gap at the centre when your aim is steady (px); it opens as you move and fire unless Fixed size is on', 0, 15, 1],
   ['xDot', 'Centre dot', 'A dot in the middle'],
+  ['xFixed', 'Fixed size', 'The crosshair stays the same size instead of opening as you move and fire'],
+  ['xOutline', 'Outline', 'A thin black outline, so the crosshair shows against bright walls and sky'],
 ];
 export function applyCross() { // CSS variables on the page root drive both the match crosshair and the preview
   const r = document.documentElement.style; r.setProperty('--xc', XCOL[S.xColor] || XCOL.white); r.setProperty('--xl', S.xLen + 'px'); r.setProperty('--xt', S.xThick + 'px');
-  document.documentElement.classList.toggle('xdot', !!S.xDot); $('xPrev')?.firstElementChild.style.setProperty('--gap', S.xGap + 'px');
+  document.documentElement.classList.toggle('xdot', !!S.xDot); document.documentElement.classList.toggle('xline', !!S.xOutline); $('xPrev')?.firstElementChild.style.setProperty('--gap', S.xGap + 'px');
 }
 applyCross();
 const row = ([key, label, desc, min, max, st]) => typeof min === 'object'
