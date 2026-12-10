@@ -7,6 +7,7 @@ import { GRENADE, RULES } from '../config/tuning.js';
 import { keyOf } from '../config/keys.js';
 import { match, view } from '../core/state.js';
 import { S } from '../core/settings.js';
+import { k as held } from '../input/input.js';
 import { $, DEG, V3, angDiff, clamp } from '../core/util.js';
 import { fromAngles, seen } from '../world/collision.js';
 import { nades } from '../game/grenades.js';
@@ -28,7 +29,7 @@ const mmCv = $('minimap'), mm = mmCv.getContext('2d');
 const MMS = 160 / MW, mx = x => (x + MW / 2) * MMS, mz = z => (z + MD / 2) * MMS; // world → minimap pixels (maps are 4:3, like the canvas)
 export const mmBg = document.createElement('canvas'); // the map drawn once; the dots go on top each frame
 function sizeMinimap() { // 160×120 CSS px drawn at the screen's pixel density (crisp on retina); redone if the window moves to another screen
-  const k = S.mmBig ? 1.5 : 1, d = (devicePixelRatio || 1) * k; if (mmCv.width === Math.round(160 * d)) return; // Settings → Large minimap: the same 160×120 drawing, 1.5× on screen
+  const k = held('KeyG') ? 2.5 : S.mmBig ? 1.5 : 1, d = (devicePixelRatio || 1) * k; if (mmCv.width === Math.round(160 * d)) return; // Settings → Large minimap: the same 160×120 drawing, 1.5× on screen
   mmCv.style.width = 160 * k + 'px'; mmCv.style.height = 120 * k + 'px';
   for (const c of [mmCv, mmBg]) { c.width = Math.round(160 * d); c.height = Math.round(120 * d); }
   mm.setTransform(d, 0, 0, d, 0, 0); const x = mmBg.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.fillStyle = '#0B0D10'; x.fillRect(0, 0, 160, 120);
@@ -61,7 +62,8 @@ function put(id, key, v) {
 const op = v => (+v).toFixed(2); // opacities rounded so tiny changes don't count
 export function updateHUD(dt) {
   const P = player;
-  if (FFA) { put('scoreA', 'text', P.kills); put('scoreB', 'text', Math.max(0, ...chars.filter(c => c !== P).map(c => c.kills))); const top = chars.reduce((a, c) => c.kills > a.kills ? c : a, P); put('limitLbl', 'text', `First to ${MODE.limit}${top.kills ? ` · ${top === P ? 'you lead' : top.name + ' leads'}` : ''}`); } // FFA: who's ahead (you, on a tie)
+  if (FFA) { put('scoreA', 'text', P.kills); put('scoreB', 'text', Math.max(0, ...chars.filter(c => c !== P).map(c => c.kills))); const top = chars.reduce((a, c) => c.kills > a.kills ? c : a, P); put('limitLbl', 'text', `First to ${MODE.limit}${top.kills ? ` · ${top === P ? 'you lead' : top.name + ' leads'}` : ''}`); }
+  else if (!MODE.practice) { const left = MODE.limit - Math.max(...match.score); put('limitLbl', 'text', `First to ${MODE.limit}${left > 0 && left <= MODE.limit * .15 ? ` · ${left} to win` : ''}`); } // the last stretch: how many the leading team still needs // FFA: who's ahead (you, on a tie)
   else { put('scoreA', 'text', match.score[0]); put('scoreB', 'text', match.score[1]); }
   const oh = FLAGS.map(f => `<b style="--c:${f.owner < 0 ? '#8A919C' : TEAMCOL[f.owner]};--p:${f.capTeam < 0 ? 'transparent' : TEAMCOL[f.capTeam] + '66'};--v:${f.owner === f.capTeam && f.owner >= 0 ? 1 : f.prog.toFixed(2)}">${f.n}</b>`).join('') + (HILLS.length ? `<i>${Math.floor(Math.max(0, Math.ceil(HILL.t)) / 60)}:${String(Math.max(0, Math.ceil(HILL.t)) % 60).padStart(2, '0')}${hillSoon() ? ` → ${nextHill().n}` : ''}</i>` : '') + (MODE_ID === 'sd' ? `<i>${sdAlive()[player.team]} v ${sdAlive()[1 - player.team]} · ${player.team === SD.att ? 'ATTACK' : 'DEFEND'}</i>` : ''); // Hardpoint: time until the zone moves; S&D: who's left, and your side
   const ohx = oh + (catchUp(player.team) ? `<i style="color:${TEAMCOL[player.team]};background:rgba(11,13,16,.7);padding:4px 8px;border-radius:6px;position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:8px;white-space:nowrap" title="Your team holds fewer flags: you capture faster">×${CATCH_UP} CAPTURE</i>` : ''); // Domination catch-up: tell the team that's behind to push
@@ -94,6 +96,7 @@ export function updateHUD(dt) {
     if (!d || d.t <= 0 || !P.alive) { if (s.opacity !== '0') s.opacity = '0'; continue; } d.t -= dt;
     s.transform = `rotate(${-angDiff(Math.atan2(-(d.x - P.pos.x), -(d.z - P.pos.z)), P.yaw)}rad) scale(${d.k})`; s.opacity = op(clamp(d.t / .6, 0, 1)); }
   const prompt = view.chatT > 0 ? CHAT.map((t, i) => `${i + 1} ${t}`).join(' · ') : view.spec ? `Spectating ${view.spec} · ${keyOf('fire')} / ${keyOf('aim')} to switch` : !P.alive || KS.chopper || KS.missile ? '' : sdPrompt(P) || (W.grenT > 0 && W.cook > 0 && !W.grenOut ? `Cooking · ${Math.max(0, GRENADE.fuse - W.cook).toFixed(1)} s` : W.reloadT > 0 ? 'Reloading' : W.mag === 0 ? (W.reserve ? `Press ${keyOf('reload')} to reload` : 'Out of ammo') : !W.reserve && MODE_ID !== 'range' && G.id !== 'knife' ? 'Last magazine' : P.protectT > 0 ? 'Spawn protected' : '');
+  put('rlBar', 'width', W.reloadT > 0 && W.reloadDur ? Math.round((1 - W.reloadT / W.reloadDur) * 100) + '%' : '0'); // reload progress under the ammo count
   put('prompt', 'text', P.act > 0 ? '' : prompt); put('prompt', 'class', prompt.startsWith('Cooking') ? 'label warn' : 'label'); // the cook countdown in amber
   const ab = sdAct(P); put('actBar', 'display', ab ? 'block' : 'none'); if (ab) { put('actLbl', 'text', ab.label); put('actFill', 'width', (ab.k * 100).toFixed(1) + '%'); } // S&D: plant / defuse progress
   const ksHtml = MYSTREAKS.map((id, i) => { const cost = streakCost(id), n = KS.inv[id] || 0;

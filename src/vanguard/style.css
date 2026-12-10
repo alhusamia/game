@@ -267,3 +267,4 @@ body.kc #hud{opacity:0;transition:opacity .2s}
 #timer.crit{color:var(--danger);animation:tcrit 1s steps(2) infinite}@keyframes tcrit{50%{opacity:.55}}
 #hud.nohud>*{visibility:hidden}
 .nohit #hitm{display:none}
+#rlBar{display:block;height:2px;width:0;margin:3px 0 1px auto;background:var(--accent);border-radius:1px} /* reload progress under the ammo count */
