@@ -117,6 +117,9 @@ export function showResults() {
   // count-up over 800 ms, then fill the level bar (and roll levels)
   const startLv = prof.level, startPct = prof.xp / xpToNext(prof.level); let xp = prof.xp + total, lv = prof.level;
   while (xp >= xpToNext(lv)) { xp -= xpToNext(lv); lv++; }
+  const rec = [['kills', P.kills, 'bestKills'], ['kill streak', P.best, 'bestStreak']], bests = rec.filter(([, n, k]) => prof[k] != null && n > prof[k]); // beat a record you already had (the first match just sets it)
+  for (const [, n, k] of rec) prof[k] = Math.max(prof[k] ?? 0, n);
+  $('rScore').innerHTML += bests.map(([what, n]) => ` <span class="levelup" style="font-size:13px;vertical-align:middle">New best: ${n} ${what}</span>`).join('');
   Object.assign(prof, { level: lv, xp, matches: prof.matches + 1, wins: prof.wins + (win ? 1 : 0), kills: prof.kills + P.kills, deaths: prof.deaths + P.deaths }); saveP();
   const bar = $('rBar'); $('rUp').textContent = ''; $('rLv').textContent = `Level ${startLv}`;
   bar.style.transition = 'none'; bar.style.width = startPct * 100 + '%';
