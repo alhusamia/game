@@ -4,7 +4,7 @@ import { FFA, MODE_ID, foe } from '../config/modes.js';
 import { DIFF, MOVE, RULES } from '../config/tuning.js';
 import { WEAPONS, falloff, partDmg, stats } from '../config/weapons.js';
 import { S } from '../core/settings.js';
-import { match } from '../core/state.js';
+import { match, view } from '../core/state.js';
 import { DEG, V3, angDiff, clamp, pick, rnd } from '../core/util.js';
 import { chars, chest, eye, player } from './characters.js';
 import { KS } from './killstreaks.js';
@@ -25,6 +25,10 @@ import { netShot } from '../net/sync.js';
 
 export function botStep(b, h) {
   const D = DIFF[S.diff], live = match.state === 'live';
+  for (const p of view.pings) if (p.bot === undefined) { // a ping: the nearest teammate bot within 60 m goes to look (one per ping)
+    const at = new V3(p.x, 0, p.z), d = c => Math.hypot(c.pos.x - p.x, c.pos.z - p.z), near = FFA ? null : chars.filter(c => c.bot && !c.remote && c.alive && c.team === p.by.team && c !== p.by).sort((a, c) => d(a) - d(c))[0];
+    p.bot = near && d(near) < 60 ? near : null; if (p.bot) { p.bot.pingGoal = { at, until: match.time + 15 }; p.bot.pathT = 0; } }
+  if (b.pingGoal && (!b.alive || match.time > b.pingGoal.until || Math.hypot(b.pos.x - b.pingGoal.at.x, b.pos.z - b.pingGoal.at.z) < 3)) b.pingGoal = null; // there, gave up, or died
   b.errY *= Math.pow(.01, h); b.errP *= Math.pow(.01, h); // a hit flinch wears off in about half a second
   if (match.time - b.hurtT > RULES.regenDelay && b.hp < 100) b.hp = Math.min(100, b.hp + RULES.regenRate * h); // same regen rule as the player
   if ((b.think -= h) <= 0 && live) { b.think = .12; botThink(b, D); }
@@ -96,7 +100,8 @@ function botThink(b, D) {
   if (match.time > b.pathT || !b.path.length) {
     let goal;
     const radar = !FFA && KS.uav[b.team] > match.time ? chars.filter(o => o.alive && foe(o, b) && !(o.isPlayer && has('ghost'))) : [], obj = objectiveGoal(b);
-    if (obj && FLAGS.length && MODE_ID !== 'sd') goal = obj; // Domination, Hardpoint: the zone first (radar and chasing an attacker pulled whole teams off the flags; the few that roam still hunt)
+    if (b.pingGoal) goal = b.pingGoal.at.setY(b.pos.y); // a teammate's ping: this one bot goes to look, even off a zone
+    else if (obj && FLAGS.length && MODE_ID !== 'sd') goal = obj; // Domination, Hardpoint: the zone first (radar and chasing an attacker pulled whole teams off the flags; the few that roam still hunt)
     else if (radar.length) goal = radar.reduce((a, o) => o.pos.distanceTo(b.pos) < a.pos.distanceTo(b.pos) ? o : a).pos;
     else if (b.hurtBy && b.hurtBy.alive && match.time - b.hurtT < 4 && !rotating(b)) goal = b.hurtBy.pos; // (rotating to the next zone: keep going)
     else if (obj) goal = obj;
