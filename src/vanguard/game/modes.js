@@ -193,12 +193,14 @@ function plantAt(pos, yaw, site) { // the bomb goes down (host: just planted; a 
 }
 function defused() { if (SD.bomb) SND.bomb('snip', SD.bomb.pos); bombMesh.visible = false; SD.bomb = null; banner('BOMB DEFUSED', player.team === SD.att); }
 function detonate(pos) { bombMesh.visible = false; SD.bomb = null; explosion(pos, 2.4); const dist = player.pos.distanceTo(pos); SND.boom(dist); if (S.shake) view.shake = Math.max(view.shake, Math.max(0, 3.5 - dist / 8)); }
+const rep = (title, m) => `<div><div class="label">${title}</div>${[...m].sort((a, b) => b[1][0] - a[1][0]).slice(0, 4).map(([c, [d, n]]) => `<div class="dr"><span class="${c.team ? 'tb' : 'ta'}">${esc(c.name)}</span><b class="mono">${Math.round(d)}</b><span class="sm">${n} hit${n > 1 ? 's' : ''}</span></div>`).join('') || '<div class="sm">none</div>'}</div>`;
+export const dmgReport = () => rep('Damage given', view.life.given) + rep('Damage taken', view.life.taken); // this life (in S&D: this round)
 function roundOver(w, why, mvp, line, hist) { // the result card (mvp: a soldier or null)
   SD.post = SDR.post; SD.hist = hist; for (const c of chars) c.act = 0;
   const me = w === player.team; me ? SND.ready() : SND.click();
   const strip = hist.map(t => `<i style="background:${TEAMCOL[t]}${t === player.team ? '' : ';opacity:.7'}"></i>`).join(''); // every round so far, in your colour or theirs
   $('center').innerHTML = `<div class="display" style="color:var(${me ? '--accent' : '--danger'})">ROUND ${me ? 'WON' : 'LOST'}</div><div class="label">${esc(why)}</div>` +
-    `<div class="sd-card">${mvp && line ? `<div class="sd-mvp"><span class="label">Round MVP</span><b class="${mvp.team ? 'tb' : 'ta'}">${esc(mvp.name)}</b><span>${esc(line)}</span></div>` : ''}<div class="sd-hist">${strip}</div></div>`;
+    `<div class="sd-card">${mvp && line ? `<div class="sd-mvp"><span class="label">Round MVP</span><b class="${mvp.team ? 'tb' : 'ta'}">${esc(mvp.name)}</b><span>${esc(line)}</span></div>` : ''}<div class="sd-hist">${strip}</div><div class="dmgrep">${dmgReport()}</div></div>`;
 }
 function endRound(w, why, by) { // by: who defused (each game names them its own way: "You")
   match.score[w]++; const hist = [...SD.hist, w];

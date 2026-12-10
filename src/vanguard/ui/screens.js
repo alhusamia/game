@@ -12,7 +12,7 @@ import { $, esc, pick } from '../core/util.js';
 import { chars, player } from '../game/characters.js';
 import { W } from '../game/loadout.js';
 import { startMatch } from '../game/match.js';
-import { ffaPlace, playerWon } from '../game/modes.js';
+import { dmgReport, ffaPlace, playerWon } from '../game/modes.js';
 import { lock } from '../input/input.js';
 import { A, camera, renderer, scene } from '../render/scene.js';
 import { pickShowcase, showcaseArt } from '../render/showcase.js';
@@ -86,8 +86,7 @@ export function showDeath(k, head, src) {
   $('death').classList.remove('hidden'); $('killer').innerHTML = `<span class="tb">${esc(k.name)}</span>${k.bot ? '<span class="bot">BOT</span>' : ''}`;
   const gun = !src && (k.G || WEAPONS.ar), pic = gun && silhouettes[gun.id]; // the killer's gun, drawn as in the kill feed
   $('killerWep').innerHTML = (pic ? `<img class="wi" src="${pic}" alt=""> ` : '') + esc((src === 'knife' ? 'Combat knife' : src === 'frag' ? 'Frag grenade' : src === 'bomb' ? 'Bomb' : src ? STREAKS[src].name : gun.full) + (head ? ' · headshot' : '')); W.firing = W.adsHeld = false;
-  const rep = (title, m) => `<div><div class="label">${title}</div>${[...m].sort((a, b) => b[1][0] - a[1][0]).slice(0, 4).map(([c, [d, n]]) => `<div class="dr"><span class="${c.team ? 'tb' : 'ta'}">${esc(c.name)}</span><b class="mono">${Math.round(d)}</b><span class="sm">${n} hit${n > 1 ? 's' : ''}</span></div>`).join('') || '<div class="sm">none</div>'}</div>`;
-  $('dmgRep').innerHTML = rep('Damage given', view.life.given) + rep('Damage taken', view.life.taken); // as in CS: who you hurt this life, and who hurt you
+  $('dmgRep').innerHTML = dmgReport(); // as in CS: who you hurt this life, and who hurt you
   tone(200, .8, { to: 40, type: 'sawtooth', vol: .15 });
   view.deathCam = { from: player.pos.clone().setY(player.pos.y + 1.6), killer: k, t: match.time };
   if (MODE_ID === 'sd') { $('death').querySelector('svg').style.display = 'none'; $('death').lastElementChild.textContent = 'Out for this round · watching your squad'; } // no respawns
