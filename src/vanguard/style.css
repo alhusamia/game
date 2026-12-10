@@ -156,6 +156,7 @@ tr.me td{background:var(--accent-soft)}
 @media (max-width:860px){.rbody{grid-template-columns:1fr}}
 .rcard{width:min(980px,94vw);max-height:94vh;overflow:auto;background:var(--bg-overlay);border:1px solid var(--border-subtle);border-radius:var(--r-xl);padding:32px;box-shadow:var(--shadow-3);animation:up 500ms var(--ease-out);text-align:center}
 @keyframes up{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.ract{margin:24px -32px -32px;padding:16px 32px 32px;position:sticky;bottom:-32px;background:var(--bg-overlay);border-top:1px solid var(--border-subtle)} /* the buttons stay in view while the table scrolls on a small window */
 #results.podium{background-color:transparent;background-image:none;cursor:pointer}#results.podium .rcard{display:none}
 #podium{position:absolute;inset:0;pointer-events:none;overflow:hidden}#results:not(.podium) #podium{display:none}
 .pod{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:2px;opacity:0;transition:opacity 400ms var(--ease-out);white-space:nowrap;text-shadow:0 1px 6px rgba(0,0,0,.8)}
