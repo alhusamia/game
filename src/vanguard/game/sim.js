@@ -9,7 +9,7 @@ import { endMatch } from './match.js';
 import { clientModeStep, modeStep, tied } from './modes.js';
 import { timeUp } from '../config/match-rules.js';
 import { MODE_ID } from '../config/modes.js';
-import { playerStep } from './player.js';
+import { commsStep, playerStep } from './player.js';
 import { targetsStep } from './targets.js';
 import { grenadeStep } from './grenades.js';
 import { propsStep } from '../world/props.js';
@@ -35,6 +35,7 @@ export function step(h) {
   } else if (match.state === 'ending') { if ((match.endT -= h) <= 0) showResults(); }
   if ((match.state === 'live' || match.state === 'ending') ) streakStep(h); // (online: a friend's bombs only show; the host's do the damage)
   if (match.state === 'live') { if (!NET.client) { modeStep(h); targetsStep(h); } else clientModeStep(h); grenadeStep(h); } // (a friend: S&D's fuse light and beeps, spinning dog tags)
+  commsStep(h);
   for (const c of chars) {
     if (NET.client) { if (c.isPlayer) { if (c.alive) { c.protectT -= h; playerStep(h); } } else netFollow(c, h); continue; } // a friend runs only their own soldier
     if (!c.alive) { if (match.state === 'live' && MODE_ID !== 'sd' && (c.respawnT -= h) <= 0) spawn(c); continue; }

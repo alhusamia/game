@@ -17,16 +17,19 @@ import { startThrow } from './grenades.js';
 import { climb, ladderAt } from '../world/ladders.js';
 import { k, tap, tapped } from '../input/input.js';
 import { CHAT, showChat } from './match.js';
-import { scene } from '../render/scene.js';
+import { camera, scene } from '../render/scene.js';
 import { blocked, fromAngles, moveChar, resolveShot, smoked } from '../world/collision.js';
 
-export function playerStep(h) {
-  const P = player; W.prevBobT = W.bobT; // (the render loop interpolates the step phase between the last two steps)
-  if (!P.alive) return;
-  const live = match.state === 'live';
+export function commsStep(h) { // quick chat and pings: alive, dead or spectating (game/sim.js runs it every step)
+  const P = player, live = match.state === 'live';
   if (live && tap('KeyV')) view.chatT = view.chatT > 0 ? 0 : 3; // quick chat: V, then 1–4 (the number keys don't switch weapons meanwhile)
   if (view.chatT > 0 && (view.chatT -= h) > 0) for (let i = 0; i < CHAT.length; i++) if (tapped.delete('Digit' + (i + 1))) { view.chatT = 0; if (match.time - (view.chatAt ?? -9) > 2) { view.chatAt = match.time; showChat(P, i); netChat(i); } } // (one line per 2 s)
-  if (live && tap('KeyZ') && !(view.pings.some(p => p.by === P && match.time - p.t < 1))) { const e = P.pos.clone(), d = fromAngles(P.yaw, P.pitch); e.y += P.h - .1; const hit = resolveShot(e, d, P, 150), en = !!(hit.target && foe(hit.target, P) && !smoked(e, hit.point)); e.addScaledVector(d, hit.target || hit.normal ? hit.t : 40); addPing(e.x, e.z, P, en); netPing(e, en); SND.click(); } // ping: where you look, red on an enemy in your sights (once a second at most)
+  if (live && tap('KeyZ') && !(view.pings.some(p => p.by === P && match.time - p.t < 1))) { const e = P.alive ? P.pos.clone().setY(P.pos.y + P.h - .1) : camera.position.clone(), d = P.alive ? fromAngles(P.yaw, P.pitch) : camera.getWorldDirection(new V3()), hit = resolveShot(e, d, P.alive ? P : view.specC || P, 150), en = !!(hit.target && foe(hit.target, P) && !smoked(e, hit.point)); e.addScaledVector(d, hit.target || hit.normal ? hit.t : 40); addPing(e.x, e.z, P, en); netPing(e, en); SND.click(); } // ping: where you look, red on an enemy in your sights (once a second at most)
+}
+export function playerStep(h) {
+  const P = player; W.prevBobT = W.bobT; // (the render loop interpolates the step phase between the last two steps)
+  const live = match.state === 'live';
+  if (!P.alive) return;
   if (match.state === 'countdown' && MODE_ID === 'sd') for (let i = 0; i < 3; i++) if (tap('Digit' + (i + 1)) && CLASSES[i] && S.cls !== i) { S.cls = i; saveS(); resetWeapon(); SND.click(); } // S&D: change class before the round goes live, as in CS's buy time
   if (remote()) { P.vel.set(0, 0, 0); P.vy = 0; return; } // your body stands still while you fly the chopper / missile
   if (live) MYSTREAKS.forEach((id, i) => { if (tap('Digit' + (6 + i)) && KS.inv[id]) activateStreak(id); });

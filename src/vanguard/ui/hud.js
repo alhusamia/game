@@ -78,7 +78,7 @@ export function updateHUD(dt) {
   const arrows = $('dmgDir').children; for (let i = 0; i < arrows.length; i++) { const d = DIRS[i], s = arrows[i].style; // (bearing from you to the hit's source, against where you face now)
     if (!d || d.t <= 0 || !P.alive) { if (s.opacity !== '0') s.opacity = '0'; continue; } d.t -= dt;
     s.transform = `rotate(${-angDiff(Math.atan2(-(d.x - P.pos.x), -(d.z - P.pos.z)), P.yaw)}rad) scale(${d.k})`; s.opacity = op(clamp(d.t / .6, 0, 1)); }
-  const prompt = view.chatT > 0 && P.alive ? CHAT.map((t, i) => `${i + 1} ${t}`).join(' · ') : view.spec ? `Spectating ${view.spec} · ${keyOf('fire')} / ${keyOf('aim')} to switch` : !P.alive || KS.chopper || KS.missile ? '' : sdPrompt(P) || (W.reloadT > 0 ? 'Reloading' : W.mag === 0 ? (W.reserve ? `Press ${keyOf('reload')} to reload` : 'Out of ammo') : P.protectT > 0 ? 'Spawn protected' : '');
+  const prompt = view.chatT > 0 ? CHAT.map((t, i) => `${i + 1} ${t}`).join(' · ') : view.spec ? `Spectating ${view.spec} · ${keyOf('fire')} / ${keyOf('aim')} to switch` : !P.alive || KS.chopper || KS.missile ? '' : sdPrompt(P) || (W.reloadT > 0 ? 'Reloading' : W.mag === 0 ? (W.reserve ? `Press ${keyOf('reload')} to reload` : 'Out of ammo') : P.protectT > 0 ? 'Spawn protected' : '');
   put('prompt', 'text', P.act > 0 ? '' : prompt);
   const ab = sdAct(P); put('actBar', 'display', ab ? 'block' : 'none'); if (ab) { put('actLbl', 'text', ab.label); put('actFill', 'width', (ab.k * 100).toFixed(1) + '%'); } // S&D: plant / defuse progress
   const ksHtml = MYSTREAKS.map((id, i) => { const cost = streakCost(id), n = KS.inv[id] || 0;
@@ -107,7 +107,7 @@ export function updateHUD(dt) {
     let el = pingEl.get(p); if (!el) { el = document.createElement('div'); el.className = 'pingm'; $('nums').append(el); pingEl.set(p, el); }
     _p.set(p.x, P.pos.y + .3, p.z).project(camera); el.style.display = _p.z < 1 ? 'block' : 'none';
     el.style.left = clamp((_p.x + 1) / 2 * innerWidth, 30, innerWidth - 30) + 'px'; el.style.top = clamp((1 - _p.y) / 2 * innerHeight, 30, innerHeight - 30) + 'px';
-    el.classList.toggle('enemy', !!p.enemy); el.textContent = `${p.enemy ? '◆ Enemy · ' : '◆ '}${Math.round(Math.hypot(p.x - P.pos.x, p.z - P.pos.z))} m`; el.style.opacity = op(Math.min(1, (5 - (match.time - p.t)) / 1));
+    el.classList.toggle('enemy', !!p.enemy); el.textContent = `${p.enemy ? '◆ Enemy · ' : '◆ '}${Math.round(Math.hypot(p.x - camera.position.x, p.z - camera.position.z))} m`; el.style.opacity = op(Math.min(1, (5 - (match.time - p.t)) / 1));
   }
   for (const [p, el] of pingEl) if (!view.pings.includes(p) || match.time - p.t >= 5) { el.remove(); pingEl.delete(p); }
   if ((hudTick -= dt) <= 0 && !$('board').classList.contains('hidden')) { hudTick = .25; $('board').innerHTML = boardHTML(); }
