@@ -27,7 +27,8 @@ const mmCv = $('minimap'), mm = mmCv.getContext('2d');
 const MMS = 160 / MW, mx = x => (x + MW / 2) * MMS, mz = z => (z + MD / 2) * MMS; // world → minimap pixels (maps are 4:3, like the canvas)
 export const mmBg = document.createElement('canvas'); // the map drawn once; the dots go on top each frame
 function sizeMinimap() { // 160×120 CSS px drawn at the screen's pixel density (crisp on retina); redone if the window moves to another screen
-  const d = devicePixelRatio || 1; if (mmCv.width === Math.round(160 * d)) return;
+  const k = S.mmBig ? 1.5 : 1, d = (devicePixelRatio || 1) * k; if (mmCv.width === Math.round(160 * d)) return; // Settings → Large minimap: the same 160×120 drawing, 1.5× on screen
+  mmCv.style.width = 160 * k + 'px'; mmCv.style.height = 120 * k + 'px';
   for (const c of [mmCv, mmBg]) { c.width = Math.round(160 * d); c.height = Math.round(120 * d); }
   mm.setTransform(d, 0, 0, d, 0, 0); const x = mmBg.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.fillStyle = '#0B0D10'; x.fillRect(0, 0, 160, 120);
   x.fillStyle = 'rgba(79,157,255,.10)'; x.fillRect(0, 0, 18, 120); x.fillStyle = 'rgba(245,166,35,.10)'; x.fillRect(142, 0, 18, 120);
