@@ -33,9 +33,10 @@ export function firstCard() { // your very first match: the main controls (your 
   if (localStorage.getItem('vanguard-seen-controls')) return; localStorage.setItem('vanguard-seen-controls', '1');
   const k = id => `<b>${keyOf(id)}</b>`, el = $('firstCard');
   const items = [['fire', 'fire'], ['aim', 'aim'], ['sprint', 'sprint'], ['crouch', 'slide'], ['jump', 'jump'], ['reload', 'reload'], ['swap', 'swap gun'], ['frag', 'grenade'], ['ks1', 'killstreak'], ['board', 'scores']];
-  el.innerHTML = `<div class="label" style="margin-bottom:4px;grid-column:1/-1">Controls</div><div style="grid-column:1/-1">${k('fwd')}${k('left')}${k('back')}${k('right')}move</div>${items.map(([id, t]) => `<div>${k(id)}${t}</div>`).join('')}<div><b>Esc</b>pause</div><div class="sm muted" style="grid-column:1/-1">All keys: Settings → Controls</div>`;
+  el.innerHTML = `<div class="label" style="margin-bottom:4px;grid-column:1/-1">Controls</div><div style="grid-column:1/-1">${k('fwd')}${k('left')}${k('back')}${k('right')}move</div>${items.map(([id, t]) => `<div>${k(id)}${t}</div>`).join('')}<div><b>Esc</b>pause</div><div class="sm muted" style="grid-column:1/-1">All keys: Settings → Controls · <b>H</b>hide</div>`;
   el.hidden = false; el.classList.remove('out'); setTimeout(() => el.classList.add('out'), 14000); setTimeout(() => { el.hidden = true; }, 15000);
 }
+addEventListener('keydown', e => { if (e.code === 'KeyH' && !$('firstCard').hidden) $('firstCard').classList.add('out'); }); // close the controls card early (it fades; the 15 s timer then hides it)
 export function readBackup(text) { // a backup file -> its { 'vanguard-…': string } saves, or null; the file comes from anywhere, so check it
   try { const b = JSON.parse(text), d = b?.data;
     if (b?.app !== 'vanguard' || !d || typeof d !== 'object' || Array.isArray(d)) return null;
