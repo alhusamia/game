@@ -6,9 +6,6 @@ import { $, V3, rnd } from '../core/util.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { A, renderer, scene, sun } from '../render/scene.js';
 import { MODEL_MAPS, fitModel } from './model-maps.js';
-import SLUM from './mapdata/slum.json';
-import CITY from './mapdata/city.json';
-import SCHOOL from './mapdata/school.json';
 import { BOUNDS, CONC, MET, WALL, WOOD, addBox, perimeter, solid, barrel, barrels, bldg, both, deco, lampGeos, propGeos, stall, tint } from './builder.js';
 import { addTarget, rangeSign } from '../game/targets.js';
 
@@ -125,11 +122,11 @@ export const MAPS = {
   },
   // SLUMS / CITY / SCHOOL: made from downloaded models (Sketchfab, CC BY). Their fit (scale, crop, hidden parts) lives in MODEL_MAPS (world/model-maps.js);
   // collision boxes, spawns and flags are baked from the same fitted geometry into world/mapdata/<out>.json (bake-map.html on the dev server)
-  slums: { name: 'Slums', desc: 'Slums · shanty village alleys', planters: [], ...MODEL_MAPS.slums, data: SLUM,
+  slums: { name: 'Slums', desc: 'Slums · shanty village alleys', planters: [], ...MODEL_MAPS.slums,
     floor: { hue: 32, sat: 14, l: 44, n: 3 }, light: { exp: .59, vmExp: .95, bg: .7, env: .85, fogNear: 75, fogFar: 340, fog: 0xd8ccb6, sun: 0xffdcae, si: 2.5 } },
-  city: { name: 'City', desc: 'City · blocks and open streets', planters: [], ...MODEL_MAPS.city, data: CITY,
+  city: { name: 'City', desc: 'City · blocks and open streets', planters: [], ...MODEL_MAPS.city,
     floor: { hue: 210, sat: 4, l: 42, n: 2 }, light: { exp: .42, vmExp: .95, bg: .7, env: .85, fogNear: 75, fogFar: 340, fog: 0xd2d8e0, sun: 0xfff1dc, si: 2.4 } },
-  school: { name: 'School', desc: 'School · roofless classrooms, close quarters', planters: [], ...MODEL_MAPS.school, data: SCHOOL,
+  school: { name: 'School', desc: 'School · roofless classrooms, close quarters', planters: [], ...MODEL_MAPS.school,
     floor: { hue: 28, sat: 8, l: 46, n: 3 }, light: { exp: .5, vmExp: .95, bg: .7, env: .85, fogNear: 75, fogFar: 340, fog: 0xd9d2c6, sun: 0xffe6c4, si: 2.5 } },
   // FIRING RANGE (the Range mode only): covered booths on the west firing line, 8 lanes of targets at 10 / 25 / 40 / 60 m, an earth berm behind
   range: { name: 'Firing Range', desc: 'Range · 8 lanes, 10 to 60 m', planters: [[-36, -29.2], [-36, 29.2]], practice: true,
@@ -152,6 +149,7 @@ export const MAPS = {
   for (const x of [-44, 44]) for (const m of [1, -1]) d.links.push({ a: P(x * m, 0, 13.6 * m), b: P(x * m, 4.2, 23.4 * m) });
   d.ladders.forEach(([x, z, y0, y1, nx, nz], i) => d.links.push({ a: P(x + nx * .5, y0, z + nz * .5), b: P(x - nx * .9, y1, z - nz * .9), ladder: i })); }
 export const MAP_ID = MODE.practice ? 'range' : MAPS[S.map] && !MAPS[S.map].practice ? S.map : 'foundry', MAP = MAPS[MAP_ID];
+if (MAP.out) MAP.data = (await import(`./mapdata/${MAP.out}.json`)).default; // a model map's baked boxes / spawns / flags: only the chosen map's file loads (~25 kB gz kept out of the main bundle)
 [BOUNDS.w, BOUNDS.d] = MAP.size || [80, 60]; export const MW = BOUNDS.w, MD = BOUNDS.d; // big maps keep the 4:3 shape (minimap / air-strike map)
 if (MAP.data) for (const [x0, z0, x1, z1, h, y0 = 0] of MAP.data.boxes) solid((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, h, MAP.surf, y0, !!y0); // a model map: collision only (the model is the look)
 else MAP.build();
