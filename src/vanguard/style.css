@@ -62,6 +62,8 @@ canvas#game{position:fixed;inset:0;display:block}
 .row{display:flex;gap:12px;align-items:center;justify-content:center}
 .set{display:grid;grid-template-columns:1fr 180px 56px;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--border-subtle)}
 .set .sm{display:block;color:var(--text-tertiary)}
+.setcoderow{display:flex;align-items:center;gap:10px;margin:0 0 10px}.setcoderow .sm{margin-right:auto}
+.setcode{width:14em;background:transparent;color:inherit;border:1px solid var(--border-subtle);border-radius:4px;padding:4px 6px;font:12px ui-monospace,"SF Mono",Menlo,monospace} /* Settings → Crosshair: paste a code */
 .setnum{width:100%;text-align:right;background:transparent;color:inherit;border:1px solid transparent;border-radius:4px;padding:2px 4px;font:inherit;-moz-appearance:textfield}.setnum:hover,.setnum:focus{border-color:var(--border-default);outline:none}.setnum::-webkit-inner-spin-button{display:none}
 #settings .panel{max-height:92vh;overflow:auto}
 #setTabs{display:flex;position:sticky;top:-14px;z-index:2;box-shadow:0 0 0 12px var(--bg-overlay)} /* the tabs stay in reach while a long tab scrolls under them */

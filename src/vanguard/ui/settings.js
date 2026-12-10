@@ -18,6 +18,7 @@ const SET_ROWS = [
   ['volume', 'Master volume', 'Overall game volume', 0, 1, .05],
   ['sfxVol', 'Effects volume', 'Guns, footsteps, explosions and the world', 0, 1, .05],
   ['uiVol', 'Menu & cues volume', 'Menu clicks, the countdown and the match-end jingles', 0, 1, .05],
+  ['bgMute', 'Mute in background', 'No sound while the game\'s tab is hidden or the window is minimised'],
   ['hitSnd', 'Hit sound', 'The sound when your shot lands', { classic: 'Classic', tick: 'Sharp tick', off: 'Off' }],
   'Movement & weapons', // (a heading)
   ['sprintToggle', 'Toggle sprint', 'Press sprint once while moving forward to run until you stop, aim or fire, instead of holding it'],
@@ -47,6 +48,12 @@ const XH_ROWS = [
   ['xFoe', 'Red over enemies', 'The crosshair turns red while it is over an enemy you can see'],
   ['xOutline', 'Outline', 'A thin black outline, so the crosshair shows against bright walls and sky'],
 ];
+export function readCross(code) { // 'VX' + base64 JSON → the crosshair settings it holds, or null
+  let o; try { o = JSON.parse(atob(code.replace(/^VX/, ''))); } catch { return null; } if (!code.startsWith('VX') || !o || typeof o !== 'object') return null;
+  const out = {}; for (const [k, , , a, hi, st] of XH_ROWS) { const v = o[k]; if (v === undefined) continue;
+    if (a && typeof a === 'object') { if (typeof v === 'string' && v in a) out[k] = v; } else if (typeof a === 'number') { if (Number.isFinite(v)) out[k] = Math.min(hi, Math.max(a, Math.round(v / st) * st)); } else if (typeof v === 'boolean') out[k] = v; }
+  return Object.keys(out).length ? out : null;
+}
 export function applyCross() { for (const id of ['minimap', 'topc', 'objs', 'feed', 'health', 'ammo', 'streak']) $(id).style.zoom = (S.hud ?? 100) / 100; // Settings → HUD size (the crosshair keeps its own size settings)
  // CSS variables on the page root drive both the match crosshair and the preview
   const r = document.documentElement.style; r.setProperty('--xc', XCOL[S.xColor] || XCOL.white); r.setProperty('--xl', S.xLen + 'px'); r.setProperty('--xt', S.xThick + 'px');
@@ -66,16 +73,20 @@ export function openSettings() {
   $('setTabs').innerHTML = TABS.map(([id, name]) => `<button role="tab" aria-pressed="${id === tab}" aria-selected="${id === tab}" data-t="${id}">${name}</button>`).join('');
   for (const b of $('setTabs').children) b.onclick = () => { SND.click(); tab = b.dataset.t; openSettings(); $('setTabs').querySelector(`[data-t=${tab}]`).focus(); };
   $('setRows').innerHTML = tab === 'general' ? SET_ROWS.map(r => typeof r === 'string' ? `<div class="set-h"><span class="h3">${r}</span></div>` : row(r)).join('')
-    : tab === 'cross' ? `<div class="set-h"><span class="h3">Crosshair</span><span class="sm">Preview below; it updates as you change it</span><button class="btn ghost" id="xReset">Reset crosshair</button></div><div id="xPrev" aria-hidden="true"><div class="xh"><i></i><i></i><i></i><i></i><b></b></div></div><div id="xSlots" style="display:flex;align-items:center;gap:8px;padding:6px 0 10px"><span class="sm" style="flex:1">Saved crosshairs</span><span class="sm">Use</span><span class="seg">${[0, 1, 2].map(i => `<button data-xl="${i}" aria-label="Use saved crosshair ${i + 1}"${S.xSlots?.[i] ? '' : ' disabled'}>${i + 1}</button>`).join('')}</span><span class="sm">Save to</span><span class="seg">${[0, 1, 2].map(i => `<button data-xs="${i}" aria-label="Save this crosshair to ${i + 1}">${i + 1}</button>`).join('')}</span></div>` + XH_ROWS.map(row).join('')
+    : tab === 'cross' ? `<div class="set-h"><span class="h3">Crosshair</span><span class="sm">Preview below; it updates as you change it</span><button class="btn ghost" id="xReset">Reset crosshair</button></div><div class="setcoderow"><span class="sm">Share it</span><button class="btn ghost" id="xCopy">Copy code</button><input id="xCode" class="setcode" placeholder="Paste a code" aria-label="Paste a crosshair code" spellcheck="false" autocomplete="off"></div><div id="xPrev" aria-hidden="true"><div class="xh"><i></i><i></i><i></i><i></i><b></b></div></div><div id="xSlots" style="display:flex;align-items:center;gap:8px;padding:6px 0 10px"><span class="sm" style="flex:1">Saved crosshairs</span><span class="sm">Use</span><span class="seg">${[0, 1, 2].map(i => `<button data-xl="${i}" aria-label="Use saved crosshair ${i + 1}"${S.xSlots?.[i] ? '' : ' disabled'}>${i + 1}</button>`).join('')}</span><span class="sm">Save to</span><span class="seg">${[0, 1, 2].map(i => `<button data-xs="${i}" aria-label="Save this crosshair to ${i + 1}">${i + 1}</button>`).join('')}</span></div>` + XH_ROWS.map(row).join('')
     : `<div class="set-h"><span class="h3">Controls</span><span class="sm">Click an action, then press its new key or mouse button (Esc cancels; Ctrl, Cmd and F-keys can't be used)</span><button class="btn ghost" id="keyReset">Reset keys</button></div>`
       + ACTIONS.map(a => `<div class="set"><span>${a.label}</span><button class="keybtn mono" data-a="${a.id}"></button></div>`).join('');
   $('settings').querySelector('.panel').scrollTop = 0;
+  if ($('xCopy')) { // crosshair codes: share yours, paste a friend's (only known keys, clamped to each row's range)
+    $('xCopy').onclick = async () => { SND.click(); const code = 'VX' + btoa(JSON.stringify(Object.fromEntries(XH_ROWS.map(([k]) => [k, S[k]])))); try { await navigator.clipboard.writeText(code); $('xCopy').textContent = 'Copied'; } catch { $('xCode').value = code; $('xCode').select(); } };
+    $('xCode').onkeydown = e => e.stopPropagation(); $('xCode').oninput = () => { const v = readCross($('xCode').value.trim()); if (!v) return; Object.assign(S, v); saveS(); SND.click(); openSettings(); };
+  }
   applyCross(); if ($('xReset')) $('xReset').onclick = () => { SND.click(); for (const [k] of XH_ROWS) S[k] = DEF[k]; saveS(); openSettings(); };
   for (const b of document.querySelectorAll('[data-xs]')) b.onclick = () => { SND.click(); (S.xSlots ||= [null, null, null])[+b.dataset.xs] = Object.fromEntries(XH_ROWS.map(([k]) => [k, S[k]])); saveS(); openSettings(); }; // up to three crosshairs to switch between
   for (const b of document.querySelectorAll('[data-xl]')) b.onclick = () => { SND.click(); Object.assign(S, S.xSlots[+b.dataset.xl]); saveS(); openSettings(); };
   showKeys(); for (const b of $('setRows').querySelectorAll('.keybtn')) b.onclick = () => { SND.click(); grab = grab === b ? null : b; showKeys(); };
   if ($('keyReset')) $('keyReset').onclick = () => { SND.click(); S.keys = {}; saveS(); grab = null; showKeys(); };
-  for (const el of $('setRows').querySelectorAll('input, select')) el.oninput = el.onchange = e => {
+  for (const el of $('setRows').querySelectorAll('input[data-k], select[data-k]')) el.oninput = el.onchange = e => {
     if (el.type === 'number') { const v = +el.value, lo = +el.min, hi = +el.max; if (e.type === 'change') el.value = Math.min(hi, Math.max(lo, v || lo)); else if (!(v >= lo && v <= hi)) return; } // half-typed or out of range: wait, then clamp on Enter / leaving the box
     S[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.tagName === 'SELECT' ? el.value : +el.value; for (const o of el.parentElement.querySelectorAll('[data-k]')) if (o !== el && o.type !== 'checkbox') o.value = el.value; saveS(); applyVolume(); applyCross(); if (el.dataset.k === 'allGuns') renderClasses(); // (slider ↔ number kept in step; allGuns: the class cards' "unlocks at level" lines)
   };
