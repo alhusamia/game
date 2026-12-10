@@ -47,6 +47,7 @@ export function readBackup(text) { // a backup file -> its { 'vanguard-…': str
   } catch { return null; }
 }
 let recTab = 0; // Records: Overview / Weapons / History
+const wName = id => WEAPONS[id]?.full || STREAKS[id]?.name || { knife: 'Knife', frag: 'Frag grenade', bomb: 'Bomb' }[id] || id; // what a kill was made with (gun, streak or other)
 export function showPanel(id) {
   panel = id; for (const p of document.querySelectorAll('.m-panel')) p.hidden = p.id !== id;
   for (const b of document.querySelectorAll('#deploy [data-go]')) b.setAttribute('aria-current', b.dataset.go === id);
@@ -61,7 +62,7 @@ export function showPanel(id) {
     const hist = (prof.recent?.length ? prof.recent.map(x => `<tr><th><b style="color:${x.w ? 'var(--m-red)' : 'inherit'}">${esc(x.r)}</b> · ${esc(x.m)} · ${esc(x.map)}<span class="muted"> · ${new Date(x.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span></th><td class="mono">${x.s ? x.s + ' · ' : ''}${x.k} / ${x.d}</td></tr>`).join('') : '<tr><th colspan="2">Listed from your next match</th></tr>');
     const gk = Object.entries(prof.gunK || {}).sort((a, b) => b[1] - a[1]); // kills by gun, counted since this panel existed
     const gs = prof.gunS || {}, ids = [...new Set([...gk.map(([id]) => id), ...Object.keys(gs)])]; // kills by weapon, plus hit % for guns you've fired
-    const weap = ids.length ? ids.map(id => `<tr><th>${esc(WEAPONS[id]?.full || STREAKS[id]?.name || { knife: 'Knife', frag: 'Frag grenade', bomb: 'Bomb' }[id] || id)}</th><td class="mono">${prof.gunK?.[id] || 0} kills${gs[id]?.[0] ? ` · ${pct(gs[id][1], gs[id][0])} of ${gs[id][0]} shots` : ''}</td></tr>`).join('') : '<tr><th colspan="2">Counted from your next match</th></tr>';
+    const weap = ids.length ? ids.map(id => `<tr><th>${esc(wName(id))}</th><td class="mono">${prof.gunK?.[id] || 0} kills${gs[id]?.[0] ? ` · ${pct(gs[id][1], gs[id][0])} of ${gs[id][0]} shots` : ''}</td></tr>`).join('') : '<tr><th colspan="2">Counted from your next match</th></tr>';
     const maps = Object.entries(prof.maps || {}).filter(([id]) => MAPS[id]).sort((a, b) => b[1][0] - a[1][0]).map(([id, [n, w]]) => `<tr><th>${esc(MAPS[id].name)}</th><td class="mono">${w} won of ${n} · ${pct(w, n)}</td></tr>`).join('') || '<tr><th>No matches yet</th><td></td></tr>'; // played and won on each map, most played first
     $('recTabs').innerHTML = ['Overview', 'Weapons', 'Maps', 'History'].map((t, i) => `<button role="tab" aria-selected="${i === recTab}" aria-pressed="${i === recTab}" data-i="${i}">${t}</button>`).join('');
     for (const b of $('recTabs').children) b.onclick = () => { recTab = +b.dataset.i; SND.click(); showPanel('pRec'); };
@@ -182,7 +183,8 @@ export function showResults() {
   const today = dayNum(), ch = dailyFor(today), dl = prof.daily?.day === today ? prof.daily : { day: today, n: 0, done: false }; // daily challenge
   const was = dl.done; dl.n = Math.min(ch.goal, dl.n + ch.n({ kills: P.kills, heads: P.headshots, win, best: P.best, knife: match.gunK?.knife || 0, frag: match.gunK?.frag || 0 })); dl.done = dl.n >= ch.goal; prof.daily = dl; // (saved with the profile below)
   $('rLine').innerHTML += `<div class="sm" style="margin-top:8px">Daily challenge · ${ch.text} · ${dl.done ? '<b>done</b>' : `${dl.n} / ${ch.goal}`}</div>`;
-  if (match.shots) $('rLine').innerHTML += `<div class="sm" style="margin-top:8px">Accuracy <b>${Math.round(match.hits / match.shots * 100)}%</b> (${match.hits} of ${match.shots} shots hit) · Headshots <b>${P.headshots}</b> of ${P.kills} kills</div>`; // this match's aim (Records keeps the totals)
+  if (match.shots) $('rLine').innerHTML += `<div class="sm" style="margin-top:8px">Accuracy <b>${Math.round(match.hits / match.shots * 100)}%</b> (${match.hits} of ${match.shots} shots hit) · Headshots <b>${P.headshots}</b> of ${P.kills} kills</div>`;
+  { const [bid, bn] = Object.entries(match.gunK || {}).sort((a, b) => b[1] - a[1])[0] || []; if (bn) $('rLine').innerHTML += `<div class="sm" style="margin-top:4px">Best weapon <b>${esc(wName(bid))}</b> · ${bn} kill${bn > 1 ? 's' : ''}</div>`; } // the gun (or streak) with most kills this match // this match's aim (Records keeps the totals)
   const next = Object.entries(MAPS).filter(([id, m]) => !m.practice && id !== MAP_ID).sort(() => Math.random() - .5).slice(0, 3); // next map: three others, one click plays there (offline; online the host changes it in the lobby)
   $('rMaps').hidden = NET.on || MODE.practice; $('rMaps').innerHTML = `<span class="label" style="margin-right:4px">Next map</span>` + next.map(([id, m]) => `<button class="btn secondary" data-id="${id}">${esc(m.name)}</button>`).join('');
   for (const b of $('rMaps').querySelectorAll('button')) b.onclick = () => { S.map = b.dataset.id; saveS(); SND.click(); sessionStorage.vgDeploy = '1'; location.reload(); }; // maps are built at load
