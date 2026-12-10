@@ -33,6 +33,7 @@ function sizeMinimap() { // 160×120 CSS px drawn at the screen's pixel density 
 sizeMinimap();
 
 let hudTick = 0, lastFilter = '', heartT = 0;
+const pingEl = new Map(); // ping → its on-screen marker
 const chev = new Map(), _p = new V3(); // teammate → its chevron
 // blood at the screen edges: splatter drawn once, shown more as health drops
 { const c = document.createElement('canvas'); c.width = 640; c.height = 360; const g = c.getContext('2d');
@@ -101,6 +102,13 @@ export function updateHUD(dt) {
     if (vis) { t.el.style.opacity = op(t.a); t.el.style.transform = `translate(${((_p.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - _p.y) / 2 * innerHeight - 12).toFixed(1)}px) translate(-50%,-100%)`; }
   }
   for (const [c, t] of chev) if (!chars.includes(c)) { t.el.remove(); chev.delete(c); } // players who left, last match's bots
+  for (const p of view.pings) { // pings in the world: a yellow diamond and the distance over the spot (kept on screen)
+    let el = pingEl.get(p); if (!el) { el = document.createElement('div'); el.className = 'pingm'; $('nums').append(el); pingEl.set(p, el); }
+    _p.set(p.x, P.pos.y + .3, p.z).project(camera); el.style.display = _p.z < 1 ? 'block' : 'none';
+    el.style.left = clamp((_p.x + 1) / 2 * innerWidth, 30, innerWidth - 30) + 'px'; el.style.top = clamp((1 - _p.y) / 2 * innerHeight, 30, innerHeight - 30) + 'px';
+    el.textContent = `◆ ${Math.round(Math.hypot(p.x - P.pos.x, p.z - P.pos.z))} m`; el.style.opacity = op(Math.min(1, (5 - (match.time - p.t)) / 1));
+  }
+  for (const [p, el] of pingEl) if (!view.pings.includes(p) || match.time - p.t >= 5) { el.remove(); pingEl.delete(p); }
   if ((hudTick -= dt) <= 0 && !$('board').classList.contains('hidden')) { hudTick = .25; $('board').innerHTML = boardHTML(); }
   // minimap: north-up, team dots, enemies only while they fire
   sizeMinimap(); mm.drawImage(mmBg, 0, 0, 160, 120);

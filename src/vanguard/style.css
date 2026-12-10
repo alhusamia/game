@@ -124,6 +124,7 @@ input:focus-visible{outline:none;box-shadow:var(--glow-focus)}
 #hsPop.show{animation:hsPop 900ms cubic-bezier(.2,.7,.2,1) both}
 @keyframes hsPop{0%{opacity:0;transform:translateX(-50%) scale(1.35)}12%{opacity:1;transform:translateX(-50%) scale(1)}70%{opacity:1;transform:translateX(-50%) translateY(0)}100%{opacity:0;transform:translateX(-50%) translateY(-6px)}}
 #nums .chev{position:absolute;left:0;top:0;width:0;height:0;border:7px solid transparent;border-bottom:0;border-top:9px solid #4F9DFF;filter:drop-shadow(0 0 1px #000) drop-shadow(0 1px 1px #000);pointer-events:none}
+#nums .pingm{color:#F5D90A;font-size:13px}
 #nums div{position:absolute;font-weight:700;font-size:15px;text-shadow:0 1px 3px #000;transform:translate(-50%,-50%);white-space:nowrap}
 #dmgDir{position:absolute;left:50%;top:50%;width:0;height:0}
 #dmgDir i{position:absolute;left:-40px;top:-150px;width:80px;height:24px;opacity:0;transform-origin:40px 150px;border-radius:50%/100% 100% 0 0;background:radial-gradient(ellipse at 50% 100%,rgba(239,68,68,.9),transparent 70%)}
