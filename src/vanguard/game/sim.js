@@ -35,7 +35,7 @@ export function step(h) {
     match.timeLeft -= h;
     if (match.timeLeft <= 0) { match.timeLeft = 0; const t = timeUp(tied(), match.overtime); if (t === 'overtime') match.overtime = true; else if (t === 'end') endMatch(); }
   } else if (match.state === 'ending') { if ((match.endT -= h) <= 0) showResults(); }
-  if (match.state === 'live' && MODE_ID !== 'sd' && lastLeft > 60 && match.timeLeft <= 60) { banner('ONE MINUTE LEFT'); SND.countdown(1); } lastLeft = match.timeLeft; // (online too: a friend's clock comes from the host)
+  if (match.state === 'live' && MODE_ID !== 'sd' && lastLeft > 60 && match.timeLeft <= 60) { banner('ONE MINUTE LEFT'); SND.countdown(1); } if (match.state === 'live' && MODE_ID !== 'sd' && match.timeLeft > 0 && Math.ceil(match.timeLeft) < Math.ceil(lastLeft) && match.timeLeft <= 5) SND.countdown(3); lastLeft = match.timeLeft; // the last 5 s: a tick each second // (online too: a friend's clock comes from the host)
   if (match.state === 'live' && !FFA) { const d = Math.sign(match.score[player.team] - match.score[1 - player.team]); // your team going ahead or falling behind (a tie says nothing)
     if (d !== lastLead && d && performance.now() - (+$('banner').dataset.t || 0) > 1500) banner(d > 0 ? 'LEAD TAKEN' : 'LEAD LOST', d < 0); lastLead = d; } // (a streak or other banner from the last 1.5 s stays up)
   if (match.state === 'live' && (MODE.duel || ['tdm', 'kc', 'sd'].includes(MODE_ID))) for (const t of [0, 1]) if (!mp[t] && match.score[t] === MODE.limit - 1) { mp[t] = true; banner(t === player.team ? 'MATCH POINT' : 'ENEMY MATCH POINT', t !== player.team); } // one point from winning (once per side per match; over the lead banner)

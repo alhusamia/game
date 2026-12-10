@@ -41,7 +41,7 @@ export function startMatch() {
   resetStreaks(); clearFx(); clearNades(); resetSpawns(); resetProps(NET.on); loadEfk();
   if (!NET.client) for (const c of chars) spawn(c, true); // (online, a friend's soldiers appear as the host places them)
   else { resetWeapon(); clientStarted(); } // a friend: the class's gun in hand now (the host's spawn can come after this game's countdown starts; without one the view had no gun to draw)
-  $('feed').innerHTML = ''; $('center').innerHTML = ''; $('board').classList.add('hidden');
+  $('feed').innerHTML = ''; $('hud').classList.remove('nohud'); $('center').innerHTML = ''; $('board').classList.add('hidden');
   match.state = 'countdown'; match.countdown = 3.999; match.lastCount = 4;
 }
 

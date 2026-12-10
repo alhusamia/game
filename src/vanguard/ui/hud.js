@@ -14,7 +14,7 @@ import { chars, chest, eye, player } from '../game/characters.js';
 import { KS } from '../game/killstreaks.js';
 import { G, MYSTREAKS, W, has, streakCost } from '../game/loadout.js';
 import { CATCH_UP, FLAGS, HILL, HILLS, SD, TAGS, TEAMCOL, catchUp, hillSoon, nextHill, sdAct, sdAlive, sdPrompt } from '../game/modes.js';
-import { MODE_ID } from '../config/modes.js';
+import { MODE, MODE_ID } from '../config/modes.js';
 import { currentSpread } from '../game/weapon.js';
 import { CHAT } from '../game/match.js';
 import { DIRS, numPool } from '../render/fx.js';
@@ -61,13 +61,13 @@ function put(id, key, v) {
 const op = v => (+v).toFixed(2); // opacities rounded so tiny changes don't count
 export function updateHUD(dt) {
   const P = player;
-  if (FFA) { put('scoreA', 'text', P.kills); put('scoreB', 'text', Math.max(0, ...chars.filter(c => c !== P).map(c => c.kills))); }
+  if (FFA) { put('scoreA', 'text', P.kills); put('scoreB', 'text', Math.max(0, ...chars.filter(c => c !== P).map(c => c.kills))); const top = chars.reduce((a, c) => c.kills > a.kills ? c : a, P); put('limitLbl', 'text', `First to ${MODE.limit}${top.kills ? ` · ${top === P ? 'you lead' : top.name + ' leads'}` : ''}`); } // FFA: who's ahead (you, on a tie)
   else { put('scoreA', 'text', match.score[0]); put('scoreB', 'text', match.score[1]); }
   const oh = FLAGS.map(f => `<b style="--c:${f.owner < 0 ? '#8A919C' : TEAMCOL[f.owner]};--p:${f.capTeam < 0 ? 'transparent' : TEAMCOL[f.capTeam] + '66'};--v:${f.owner === f.capTeam && f.owner >= 0 ? 1 : f.prog.toFixed(2)}">${f.n}</b>`).join('') + (HILLS.length ? `<i>${Math.floor(Math.max(0, Math.ceil(HILL.t)) / 60)}:${String(Math.max(0, Math.ceil(HILL.t)) % 60).padStart(2, '0')}${hillSoon() ? ` → ${nextHill().n}` : ''}</i>` : '') + (MODE_ID === 'sd' ? `<i>${sdAlive()[player.team]} v ${sdAlive()[1 - player.team]} · ${player.team === SD.att ? 'ATTACK' : 'DEFEND'}</i>` : ''); // Hardpoint: time until the zone moves; S&D: who's left, and your side
   const ohx = oh + (catchUp(player.team) ? `<i style="color:${TEAMCOL[player.team]};background:rgba(11,13,16,.7);padding:4px 8px;border-radius:6px;position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:8px;white-space:nowrap" title="Your team holds fewer flags: you capture faster">×${CATCH_UP} CAPTURE</i>` : ''); // Domination catch-up: tell the team that's behind to push
   if ($('objs').dataset.h !== ohx) { $('objs').dataset.h = ohx; $('objs').innerHTML = ohx; }
   const tl = Math.ceil(match.timeLeft), tStr = !isFinite(tl) ? 'RANGE' : match.overtime ? 'OVERTIME' : `${Math.floor(tl / 60)}:${String(tl % 60).padStart(2, '0')}`;
-  put('timer', 'text', tStr); put('timer', 'color', SD.bomb ? '#EF4444' : ''); // S&D: the fuse
+  put('timer', 'text', tStr); put('timer', 'color', SD.bomb ? '#EF4444' : ''); put('timer', 'class', match.state === 'live' && match.timeLeft <= 10 ? 'mono crit' : 'mono'); // the last 10 s: red, pulsing // S&D: the fuse
   const hp = Math.max(0, Math.round(P.hp));
   put('hpArc', '@stroke-dasharray', `${hp} 100`); put('hpArc', '@stroke', hp <= 35 ? '#EF4444' : '#F2F3F5'); put('hpNum', 'text', hp);
   put('mag', 'text', W.mag); put('reserve', 'text', W.reserve); { const crit = Math.max(1, Math.round(G.mag * .1)), low = Math.max(crit, Math.floor(G.mag * .25)); put('mag', 'class', W.mag <= crit ? 'crit' : W.mag <= low ? 'low' : ''); } // amber at a quarter of this gun's magazine, red at a tenth (AR 7 / 3, sniper 1, LMG 18 / 7)
