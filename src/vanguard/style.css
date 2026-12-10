@@ -265,3 +265,4 @@ body.kc #hud{opacity:0;transition:opacity .2s}
 .sd-hist{display:flex;gap:5px}.sd-hist i{width:20px;height:8px;border-radius:2px}
 #timer.crit{color:var(--danger);animation:tcrit 1s steps(2) infinite}@keyframes tcrit{50%{opacity:.55}}
 #hud.nohud>*{visibility:hidden}
+.nohit #hitm{display:none}

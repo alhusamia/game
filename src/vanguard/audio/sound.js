@@ -133,6 +133,7 @@ export const SND = {
   },
   heart(k) { tone(58, .11, { to: 42, vol: .32 * k, bus: master }); tone(52, .09, { to: 40, vol: .22 * k, delay: .17, bus: master }); }, // lub-dub, under the muffle
   hurt() { tone(120, .12, { to: 70, vol: .25 }); noise(.08, { freq: 600, vol: .15 }); },
+  low() { tone(2600, .015, { type: 'square', vol: .03 }); }, // a round fired from a nearly empty magazine
   dry() { tone(1800, .02, { type: 'square', vol: .05 }); },
   step(run) { noise(.05, { freq: run ? 1400 : 1000, type: 'bandpass', vol: run ? .07 : .04, q: 1.5 }); },
   magOut() { noise(.05, { freq: 2000, type: 'bandpass', vol: .1 }); tone(420, .04, { vol: .06 }); },
