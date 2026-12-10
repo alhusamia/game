@@ -84,6 +84,8 @@ setHostGone(() => { if (match.state !== 'deploy') toDeploy(); }); // the host le
 export function showDeath(k, head, src) {
   $('death').classList.remove('hidden'); $('killer').innerHTML = `<span class="tb">${esc(k.name)}</span>${k.bot ? '<span class="bot">BOT</span>' : ''}`;
   $('killerWep').textContent = (src === 'knife' ? 'Combat knife' : src === 'frag' ? 'Frag grenade' : src === 'bomb' ? 'Bomb' : src ? STREAKS[src].name : (k.G || WEAPONS.ar).full) + (head ? ' · headshot' : ''); W.firing = W.adsHeld = false;
+  const rep = (title, m) => `<div><div class="label">${title}</div>${[...m].sort((a, b) => b[1][0] - a[1][0]).slice(0, 4).map(([c, [d, n]]) => `<div class="dr"><span class="${c.team ? 'tb' : 'ta'}">${esc(c.name)}</span><b class="mono">${Math.round(d)}</b><span class="sm">${n} hit${n > 1 ? 's' : ''}</span></div>`).join('') || '<div class="sm">none</div>'}</div>`;
+  $('dmgRep').innerHTML = rep('Damage given', view.life.given) + rep('Damage taken', view.life.taken); // as in CS: who you hurt this life, and who hurt you
   tone(200, .8, { to: 40, type: 'sawtooth', vol: .15 });
   view.deathCam = { from: player.pos.clone().setY(player.pos.y + 1.6), killer: k, t: match.time };
   if (MODE_ID === 'sd') { $('death').querySelector('svg').style.display = 'none'; $('death').lastElementChild.textContent = 'Out for this round · watching your squad'; } // no respawns

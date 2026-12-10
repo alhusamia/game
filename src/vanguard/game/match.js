@@ -46,6 +46,7 @@ export function damage(t, amount, by, head, src, at, dir, part) { // src: undefi
   if (dir) hitReact(t, dir, head ? 'head' : part || 'body', amount / 35);
   if (NET.client) { if (by.isPlayer) netHit(t, amount, head, src, at, dir, part); return false; } // online, a friend's hit is a claim: the host referees and replies
   if (t.isPlayer && ['air', 'mortar', 'bomber', 'missile', 'frag'].includes(src) && has('mask')) amount *= KSR.maskFactor; // blast mask: all explosives
+  if (by.isPlayer || t.isPlayer) { const m = view.life[by.isPlayer ? 'given' : 'taken'], o = by.isPlayer ? t : by, e = m.get(o) || [0, 0]; e[0] += Math.min(amount, Math.max(0, t.hp)); e[1]++; m.set(o, e); }
   t.hp -= amount; t.hurtT = match.time; t.hurtBy = by; t.dmg.set(by, match.time);
   hurtFeedback(t, amount, by, at); hostHurt(t, by, amount, head, at, src);
   if (!t.isPlayer) { t.errY += rnd(-.07, .07); t.errP += rnd(.02, .07); } // bots flinch too: their aim is thrown off when hit

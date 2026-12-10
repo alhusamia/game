@@ -64,5 +64,5 @@ export function spawn(c, initial = false) {
   c.yaw = Math.atan2(sp.x, sp.z); c.pitch = 0; // face the map centre
   if (c.remote) hostSpawned(c, protect); // online: tell that friend's game where they are
   if (c.mesh) { c.mesh.visible = true; c.mesh.userData.deadT = 0; c.mesh.rotation.set(0, c.yaw, 0); c.mesh.userData.gun.visible = true; }
-  if (c.isPlayer) { resetWeapon(); $('death').classList.add('hidden'); if (view.playerBody) { view.playerBody.visible = false; view.playerBody.userData.gun.visible = false; c.mesh = null; } }
+  if (c.isPlayer) { view.life.given.clear(); view.life.taken.clear(); resetWeapon(); $('death').classList.add('hidden'); if (view.playerBody) { view.playerBody.visible = false; view.playerBody.userData.gun.visible = false; c.mesh = null; } }
 }

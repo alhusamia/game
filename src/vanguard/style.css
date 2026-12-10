@@ -143,6 +143,8 @@ tr.me td{background:var(--accent-soft)}
 .bot{font-size:10px;color:var(--text-tertiary);border:1px solid var(--border-default);border-radius:4px;padding:0 4px;margin-left:6px;letter-spacing:.06em}
 #death{position:absolute;left:50%;top:58%;transform:translateX(-50%);text-align:center;background:rgba(11,13,16,.75);border:1px solid var(--border-subtle);border-radius:var(--r-lg);padding:16px 24px}
 #death svg{width:56px;height:56px;margin-top:8px}
+#dmgRep{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:12px 0 2px;text-align:left;font-size:13px}
+#dmgRep .dr{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:baseline;white-space:nowrap}
 
 /* results */
 #results{display:grid;place-items:center;background-color:rgba(8,9,11,.82);overflow:auto}
