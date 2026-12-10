@@ -160,7 +160,7 @@ document.addEventListener('pointerlockchange', () => queueMicrotask(() => { if (
 export function showDeath(k, head, src) {
   $('death').classList.remove('hidden'); $('killer').innerHTML = `<span class="tb">${esc(k.name)}</span>${k.bot ? '<span class="bot">BOT</span>' : ''}`;
   const gun = !src && (k.G || WEAPONS.ar), pic = gun && silhouettes[gun.id]; // the killer's gun, drawn as in the kill feed
-  $('killerWep').innerHTML = (pic ? `<img class="wi" src="${pic}" alt=""> ` : '') + esc((src === 'knife' ? 'Combat knife' : src === 'frag' ? 'Frag grenade' : src === 'bomb' ? 'Bomb' : src ? STREAKS[src].name : gun.full) + (head ? ' · headshot' : '')); W.firing = W.adsHeld = false;
+  $('killerWep').innerHTML = (pic ? `<img class="wi" src="${pic}" alt=""> ` : '') + esc((src === 'knife' ? 'Combat knife' : src === 'frag' ? 'Frag grenade' : src === 'bomb' ? 'Bomb' : src ? STREAKS[src].name : gun.full) + (head ? ' · headshot' : '') + (k !== player && k.alive && !NET.client ? ` · ${Math.ceil(k.hp)} HP left` : '')); W.firing = W.adsHeld = false;
   $('dmgRep').innerHTML = dmgReport(); // as in CS: who you hurt this life, and who hurt you
   tone(200, .8, { to: 40, type: 'sawtooth', vol: .15 });
   view.deathCam = { from: player.pos.clone().setY(player.pos.y + 1.6), killer: k, t: match.time };
@@ -194,7 +194,7 @@ export function showResults() {
   for (const b of $('rMaps').querySelectorAll('button')) b.onclick = () => { S.map = b.dataset.id; saveS(); SND.click(); sessionStorage.vgDeploy = '1'; location.reload(); }; // maps are built at load
   $('again').disabled = NET.client; $('again').textContent = NET.client ? 'WAITING FOR HOST' : 'PLAY AGAIN';
   const rows = [['Daily challenge', dl.done && !was ? XP.daily : 0], ['Kills', P.kills * XP.kill], ['Headshots', P.headshots * XP.headshot], ['Assists', P.assists * XP.assist], [win ? 'Match win' : 'Match loss', win ? XP.win : XP.loss],
-    ['Match completion', XP.completion], ['First blood', match.firstKill === P ? XP.firstKill : 0], ['5-kill streak', P.best >= 5 ? XP.streak5 : 0], ['Flag captures', P.caps * XP.cap], ['Kills confirmed', P.tags * XP.tag], ['Kills denied', P.denies * XP.deny]].filter(r => r[1] > 0);
+    ['Match completion', XP.completion], ['First blood', match.firstKill === P ? XP.firstKill : 0], ['Revenge', (match.revenge || 0) * XP.revenge], ['5-kill streak', P.best >= 5 ? XP.streak5 : 0], ['Flag captures', P.caps * XP.cap], ['Kills confirmed', P.tags * XP.tag], ['Kills denied', P.denies * XP.deny]].filter(r => r[1] > 0);
   const total = rows.reduce((s, r) => s + r[1], 0);
   $('rRows').innerHTML = rows.map((r, i) => `<div class="xprow" style="animation-delay:${i * 60}ms"><span>${r[0]}</span><span class="mono">+${r[1]}</span></div>`).join('');
   // count-up over 800 ms, then fill the level bar (and roll levels)
