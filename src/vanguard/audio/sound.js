@@ -125,6 +125,7 @@ export const SND = {
   },
   hit(kind) {
     if (S.hitSnd === 'off') return; // Settings: Hit sound
+    if (S.hitSnd === 'pop' && kind === 'body') { tone(900, .045, { to: 520, type: 'sine', vol: .1 }); return; } // a low soft pop instead of the buzz
     if (S.hitSnd === 'tick' && kind === 'body') { tone(4200, .018, { type: 'sine', vol: .09 }); noise(.012, { freq: 7000, type: 'highpass', vol: .06 }); return; } // a short bright click instead of the buzz
     if (kind === 'headkill') { tone(3400, .2, { type: 'triangle', vol: .14 }); tone(5100, .12, { type: 'sine', vol: .06 }); noise(.03, { freq: 6000, type: 'highpass', vol: .09 }); tone(1600, .05, { type: 'triangle', vol: .11, delay: .06 }); tone(2400, .1, { type: 'triangle', vol: .11, delay: .11 }); tone(95, .22, { to: 50, vol: .3 }); } // the helmet dink, the kill chirp after it, a low thump under both
     else if (kind === 'kill') { tone(1600, .05, { type: 'triangle', vol: .12 }); tone(2400, .09, { type: 'triangle', vol: .12, delay: .05 }); }

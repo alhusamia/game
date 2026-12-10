@@ -21,7 +21,7 @@ const SET_ROWS = [
   ['stepVol', 'Enemy footsteps', 'How loud enemy footsteps are, on top of Effects volume (%)', 0, 200, 10],
   ['uiVol', 'Menu & cues volume', 'Menu clicks, the countdown and the match-end jingles', 0, 1, .05],
   ['bgMute', 'Mute in background', 'No sound while the game\'s tab is hidden or the window is minimised'],
-  ['hitSnd', 'Hit sound', 'The sound when your shot lands', { classic: 'Classic', tick: 'Sharp tick', off: 'Off' }],
+  ['hitSnd', 'Hit sound', 'The sound when your shot lands', { classic: 'Classic', tick: 'Sharp tick', pop: 'Soft pop', off: 'Off' }],
   'Movement & weapons', // (a heading)
   ['boardToggle', 'Toggle scoreboard', 'Press the scoreboard key once to show it and again to hide it, instead of holding it'],
   ['sprintToggle', 'Toggle sprint', 'Press sprint once while moving forward to run until you stop, aim or fire, instead of holding it'],
@@ -47,6 +47,7 @@ const SET_ROWS = [
 const XCOL = { white: '#F2F3F5', green: '#3BE36B', yellow: '#F5D90A', cyan: '#2FD9E8', red: '#FF4040', magenta: '#FF4FD8' };
 const XH_ROWS = [
   ['xColor', 'Colour', 'Crosshair colour', { white: 'White', green: 'Green', yellow: 'Yellow', cyan: 'Cyan', red: 'Red', magenta: 'Magenta' }],
+  ['xOp', 'Opacity', 'How solid the crosshair is (%)', 20, 100, 5],
   ['xLen', 'Length', 'Length of each line (px)', 2, 20, 1],
   ['xThick', 'Thickness', 'Line thickness (px)', 1, 4, 1],
   ['xGap', 'Gap', 'Gap at the centre when your aim is steady (px); it opens as you move and fire unless Fixed size is on', 0, 15, 1],
@@ -66,7 +67,7 @@ export function readCross(code) { // 'VX' + base64 JSON → the crosshair settin
 export function applyCross() { for (const id of ['minimap', 'topc', 'objs', 'feed', 'health', 'ammo', 'streak']) $(id).style.zoom = (S.hud ?? 100) / 100; $('minimap').style.opacity = (S.mmOp ?? 90) / 100; // Settings → Minimap opacity // Settings → HUD size (the crosshair keeps its own size settings)
  // CSS variables on the page root drive both the match crosshair and the preview
   const r = document.documentElement.style; r.setProperty('--xc', XCOL[S.xColor] || XCOL.white); r.setProperty('--xl', S.xLen + 'px'); r.setProperty('--xt', S.xThick + 'px'); r.setProperty('--hc', XCOL[S.xHit] || XCOL.white);
-  document.documentElement.classList.toggle('xdot', !!S.xDot); document.documentElement.classList.toggle('xline', !!S.xOutline); document.documentElement.classList.toggle('xtee', !!S.xT); document.documentElement.classList.toggle('nohit', S.xHit === 'off'); $('xPrev')?.firstElementChild.style.setProperty('--gap', S.xGap + 'px');
+  document.documentElement.classList.toggle('xdot', !!S.xDot); document.documentElement.classList.toggle('xline', !!S.xOutline); document.documentElement.classList.toggle('xtee', !!S.xT); document.documentElement.classList.toggle('nohit', S.xHit === 'off'); $('xPrev')?.firstElementChild.style.setProperty('--gap', S.xGap + 'px'); if ($('xPrev')) $('xPrev').firstElementChild.style.opacity = (S.xOp ?? 100) / 100;
 }
 applyCross();
 const row = ([key, label, desc, min, max, st]) => typeof min === 'object'
