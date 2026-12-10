@@ -222,9 +222,11 @@ const alive = t => chars.filter(c => c.alive && c.team === t).length;
 function lastAlive() { // you, the last of your side against the rest: say so once a round (win it from here: CLUTCH). shortcut: offline and host only, a friend online never gets it
   if (!player.alive || SD.clutchR === SD.round || alive(player.team) !== 1) return; const n = alive(1 - player.team); if (!n) return;
   SD.clutchR = SD.round; banner(`LAST ONE ALIVE · 1v${n}`, true); }
+function lastEnemy() { // one enemy left and you're not alone (alone, LAST ONE ALIVE says it): once a round
+  if (!player.alive || SD.lastER === SD.round || alive(1 - player.team) !== 1 || alive(player.team) < 2) return; SD.lastER = SD.round; banner('LAST ENEMY ALIVE'); }
 function sdStep(h) {
   if (SD.post > 0) { if ((SD.post -= h) <= 0) nextRound(); return; }
-  lastAlive();
+  lastAlive(); lastEnemy();
   const B = SD.bomb;
   if (B) {
     sdTick(h);
