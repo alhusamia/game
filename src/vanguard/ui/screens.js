@@ -1,4 +1,5 @@
 // Deploy, loading, death and results screens.
+import { silhouettes } from '../render/gunsmith.js';
 import { SND, setMuffle, tone } from '../audio/sound.js';
 import { STREAKS } from '../config/loadouts.js';
 import { FFA, MODE, MODES, MODE_ID } from '../config/modes.js';
@@ -83,7 +84,8 @@ setDeployFlow(deploy);
 setHostGone(() => { if (match.state !== 'deploy') toDeploy(); }); // the host left: back to the sheet (the panel says why)
 export function showDeath(k, head, src) {
   $('death').classList.remove('hidden'); $('killer').innerHTML = `<span class="tb">${esc(k.name)}</span>${k.bot ? '<span class="bot">BOT</span>' : ''}`;
-  $('killerWep').textContent = (src === 'knife' ? 'Combat knife' : src === 'frag' ? 'Frag grenade' : src === 'bomb' ? 'Bomb' : src ? STREAKS[src].name : (k.G || WEAPONS.ar).full) + (head ? ' · headshot' : ''); W.firing = W.adsHeld = false;
+  const gun = !src && (k.G || WEAPONS.ar), pic = gun && silhouettes[gun.id]; // the killer's gun, drawn as in the kill feed
+  $('killerWep').innerHTML = (pic ? `<img class="wi" src="${pic}" alt=""> ` : '') + esc((src === 'knife' ? 'Combat knife' : src === 'frag' ? 'Frag grenade' : src === 'bomb' ? 'Bomb' : src ? STREAKS[src].name : gun.full) + (head ? ' · headshot' : '')); W.firing = W.adsHeld = false;
   const rep = (title, m) => `<div><div class="label">${title}</div>${[...m].sort((a, b) => b[1][0] - a[1][0]).slice(0, 4).map(([c, [d, n]]) => `<div class="dr"><span class="${c.team ? 'tb' : 'ta'}">${esc(c.name)}</span><b class="mono">${Math.round(d)}</b><span class="sm">${n} hit${n > 1 ? 's' : ''}</span></div>`).join('') || '<div class="sm">none</div>'}</div>`;
   $('dmgRep').innerHTML = rep('Damage given', view.life.given) + rep('Damage taken', view.life.taken); // as in CS: who you hurt this life, and who hurt you
   tone(200, .8, { to: 40, type: 'sawtooth', vol: .15 });
