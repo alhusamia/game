@@ -36,7 +36,7 @@ export function showPanel(id) {
   if (id === 'pRec') { // records: your profile, personal bests, the drill and the duel (all kept in this browser)
     const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '-';
     $('recs').innerHTML = [['Level', `${prof.level} · ${prof.xp} / ${xpToNext(prof.level)} XP`], ['Matches played', prof.matches], ['Wins', `${prof.wins} · ${pct(prof.wins, prof.matches)}`],
-      ['Kills · deaths', `${prof.kills} · ${prof.deaths}`], ['K/D', prof.deaths ? (prof.kills / prof.deaths).toFixed(2) : prof.kills], ['Most kills in a match', prof.bestKills ?? '-'], ['Longest kill streak', prof.bestStreak ?? '-'],
+      ['Kills · deaths', `${prof.kills} · ${prof.deaths}`], ['K/D', prof.deaths ? (prof.kills / prof.deaths).toFixed(2) : prof.kills], ['Most kills in a match', prof.bestKills ?? '-'], ['Longest kill streak', prof.bestStreak ?? '-'], ['Headshot kills', prof.trk?.kills ? pct(prof.trk.heads, prof.trk.kills) : '-'], ['Accuracy', prof.trk?.shots ? `${pct(prof.trk.hits, prof.trk.shots)} of ${prof.trk.shots} shots` : '-'],
       ['1v1 Duel', prof.duels ? `${prof.duelWins || 0} won of ${prof.duels}` : 'not played yet'], ...DRILLS.map(x => [`Drill · ${x.name}`, (d => d.hits ? `${d.hits} targets · ${d.ms} ms each` : 'not run yet')(drillBest(x))])]
       .map(([k, v]) => `<tr><th>${k}</th><td class="mono">${v}</td></tr>`).join('');
     const gk = Object.entries(prof.gunK || {}).sort((a, b) => b[1] - a[1]); // kills by gun, counted since this panel existed
@@ -44,7 +44,7 @@ export function showPanel(id) {
   }
   $('recReset').onclick = () => { // stats only: level, XP and unlocks stay
     if (!confirm('Reset your records? Matches, wins, kills, deaths, bests, the duel record and the drill best go back to zero. Your level and unlocks stay. This can\'t be undone.')) return;
-    Object.assign(prof, { matches: 0, wins: 0, kills: 0, deaths: 0 }); for (const k of ['bestKills', 'bestStreak', 'duels', 'duelWins', 'gunK']) delete prof[k]; saveP();
+    Object.assign(prof, { matches: 0, wins: 0, kills: 0, deaths: 0 }); for (const k of ['bestKills', 'bestStreak', 'duels', 'duelWins', 'gunK', 'trk']) delete prof[k]; saveP();
     for (const d of DRILLS) localStorage.removeItem(d.key); SND.click(); toDeploy(); showPanel('pRec');
   };
   if (id) $(id).querySelector('[aria-pressed="true"], button:not(:disabled), input')?.focus();
@@ -146,7 +146,8 @@ export function showResults() {
   const rec = [['kills', P.kills, 'bestKills'], ['kill streak', P.best, 'bestStreak']], bests = rec.filter(([, n, k]) => prof[k] != null && n > prof[k]); // beat a record you already had (the first match just sets it)
   for (const [, n, k] of rec) prof[k] = Math.max(prof[k] ?? 0, n);
   $('rScore').innerHTML += bests.map(([what, n]) => ` <span class="levelup" style="font-size:13px;vertical-align:middle">New best: ${n} ${what}</span>`).join('');
-  Object.assign(prof, { level: lv, xp, matches: prof.matches + 1, wins: prof.wins + (win ? 1 : 0), kills: prof.kills + P.kills, deaths: prof.deaths + P.deaths }); prof.gunK ??= {}; for (const [id, n] of Object.entries(match.gunK || {})) prof.gunK[id] = (prof.gunK[id] || 0) + n; if (MODE.duel) { prof.duels = (prof.duels || 0) + 1; prof.duelWins = (prof.duelWins || 0) + (win ? 1 : 0); } saveP();
+  Object.assign(prof, { level: lv, xp, matches: prof.matches + 1, wins: prof.wins + (win ? 1 : 0), kills: prof.kills + P.kills, deaths: prof.deaths + P.deaths }); prof.trk = ['kills', 'heads', 'shots', 'hits'].reduce((o, k, i) => (o[k] = (prof.trk?.[k] || 0) + [P.kills, P.headshots, match.shots || 0, match.hits || 0][i], o), {}); // kills, headshots, shots, hits: counted since accuracy joined Records
+  prof.gunK ??= {}; for (const [id, n] of Object.entries(match.gunK || {})) prof.gunK[id] = (prof.gunK[id] || 0) + n; if (MODE.duel) { prof.duels = (prof.duels || 0) + 1; prof.duelWins = (prof.duelWins || 0) + (win ? 1 : 0); } saveP();
   const bar = $('rBar'); $('rUp').textContent = ''; $('rLv').textContent = `Level ${startLv}`;
   bar.style.transition = 'none'; bar.style.width = startPct * 100 + '%';
   (function tick() {
