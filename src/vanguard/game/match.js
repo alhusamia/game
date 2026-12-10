@@ -9,7 +9,7 @@ import { WEAPONS, stats } from '../config/weapons.js';
 import { S, prof } from '../core/settings.js';
 import { match, view } from '../core/state.js';
 import { $, DEG, angDiff, clamp, esc, pick, rnd } from '../core/util.js';
-import { chars } from './characters.js';
+import { chars, player } from './characters.js';
 import { KS, banner, scorePop, botAirstrike, callUAV, closePicker, endChopper, endMissile, resetStreaks } from './killstreaks.js';
 import { CLASSES, G, MYSTREAKS, W, classWeapon, has, resetWeapon, streakCost } from './loadout.js';
 import { SD, checkEnd, dropTag, playerWon, resetMode } from './modes.js';
@@ -26,6 +26,7 @@ const DROP = { geo: new THREE.BoxGeometry(.4, .25, .3), mat: null }; // Scavenge
 
 export const hardcore = () => !!S.hc && !NET.on && !MODE.practice; // offline only: online the host's rules would differ from the friends'
 export function startMatch() {
+  Object.assign(match, { buzz: 0, noscope: 0, pblank: 0, comeback: 0, avenger: 0, dry: 0, avenge: null }); // this match's medals (Records), deaths since your last kill, who just killed a teammate
   match.time = 0; match.timeLeft = MODE.practice ? Infinity : NET.on ? RULES.timeLimit : (LENGTHS[S.len] ?? LENGTHS[1]) * 60; match.score = [0, 0]; match.down = 0; match.overtime = false; match.firstKill = null; match.gunH = {}; match.vic = {}; match.byK = {}; match.bestLife = 0; match.dmg = 0; match.longshots = 0; match.clutches = 0; match.nemesis = null; match.revenge = 0; match.longest = 0; match.multi = 0; match.lastKillT = null; match.bestMulti = 0; match.hsRow = match.bestHsRow = 0; match.aceR = -1; match.deathsLog = []; match.myLog = []; match.gunK = {}; match.dailyShown = false; match.shots = match.hits = 0; match.gunS = {}; view.pings = []; match.paused = false;
   for (const c of chars) { Object.assign(c, { kills: 0, deaths: 0, assists: 0, headshots: 0, best: 0, caps: 0, tags: 0, denies: 0, pingGoal: null, alive: false, slot: Math.floor(rnd(0, 3)), firedT: -99, hurtT: -99, hurtBy: null, lastSeen: null, lastSeenT: -99 }); c.pos.set(999, 0, 999); } // nothing carries over from the last match
   firstCard(); document.body.classList.toggle('hc', hardcore()); // (style.css hides the minimap, health, ammo and crosshair)
@@ -100,7 +101,8 @@ export function kill(v, k, head, src, aimed) { // aimed: the victim's model alre
   if (k.isPlayer && !v.isPlayer && !match.dailyShown && !MODE.practice) { const d = dailyFor(dayNum()), dl = prof.daily?.day === dayNum() ? prof.daily : { n: 0 }; // the daily challenge just got finished: say so now (the XP comes at match end)
     if (!dl.done && dl.n + d.n({ kills: k.kills, heads: k.headshots, win: false, best: k.best, knife: match.gunK.knife || 0, frag: match.gunK.frag || 0 }) >= d.goal) { match.dailyShown = true; banner(`DAILY CHALLENGE DONE · +${XP.daily} XP`); SND.ready(); } }
   for (const [a, t] of v.dmg) if (a !== k && foe(a, v) && match.time - t < RULES.assistWindow) { a.assists++; if (a.isPlayer) scorePop(`+${XP.assist} Assist`); }
-  if (k.isPlayer && foe(v, k) && !MODE.practice) { const d = k.pos.distanceTo(v.pos); if (ended >= 5) scorePop(`Buzzkill · ended a ${ended} streak`); if (!src && G.scope && W.ads < .3) scorePop('No-scope'); if (!src && d <= 2) scorePop('Point blank'); } // medals: you ended a big streak, a scoped gun from the hip, a gun kill at arm's length
+  if (v.isPlayer) match.dry++; else if (!k.isPlayer && !foe(v, player) && foe(k, player)) match.avenge = { k, t: match.time }; // (Comeback / Avenger)
+  if (k.isPlayer && foe(v, k) && !MODE.practice) { const d = k.pos.distanceTo(v.pos); if (ended >= 5) { scorePop(`Buzzkill · ended a ${ended} streak`); match.buzz++; } if (!src && G.scope && W.ads < .3) { scorePop('No-scope'); match.noscope++; } if (!src && d <= 2) { scorePop('Point blank'); match.pblank++; } if (match.dry >= 4) { scorePop('Comeback'); match.comeback++; } match.dry = 0; if (match.avenge?.k === v && match.time - match.avenge.t <= 5) { scorePop('Avenger'); match.avenger++; match.avenge = null; } } // medals: you ended a big streak, a scoped gun from the hip, a gun kill at arm's length
   if (k.isPlayer && v !== k && !MODE.practice) scorePop(head ? `+${XP.kill + XP.headshot} Headshot` : `+${XP.kill} Kill`); // (the XP the results card will count)
   if (match.state === 'live' && !NET.client) { if (MODE_ID === 'tdm' || MODE.duel) match.score[k.team]++; else if (MODE_ID === 'kc') dropTag(v); } // a late airstrike can't flip the result
   if (k.isPlayer && !src) match.longest = Math.max(match.longest, Math.round(k.pos.distanceTo(v.pos))); // your longest gun kill (m)
