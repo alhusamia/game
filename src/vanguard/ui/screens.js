@@ -54,7 +54,7 @@ export function showPanel(id) {
     const gk = Object.entries(prof.gunK || {}).sort((a, b) => b[1] - a[1]); // kills by gun, counted since this panel existed
     const weap = (gk.length ? gk.map(([id, n]) => `<tr><th>${esc(WEAPONS[id]?.full || STREAKS[id]?.name || { knife: 'Knife', frag: 'Frag grenade', bomb: 'Bomb' }[id] || id)}</th><td class="mono">${n}</td></tr>`).join('') : '<tr><th colspan="2">Counted from your next match</th></tr>');
     $('recTabs').innerHTML = ['Overview', 'Weapons', 'History'].map((t, i) => `<button role="tab" aria-selected="${i === recTab}" aria-pressed="${i === recTab}" data-i="${i}">${t}</button>`).join('');
-    for (const b of $('recTabs').children) b.onclick = () => { recTab = +b.dataset.i; SND.click(); showPanel('pRec'); $('recTabs').children[recTab].focus(); };
+    for (const b of $('recTabs').children) b.onclick = () => { recTab = +b.dataset.i; SND.click(); showPanel('pRec'); };
     $('recs').innerHTML = [over, weap, hist][recTab];
   }
   $('recSave').onclick = () => { // backup: every vanguard-* save in this browser (profile, classes, settings, drill bests, online name) as one file
@@ -75,7 +75,7 @@ export function showPanel(id) {
     Object.assign(prof, { matches: 0, wins: 0, kills: 0, deaths: 0 }); for (const k of ['bestKills', 'bestStreak', 'duels', 'duelWins', 'gunK', 'trk', 'recent']) delete prof[k]; saveP();
     for (const d of DRILLS) localStorage.removeItem(d.key); SND.click(); toDeploy(); showPanel('pRec');
   };
-  if (id) $(id).querySelector('[aria-pressed="true"], button:not(:disabled), input')?.focus();
+  if (id) ($(id).querySelector('[aria-pressed="true"]') || $(id).querySelector('button:not(:disabled), input'))?.focus(); // your current choice first (a selector list would take the first button on the page)
 }
 for (const b of document.querySelectorAll('#deploy [data-go]')) b.onclick = () => { SND.click(); showPanel(panel === b.dataset.go ? null : b.dataset.go); };
 addEventListener('keydown', e => { // (capture: runs before the loadout / settings handlers, so one Esc closes only the top layer)
