@@ -2,11 +2,12 @@
 import { SND, noise, tone } from '../audio/sound.js';
 import { MOVE, RULES } from '../config/tuning.js';
 import { match, view } from '../core/state.js';
-import { S } from '../core/settings.js';
+import { S, saveS } from '../core/settings.js';
 import { V3, clamp } from '../core/util.js';
 import { player } from './characters.js';
 import { KS, activateStreak, openCrate, remote } from './killstreaks.js';
-import { G, MYSTREAKS, SLOT, W, cur, equip, has, startSwitch } from './loadout.js';
+import { CLASSES, G, MYSTREAKS, SLOT, W, cur, equip, has, resetWeapon, startSwitch } from './loadout.js';
+import { MODE_ID } from '../config/modes.js';
 import { playerFire, startReload } from './weapon.js';
 import { INSPECT, inspectKind } from '../render/reload-anim.js';
 import { meleeStep, startMelee } from './melee.js';
@@ -21,6 +22,7 @@ export function playerStep(h) {
   const P = player; W.prevBobT = W.bobT; // (the render loop interpolates the step phase between the last two steps)
   if (!P.alive) return;
   const live = match.state === 'live';
+  if (match.state === 'countdown' && MODE_ID === 'sd') for (let i = 0; i < 3; i++) if (tap('Digit' + (i + 1)) && CLASSES[i] && S.cls !== i) { S.cls = i; saveS(); resetWeapon(); SND.click(); } // S&D: change class before the round goes live, as in CS's buy time
   if (remote()) { P.vel.set(0, 0, 0); P.vy = 0; return; } // your body stands still while you fly the chopper / missile
   if (live) MYSTREAKS.forEach((id, i) => { if (tap('Digit' + (6 + i)) && KS.inv[id]) activateStreak(id); });
   for (let i = KS.crates.length - 1; i >= 0; i--) { const cr = KS.crates[i]; if (cr.landed && cr.owner === player && cr.mesh.position.distanceTo(P.pos) < 1.8) openCrate(i); }

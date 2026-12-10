@@ -20,6 +20,7 @@ import { scene } from '../render/scene.js';
 import { MAP, MD, MW, SPAWNS } from '../world/maps.js';
 import { clearNades } from './grenades.js';
 import { NET, queue } from '../net/sync.js';
+import { CLASSES } from './loadout.js';
 
 // =====================================================================
 // MATCH STATE
@@ -260,6 +261,7 @@ export function sdEvent(ev, byNid) { // a friend: a moment the host decided
   else if (ev.k === 'end' && (ev.w === 0 || ev.w === 1)) roundOver(ev.w, byNid(ev.d) ? `${byNid(ev.d).name} defused the bomb` : String(ev.why || '').slice(0, 60), byNid(ev.m) || null, String(ev.l || '').slice(0, 40), (Array.isArray(ev.h) ? ev.h : []).filter(t => t === 0 || t === 1).slice(-11));
 }
 export const sdPrompt = P => { // what the player can do right now (HUD prompt)
+  if (SDM && P.alive && match.state === 'countdown') return `${(CLASSES[S.cls] || CLASSES[0]).name} · 1 / 2 / 3 to change class`;
   if (!SDM || !P.alive || SD.post > 0 || match.state !== 'live') return '';
   if (!SD.bomb && P.team === SD.att && FLAGS.some(f => inZone(P, f))) return `Hold ${keyOf('use')} to plant the bomb`;
   if (SD.bomb && P.team !== SD.att && P.pos.distanceTo(SD.bomb.pos) < SDR.reach + 1.5) return P.pos.distanceTo(SD.bomb.pos) < SDR.reach ? `Hold ${keyOf('use')} to defuse` : 'Get closer to defuse';
