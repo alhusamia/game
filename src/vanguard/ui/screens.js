@@ -38,6 +38,7 @@ export function readBackup(text) { // a backup file -> its { 'vanguard-…': str
     return d;
   } catch { return null; }
 }
+let recTab = 0; // Records: Overview / Weapons / History
 export function showPanel(id) {
   panel = id; for (const p of document.querySelectorAll('.m-panel')) p.hidden = p.id !== id;
   for (const b of document.querySelectorAll('#deploy [data-go]')) b.setAttribute('aria-current', b.dataset.go === id);
@@ -45,13 +46,16 @@ export function showPanel(id) {
   if (id === 'pRec') { // records: your profile, personal bests, the drill and the duel (all kept in this browser)
     const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '-';
     const ch = dailyFor(dayNum()), dl = prof.daily?.day === dayNum() ? prof.daily : { n: 0 };
-    $('recs').innerHTML = [[`Today's challenge · +${XP.daily} XP`, `${ch.text} · ${dl.done ? 'done' : `${dl.n} / ${ch.goal}`}`], ['Level', `${prof.level} · ${prof.xp} / ${xpToNext(prof.level)} XP`], ['Matches played', prof.matches], ['Wins', `${prof.wins} · ${pct(prof.wins, prof.matches)}`],
+    const over = [[`Today's challenge · +${XP.daily} XP`, `${ch.text} · ${dl.done ? 'done' : `${dl.n} / ${ch.goal}`}`], ['Level', `${prof.level} · ${prof.xp} / ${xpToNext(prof.level)} XP`], ['Matches played', prof.matches], ['Wins', `${prof.wins} · ${pct(prof.wins, prof.matches)}`],
       ['Kills · deaths', `${prof.kills} · ${prof.deaths}`], ['K/D', prof.deaths ? (prof.kills / prof.deaths).toFixed(2) : prof.kills], ['Most kills in a match', prof.bestKills ?? '-'], ['Longest kill streak', prof.bestStreak ?? '-'], ['Headshot kills', prof.trk?.kills ? pct(prof.trk.heads, prof.trk.kills) : '-'], ['Accuracy', prof.trk?.shots ? `${pct(prof.trk.hits, prof.trk.shots)} of ${prof.trk.shots} shots` : '-'],
       ['1v1 Duel', prof.duels ? `${prof.duelWins || 0} won of ${prof.duels}` : 'not played yet'], ...DRILLS.map(x => [`Drill · ${x.name}`, (d => d.hits ? `${d.hits} targets · ${d.ms} ms each` : 'not run yet')(drillBest(x))])]
       .map(([k, v]) => `<tr><th>${k}</th><td class="mono">${v}</td></tr>`).join('');
-    $('recs').innerHTML += `<tr><th colspan="2" class="m-h" style="padding-top:16px">Recent matches</th></tr>` + (prof.recent?.length ? prof.recent.map(x => `<tr><th><b style="color:${x.w ? 'var(--m-red)' : 'inherit'}">${esc(x.r)}</b> · ${esc(x.m)} · ${esc(x.map)}<span class="muted"> · ${new Date(x.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span></th><td class="mono">${x.s ? x.s + ' · ' : ''}${x.k} / ${x.d}</td></tr>`).join('') : '<tr><th colspan="2">Listed from your next match</th></tr>');
+    const hist = (prof.recent?.length ? prof.recent.map(x => `<tr><th><b style="color:${x.w ? 'var(--m-red)' : 'inherit'}">${esc(x.r)}</b> · ${esc(x.m)} · ${esc(x.map)}<span class="muted"> · ${new Date(x.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span></th><td class="mono">${x.s ? x.s + ' · ' : ''}${x.k} / ${x.d}</td></tr>`).join('') : '<tr><th colspan="2">Listed from your next match</th></tr>');
     const gk = Object.entries(prof.gunK || {}).sort((a, b) => b[1] - a[1]); // kills by gun, counted since this panel existed
-    $('recs').innerHTML += `<tr><th colspan="2" class="m-h" style="padding-top:16px">Kills by weapon</th></tr>` + (gk.length ? gk.map(([id, n]) => `<tr><th>${esc(WEAPONS[id]?.full || STREAKS[id]?.name || { knife: 'Knife', frag: 'Frag grenade', bomb: 'Bomb' }[id] || id)}</th><td class="mono">${n}</td></tr>`).join('') : '<tr><th colspan="2">Counted from your next match</th></tr>');
+    const weap = (gk.length ? gk.map(([id, n]) => `<tr><th>${esc(WEAPONS[id]?.full || STREAKS[id]?.name || { knife: 'Knife', frag: 'Frag grenade', bomb: 'Bomb' }[id] || id)}</th><td class="mono">${n}</td></tr>`).join('') : '<tr><th colspan="2">Counted from your next match</th></tr>');
+    $('recTabs').innerHTML = ['Overview', 'Weapons', 'History'].map((t, i) => `<button role="tab" aria-selected="${i === recTab}" aria-pressed="${i === recTab}" data-i="${i}">${t}</button>`).join('');
+    for (const b of $('recTabs').children) b.onclick = () => { recTab = +b.dataset.i; SND.click(); showPanel('pRec'); $('recTabs').children[recTab].focus(); };
+    $('recs').innerHTML = [over, weap, hist][recTab];
   }
   $('recSave').onclick = () => { // backup: every vanguard-* save in this browser (profile, classes, settings, drill bests, online name) as one file
     const data = Object.fromEntries(Object.keys(localStorage).filter(k => k.startsWith('vanguard-')).map(k => [k, localStorage.getItem(k)]));
