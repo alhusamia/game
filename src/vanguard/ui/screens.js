@@ -48,6 +48,11 @@ export function toDeploy() {
   renderClasses();
   $('diff').innerHTML = MODE.practice ? '<span class="sm">none on the range</span>' : DIFF.map((d, i) => `<button aria-pressed="${i === S.diff}" data-i="${i}">${d.name}</button>`).join('');
   for (const b of $('diff').children) b.onclick = () => { S.diff = +b.dataset.i; saveS(); SND.click(); toDeploy(); $('diff').children[S.diff]?.focus(); };
+  $('duelRow').hidden = !MODE.duel; // 1v1 Duel: kills to win, and the bot's gun
+  $('duelTo').innerHTML = [5, 10, 20].map(n => `<button aria-pressed="${n === S.duelTo}" data-n="${n}">${n} kills</button>`).join('');
+  $('duelGun').innerHTML = [[false, 'Random'], [true, 'Same as yours']].map(([v, t]) => `<button aria-pressed="${v === !!S.duelSame}" data-v="${v}">${t}</button>`).join('');
+  for (const b of $('duelTo').children) b.onclick = () => { S.duelTo = +b.dataset.n; saveS(); SND.click(); toDeploy(); $('duelTo').querySelector('[aria-pressed="true"]')?.focus(); };
+  for (const b of $('duelGun').children) b.onclick = () => { S.duelSame = b.dataset.v === 'true'; saveS(); SND.click(); toDeploy(); $('duelGun').querySelector('[aria-pressed="true"]')?.focus(); };
   $('mapSel').innerHTML = Object.entries(MAPS).filter(([id, m]) => !m.practice || id === MAP_ID).map(([id, m]) => `<button class="tile" aria-pressed="${id === MAP_ID}" data-id="${id}" title="${m.desc}">
     <span class="shot">${m.practice ? '' : `<img src="${A[`ui/maps/${id}.jpg`]}" alt="" loading="lazy">`}</span><span class="name">${m.name}</span></button>`).join('');
   for (const b of $('mapSel').children) b.onclick = () => { if (b.dataset.id === MAP_ID) return; if (NET.on) { LOBBY.msg = 'Leave the room to change map or mode.'; LOBBY.err = true; return renderOnline(); } S.map = b.dataset.id; saveS(); SND.click(); sessionStorage.vgPanel = 'pPlay'; location.reload(); }; // maps are built at load, so switching reloads
