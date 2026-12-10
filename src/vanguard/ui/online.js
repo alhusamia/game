@@ -4,7 +4,7 @@ import { SND } from '../audio/sound.js';
 import { FFA, MODE } from '../config/modes.js';
 import { $, esc } from '../core/util.js';
 import { MAX_PLAYERS, cleanCode } from '../net/net.js';
-import { LOBBY, NET, ONLINE_MODES, hostRoom, joinRoom, leaveRoom, myName, setName, setOption, watchLobby } from '../net/sync.js';
+import { LOBBY, NET, ONLINE_MODES, hostRoom, joinRoom, kickPlayer, leaveRoom, myName, setName, setOption, watchLobby } from '../net/sync.js';
 import { MODE_ID } from '../config/modes.js';
 
 const invite = () => `${location.origin}${location.pathname}?join=${NET.code}`;
@@ -23,7 +23,7 @@ export function renderOnline() {
     const go = () => { const c = cleanCode($('netCode').value); if (c.length < 5) { LOBBY.msg = 'Room codes have 5 letters.'; LOBBY.err = true; return renderOnline(); } SND.click(); setName($('netName').value); LOBBY.msg = 'Connecting…'; LOBBY.err = false; renderOnline(); joinRoom(c); };
     $('netJoin').onclick = go; $('netCode').onkeydown = e => { if (e.key === 'Enter') go(); };
   } else {
-    const coop = LOBBY.teams === 'coop' && !FFA, list = LOBBY.players.map((p, i) => `<li><span class="net-n">${i + 1}</span>${esc(p.name)}${p.pid === 'host' ? ' <em>host</em>' : ''}${p.pid === NET.myPid && NET.client ? ' <em>you</em>' : ''}</li>`).join('');
+    const coop = LOBBY.teams === 'coop' && !FFA, list = LOBBY.players.map((p, i) => `<li><span class="net-n">${i + 1}</span>${esc(p.name)}${p.pid === 'host' ? ' <em>host</em>' : ''}${p.pid === NET.myPid && NET.client ? ' <em>you</em>' : ''}${NET.host && !LOBBY.started && p.pid !== 'host' ? ` <button class="net-kick" data-kick="${esc(p.pid)}" aria-label="Remove ${esc(p.name)}">remove</button>` : ''}</li>`).join('');
     el.innerHTML = `<h2 class="roll-h">Play with friends</h2>
       <div class="net-room"><span class="net-k">Room</span><b class="net-code">${esc(NET.code)}</b>${NET.host ? `<button class="pen" id="netCopy">Copy invite link</button>` : ''}<button class="pen" id="netLeave">Leave</button></div>
       <ol class="net-list">${list}</ol><p class="net-cap">${LOBBY.players.length} of ${MAX_PLAYERS} players${NET.host ? ' · friends join with the code or the link' : ''}</p>
@@ -33,6 +33,7 @@ export function renderOnline() {
     $('netLeave').onclick = () => { SND.click(); leaveRoom(); };
     if ($('netGo')) $('netGo').onclick = () => $('deployBtn').onclick(); // (the same Deploy as the Play panel's)
     if ($('netCopy')) $('netCopy').onclick = async () => { try { await navigator.clipboard.writeText(invite()); LOBBY.msg = 'Invite link copied.'; LOBBY.err = false; } catch { LOBBY.msg = invite(); LOBBY.err = false; } renderOnline(); };
+    for (const b of el.querySelectorAll('[data-kick]')) b.onclick = () => { SND.click(); kickPlayer(b.dataset.kick); };
     for (const b of el.querySelectorAll('[data-k]')) b.onclick = () => { SND.click(); setOption(b.dataset.k, b.dataset.k === 'bots' ? !!b.dataset.v : b.dataset.v); };
   }
   const btn = $('deployBtn'); // friends wait for the host; the host's Deploy starts everyone

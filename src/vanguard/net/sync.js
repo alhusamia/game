@@ -56,6 +56,7 @@ function restoreOffline() { // out of online play: this page's own soldiers, tea
 }
 export function leaveRoom() { if (NET.client) send({ t: 'bye' }); else broadcast({ t: 'closed' }); reset(); LOBBY.players = []; LOBBY.started = false; LOBBY.msg = ''; restoreOffline(); changed(); }
 const lobbyMsg = () => ({ t: 'lobby', players: LOBBY.players, teams: LOBBY.teams, bots: LOBBY.bots, mode: MODE_ID, map: MAP_ID, diff: S.diff });
+export function kickPlayer(pid) { if (!NET.host || LOBBY.started || pid === 'host') return; send({ t: 'bad', why: 'The host removed you from the room.' }, pid); const c = NET.conns.get(pid); NET.conns.delete(pid); NET.onPeerLeft(pid); setTimeout(() => c?.close(), 300); } // host, in the lobby: their game shows the reason and leaves (they can join again with the code)
 export function setOption(k, v) { LOBBY[k] = v; broadcast(lobbyMsg()); changed(); }
 // a friend whose game has another map or mode loaded reloads into the host's, then rejoins by itself
 const rejoinKey = 'vanguard-rejoin';
