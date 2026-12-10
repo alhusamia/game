@@ -41,7 +41,7 @@ export function playerFire() {
     } else if (hit.box?.target) { targetHit(hit.box.target, hit.point, hit.t, dir); if (i === 0) burst(hit.point, hit.normal, hit.surf, dir); } // firing range
     else if (hit.normal) { decal(hit.point, hit.normal); burst(hit.point, hit.normal, hit.surf, dir); if (i === 0) SND.impact(hit.surf, hit.point); shotProp(hit.box, hit.point, dir, G.body); }
   }
-  if (!MODE.practice) { match.shots++; if ([...hitsOn.keys()].some(t => t.protectT <= 0)) match.hits++; } // your accuracy (Records): trigger pulls that hit someone
+  if (!MODE.practice) { const h = [...hitsOn.keys()].some(t => t.protectT <= 0) ? 1 : 0, s = match.gunS[G.id] ??= [0, 0]; match.shots++; match.hits += h; s[0]++; s[1] += h; } // your accuracy (Records): trigger pulls that hit someone
   let kcHit = null; // a headshot kill: the bullet cam starts once the muzzle position is known
   for (const [t, e] of hitsOn) { if (t.protectT > 0) continue; /* spawn-protected: no fake hitmarker */ const dmg = Math.round(e.dmg), k = damage(t, dmg, P, e.head, undefined, undefined, e.dir, e.part), cam = k && e.head && !kcHit && killcamReady();
     hitmarker(k ? (e.head && !cam ? 'headkill' : 'kill') : e.head ? 'head' : 'body'); SND.flesh(dmg, e.point.distanceTo(o), k); dmgNumber(e.point, dmg, e.head, k); if (cam) kcHit = [e.point, t]; } // (a headshot kill the bullet cam will show gets its HEADSHOT there)

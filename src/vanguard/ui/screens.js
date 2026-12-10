@@ -52,7 +52,8 @@ export function showPanel(id) {
       .map(([k, v]) => `<tr><th>${k}</th><td class="mono">${v}</td></tr>`).join('');
     const hist = (prof.recent?.length ? prof.recent.map(x => `<tr><th><b style="color:${x.w ? 'var(--m-red)' : 'inherit'}">${esc(x.r)}</b> · ${esc(x.m)} · ${esc(x.map)}<span class="muted"> · ${new Date(x.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span></th><td class="mono">${x.s ? x.s + ' · ' : ''}${x.k} / ${x.d}</td></tr>`).join('') : '<tr><th colspan="2">Listed from your next match</th></tr>');
     const gk = Object.entries(prof.gunK || {}).sort((a, b) => b[1] - a[1]); // kills by gun, counted since this panel existed
-    const weap = (gk.length ? gk.map(([id, n]) => `<tr><th>${esc(WEAPONS[id]?.full || STREAKS[id]?.name || { knife: 'Knife', frag: 'Frag grenade', bomb: 'Bomb' }[id] || id)}</th><td class="mono">${n}</td></tr>`).join('') : '<tr><th colspan="2">Counted from your next match</th></tr>');
+    const gs = prof.gunS || {}, ids = [...new Set([...gk.map(([id]) => id), ...Object.keys(gs)])]; // kills by weapon, plus hit % for guns you've fired
+    const weap = ids.length ? ids.map(id => `<tr><th>${esc(WEAPONS[id]?.full || STREAKS[id]?.name || { knife: 'Knife', frag: 'Frag grenade', bomb: 'Bomb' }[id] || id)}</th><td class="mono">${prof.gunK?.[id] || 0} kills${gs[id]?.[0] ? ` · ${pct(gs[id][1], gs[id][0])} of ${gs[id][0]} shots` : ''}</td></tr>`).join('') : '<tr><th colspan="2">Counted from your next match</th></tr>';
     $('recTabs').innerHTML = ['Overview', 'Weapons', 'History'].map((t, i) => `<button role="tab" aria-selected="${i === recTab}" aria-pressed="${i === recTab}" data-i="${i}">${t}</button>`).join('');
     for (const b of $('recTabs').children) b.onclick = () => { recTab = +b.dataset.i; SND.click(); showPanel('pRec'); };
     $('recs').innerHTML = [over, weap, hist][recTab];
@@ -72,7 +73,7 @@ export function showPanel(id) {
   };
   $('recReset').onclick = () => { // stats only: level, XP and unlocks stay
     if (!confirm('Reset your records? Matches, wins, kills, deaths, bests, the duel record and the drill best go back to zero. Your level and unlocks stay. This can\'t be undone.')) return;
-    Object.assign(prof, { matches: 0, wins: 0, kills: 0, deaths: 0 }); for (const k of ['bestKills', 'bestStreak', 'duels', 'duelWins', 'gunK', 'trk', 'recent']) delete prof[k]; saveP();
+    Object.assign(prof, { matches: 0, wins: 0, kills: 0, deaths: 0 }); for (const k of ['bestKills', 'bestStreak', 'duels', 'duelWins', 'gunK', 'gunS', 'trk', 'recent']) delete prof[k]; saveP();
     for (const d of DRILLS) localStorage.removeItem(d.key); SND.click(); toDeploy(); showPanel('pRec');
   };
   if (id) ($(id).querySelector('[aria-pressed="true"]') || $(id).querySelector('button:not(:disabled), input'))?.focus(); // your current choice first (a selector list would take the first button on the page)
@@ -182,6 +183,7 @@ export function showResults() {
   Object.assign(prof, { level: lv, xp, matches: prof.matches + 1, wins: prof.wins + (win ? 1 : 0), kills: prof.kills + P.kills, deaths: prof.deaths + P.deaths }); prof.trk = ['kills', 'heads', 'shots', 'hits'].reduce((o, k, i) => (o[k] = (prof.trk?.[k] || 0) + [P.kills, P.headshots, match.shots || 0, match.hits || 0][i], o), {}); // kills, headshots, shots, hits: counted since accuracy joined Records
   const place = ffaPlace(), res = FFA ? `${place}${['st', 'nd', 'rd'][place - 1] || 'th'} of ${chars.length}` : tied() ? 'Draw' : win ? 'Won' : 'Lost'; // recent matches (Records): newest first, the last 10
   prof.recent = [{ r: res, w: win, m: MODE.short || MODE.name, map: MAP.name, s: FFA ? '' : `${match.score[P.team]}-${match.score[1 - P.team]}`, k: P.kills, d: P.deaths, at: Date.now() }, ...(prof.recent || [])].slice(0, 10);
+  prof.gunS ??= {}; for (const [id, [s, h]] of Object.entries(match.gunS || {})) { const t = prof.gunS[id] ??= [0, 0]; t[0] += s; t[1] += h; } // shots, hits by gun
   prof.gunK ??= {}; for (const [id, n] of Object.entries(match.gunK || {})) prof.gunK[id] = (prof.gunK[id] || 0) + n; if (MODE.duel) { prof.duels = (prof.duels || 0) + 1; prof.duelWins = (prof.duelWins || 0) + (win ? 1 : 0); } saveP();
   const bar = $('rBar'); $('rUp').textContent = ''; $('rLv').textContent = `Level ${startLv}`;
   bar.style.transition = 'none'; bar.style.width = startPct * 100 + '%';
