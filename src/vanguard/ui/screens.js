@@ -3,7 +3,7 @@ import { silhouettes } from '../render/gunsmith.js';
 import { SND, setMuffle, tone } from '../audio/sound.js';
 import { STREAKS } from '../config/loadouts.js';
 import { FFA, MODE, MODES, MODE_ID } from '../config/modes.js';
-import { DIFF, XP, xpToNext } from '../config/tuning.js';
+import { DIFF, XP, dailyFor, dayNum, xpToNext } from '../config/tuning.js';
 import { ACTIONS, keyOf, shownKey } from '../config/keys.js';
 import { PRIMARIES, WEAPONS } from '../config/weapons.js';
 import { S, prof, saveP, saveS } from '../core/settings.js';
@@ -44,7 +44,8 @@ export function showPanel(id) {
   if (id === 'pInfo') $('ctrlKeys').innerHTML = '<b>Mouse</b> look · ' + ACTIONS.map(a => `<b>${shownKey(a)}</b> ${a.label}`).join(' · ') + ' · <b>Esc</b> pause<br><span class="sm">Your keys: change any of them in Settings → Controls</span>'; // the player's own bindings
   if (id === 'pRec') { // records: your profile, personal bests, the drill and the duel (all kept in this browser)
     const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '-';
-    $('recs').innerHTML = [['Level', `${prof.level} · ${prof.xp} / ${xpToNext(prof.level)} XP`], ['Matches played', prof.matches], ['Wins', `${prof.wins} · ${pct(prof.wins, prof.matches)}`],
+    const ch = dailyFor(dayNum()), dl = prof.daily?.day === dayNum() ? prof.daily : { n: 0 };
+    $('recs').innerHTML = [[`Today's challenge · +${XP.daily} XP`, `${ch.text} · ${dl.done ? 'done' : `${dl.n} / ${ch.goal}`}`], ['Level', `${prof.level} · ${prof.xp} / ${xpToNext(prof.level)} XP`], ['Matches played', prof.matches], ['Wins', `${prof.wins} · ${pct(prof.wins, prof.matches)}`],
       ['Kills · deaths', `${prof.kills} · ${prof.deaths}`], ['K/D', prof.deaths ? (prof.kills / prof.deaths).toFixed(2) : prof.kills], ['Most kills in a match', prof.bestKills ?? '-'], ['Longest kill streak', prof.bestStreak ?? '-'], ['Headshot kills', prof.trk?.kills ? pct(prof.trk.heads, prof.trk.kills) : '-'], ['Accuracy', prof.trk?.shots ? `${pct(prof.trk.hits, prof.trk.shots)} of ${prof.trk.shots} shots` : '-'],
       ['1v1 Duel', prof.duels ? `${prof.duelWins || 0} won of ${prof.duels}` : 'not played yet'], ...DRILLS.map(x => [`Drill · ${x.name}`, (d => d.hits ? `${d.hits} targets · ${d.ms} ms each` : 'not run yet')(drillBest(x))])]
       .map(([k, v]) => `<tr><th>${k}</th><td class="mono">${v}</td></tr>`).join('');
@@ -158,9 +159,12 @@ export function showResults() {
   $('rTable').innerHTML = boardHTML();
   const log = match.myLog || [], T = Math.max(match.time, 1), mark = ([t, kill]) => `<line x1="${(t / T * 100).toFixed(2)}%" x2="${(t / T * 100).toFixed(2)}%" y1="${kill ? 4 : 24}" y2="${kill ? 20 : 40}" stroke="${kill ? 'var(--accent)' : 'var(--danger)'}" stroke-width="2"/>`;
   $('rLine').innerHTML = log.length ? `<div class="label" style="margin-top:16px">Your match · <span style="color:var(--accent)">kills</span> above, <span style="color:var(--danger)">deaths</span> below</div><svg width="100%" height="44" role="img" aria-label="${P.kills} kills and ${P.deaths} deaths over ${Math.round(T / 60)} minutes"><line x1="0" x2="100%" y1="22" y2="22" stroke="var(--border-default)"/>${log.map(mark).join('')}</svg><div class="row sm" style="justify-content:space-between"><span>0:00</span><span>${Math.floor(T / 60)}:${String(Math.floor(T % 60)).padStart(2, '0')}</span></div>` : '';
+  const today = dayNum(), ch = dailyFor(today), dl = prof.daily?.day === today ? prof.daily : { day: today, n: 0, done: false }; // daily challenge
+  const was = dl.done; dl.n = Math.min(ch.goal, dl.n + ch.n({ kills: P.kills, heads: P.headshots, win, best: P.best, knife: match.gunK?.knife || 0, frag: match.gunK?.frag || 0 })); dl.done = dl.n >= ch.goal; prof.daily = dl; // (saved with the profile below)
+  $('rLine').innerHTML += `<div class="sm" style="margin-top:8px">Daily challenge · ${ch.text} · ${dl.done ? '<b>done</b>' : `${dl.n} / ${ch.goal}`}</div>`;
   if (match.shots) $('rLine').innerHTML += `<div class="sm" style="margin-top:8px">Accuracy <b>${Math.round(match.hits / match.shots * 100)}%</b> (${match.hits} of ${match.shots} shots hit) · Headshots <b>${P.headshots}</b> of ${P.kills} kills</div>`; // this match's aim (Records keeps the totals)
   $('again').disabled = NET.client; $('again').textContent = NET.client ? 'WAITING FOR HOST' : 'PLAY AGAIN';
-  const rows = [['Kills', P.kills * XP.kill], ['Headshots', P.headshots * XP.headshot], ['Assists', P.assists * XP.assist], [win ? 'Match win' : 'Match loss', win ? XP.win : XP.loss],
+  const rows = [['Daily challenge', dl.done && !was ? XP.daily : 0], ['Kills', P.kills * XP.kill], ['Headshots', P.headshots * XP.headshot], ['Assists', P.assists * XP.assist], [win ? 'Match win' : 'Match loss', win ? XP.win : XP.loss],
     ['Match completion', XP.completion], ['First blood', match.firstKill === P ? XP.firstKill : 0], ['5-kill streak', P.best >= 5 ? XP.streak5 : 0], ['Flag captures', P.caps * XP.cap], ['Kills confirmed', P.tags * XP.tag], ['Kills denied', P.denies * XP.deny]].filter(r => r[1] > 0);
   const total = rows.reduce((s, r) => s + r[1], 0);
   $('rRows').innerHTML = rows.map((r, i) => `<div class="xprow" style="animation-delay:${i * 60}ms"><span>${r[0]}</span><span class="mono">+${r[1]}</span></div>`).join('');
