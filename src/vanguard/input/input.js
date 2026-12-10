@@ -59,5 +59,6 @@ let resuming = false; // unpause only once the mouse is actually captured (brows
 const unpause = () => { resuming = false; match.paused = false; $('pause').classList.add('hidden'); };
 $('resume').onclick = () => { if (locked()) return unpause(); resuming = true; lock(); };
 document.addEventListener('pointerlockchange', () => { if (locked() && resuming) unpause(); });
+$('restart').onclick = () => { if (NET.on) return; $('quit').onclick(); $('deployBtn').onclick(); }; // offline: leave without recording it, then deploy again (same map, mode and class)
 $('quit').onclick = () => { if (NET.on) leaveRoom(); $('pause').classList.add('hidden'); match.paused = false; resetStreaks(); if (view.playerBody) view.playerBody.visible = false; player.mesh = null; toDeploy(); };
 $('pSet').onclick = () => openSettings();

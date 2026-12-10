@@ -28,6 +28,8 @@ export function closePicker() { if (!KS.selecting) return; KS.selecting = false;
 const PICK = { air: 'Precision Airstrike', mortar: 'Mortar Barrage', bomber: 'Carpet Bomber' }; // streaks aimed on the map
 
 export function banner(text, enemy = false) { const b = $('banner'); b.dataset.t = performance.now(); b.textContent = text; b.className = enemy ? 'enemy' : ''; void b.offsetWidth; b.classList.add('show'); }
+export function scorePop(text) { // "+100 Kill" under the crosshair: rises and fades; up to 3 stack
+  const el = document.createElement('div'); el.textContent = text; $('pops').prepend(el); while ($('pops').children.length > 3) $('pops').lastChild.remove(); setTimeout(() => el.remove(), 1400); }
 export function resetStreaks() {
   for (const cr of KS.crates) scene.remove(cr.mesh); for (const d of KS.drops) scene.remove(d); for (const t of KS.sentries) scene.remove(t.mesh);
   scene.add(crateWarm);

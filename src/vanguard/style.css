@@ -220,6 +220,7 @@ body.hc #minimap,body.hc #health,body.hc #ammo,body.hc #cross{display:none} /* h
 #banner{position:absolute;top:126px;left:50%;transform:translateX(-50%);padding:8px 18px;border-radius:var(--r-md);background:rgba(11,13,16,.82);border:1px solid var(--amber);color:var(--amber);font-weight:700;letter-spacing:.12em;font-size:14px;opacity:0;white-space:nowrap}
 #banner.enemy{border-color:var(--danger);color:var(--danger)}
 #banner.show{animation:ban 2.6s var(--ease-out)}
+#pops{position:absolute;top:calc(50% + 34px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none}#pops div{font:700 13px/1.2 var(--font-mono,monospace);color:var(--amber);text-shadow:0 1px 2px #000;animation:pop 1.4s var(--ease-out) forwards}@keyframes pop{0%{opacity:0;transform:translateY(6px)}12%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}body.hc #pops{display:none} /* score popups (hidden in hardcore) */
 @keyframes ban{0%{opacity:0;transform:translate(-50%,-12px)}10%,85%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-12px)}}
 #chopperHud{position:absolute;inset:0;display:none}
 #chopperHud .tint{position:absolute;inset:0;box-shadow:inset 0 0 180px rgba(0,0,0,.75)}

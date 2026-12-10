@@ -10,7 +10,7 @@ import { S, prof } from '../core/settings.js';
 import { match, view } from '../core/state.js';
 import { $, DEG, angDiff, clamp, esc, pick, rnd } from '../core/util.js';
 import { chars } from './characters.js';
-import { KS, banner, botAirstrike, callUAV, closePicker, endChopper, endMissile, resetStreaks } from './killstreaks.js';
+import { KS, banner, scorePop, botAirstrike, callUAV, closePicker, endChopper, endMissile, resetStreaks } from './killstreaks.js';
 import { CLASSES, G, MYSTREAKS, W, classWeapon, has, resetWeapon, streakCost } from './loadout.js';
 import { checkEnd, dropTag, playerWon, resetMode } from './modes.js';
 import { resetSpawns, spawn } from './spawns.js';
@@ -96,7 +96,8 @@ export function kill(v, k, head, src, aimed) { // aimed: the victim's model alre
   if (k.isPlayer && has('scav') && !src) { const d = new THREE.Mesh(DROP.geo, DROP.mat ??= std(0x3d4a2e, { emissive: 0x2a3a10, emissiveIntensity: .8 })); d.position.copy(v.pos).setY(v.pos.y + .15); d.castShadow = true; scene.add(d); KS.drops.push(d); }
   if (k.isPlayer && !v.isPlayer && !match.dailyShown && !MODE.practice) { const d = dailyFor(dayNum()), dl = prof.daily?.day === dayNum() ? prof.daily : { n: 0 }; // the daily challenge just got finished: say so now (the XP comes at match end)
     if (!dl.done && dl.n + d.n({ kills: k.kills, heads: k.headshots, win: false, best: k.best, knife: match.gunK.knife || 0, frag: match.gunK.frag || 0 }) >= d.goal) { match.dailyShown = true; banner(`DAILY CHALLENGE DONE · +${XP.daily} XP`); SND.ready(); } }
-  for (const [a, t] of v.dmg) if (a !== k && foe(a, v) && match.time - t < RULES.assistWindow) a.assists++;
+  for (const [a, t] of v.dmg) if (a !== k && foe(a, v) && match.time - t < RULES.assistWindow) { a.assists++; if (a.isPlayer) scorePop(`+${XP.assist} Assist`); }
+  if (k.isPlayer && v !== k && !MODE.practice) scorePop(head ? `+${XP.kill + XP.headshot} Headshot` : `+${XP.kill} Kill`); // (the XP the results card will count)
   if (match.state === 'live' && !NET.client) { if (MODE_ID === 'tdm' || MODE.duel) match.score[k.team]++; else if (MODE_ID === 'kc') dropTag(v); } // a late airstrike can't flip the result
   if (k.isPlayer && !src) match.longest = Math.max(match.longest, Math.round(k.pos.distanceTo(v.pos))); // your longest gun kill (m)
   feed(k, v, head, src);

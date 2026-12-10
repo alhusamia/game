@@ -100,6 +100,7 @@ export function toDeploy() {
   const kd = prof.deaths ? (prof.kills / prof.deaths).toFixed(2) : prof.kills.toFixed(2);
   $('stats').innerHTML = [['Level', prof.level], ['Matches', prof.matches], ['Wins', prof.wins], ['K/D', kd]].map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('');
   { const ch = dailyFor(dayNum()), dl = prof.daily?.day === dayNum() ? prof.daily : { n: 0 }; $('pDaily').innerHTML = `Today: <b>${ch.text}</b> · ${dl.done ? 'done ✓' : `${dl.n} / ${ch.goal} · +${XP.daily} XP`}`; } // the daily challenge, under your record
+  { const x = prof.recent?.[0]; $('pLast').hidden = !x; if (x) $('pLast').innerHTML = `Last match: <b>${esc(x.r)}</b> · ${esc(x.m)} · ${esc(x.map)}${x.s ? ' · ' + x.s : ''} · ${x.k} kill${x.k === 1 ? '' : 's'}`; } // under the daily challenge
   renderClasses();
   $('diff').innerHTML = MODE.practice ? '<span class="sm">none on the range</span>' : DIFF.map((d, i) => `<button aria-pressed="${i === S.diff}" data-i="${i}">${d.name}</button>`).join('');
   for (const b of $('diff').children) b.onclick = () => { S.diff = +b.dataset.i; saveS(); SND.click(); toDeploy(); $('diff').children[S.diff]?.focus(); };
@@ -154,7 +155,7 @@ function renderMute() { // pause menu: the other people in an online match, each
   $('pMute').innerHTML = people.map(c => `<button aria-pressed="${view.muted.has(c.name)}" data-n="${esc(c.name)}">${esc(c.name)}${view.muted.has(c.name) ? ' · muted' : ''}</button>`).join('');
   for (const b of $('pMute').children) b.onclick = () => { const n = b.dataset.n; view.muted.has(n) ? view.muted.delete(n) : view.muted.add(n); SND.click(); renderMute(); };
 }
-document.addEventListener('pointerlockchange', () => queueMicrotask(() => { if ($('pause').classList.contains('hidden')) return; renderMute(); // the match so far, under PAUSED
+document.addEventListener('pointerlockchange', () => queueMicrotask(() => { if ($('pause').classList.contains('hidden')) return; renderMute(); $('restart').hidden = NET.on; // the match so far, under PAUSED
   const t = match.timeLeft, P = player, clock = Number.isFinite(t) ? ` · ${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')} left` : '';
   $('pMatch').textContent = `${MODE.name} · ${MAP.name}` + (MODE.practice ? '' : FFA ? ` · ${P.kills} kills · ${ffaPlace()}${['st', 'nd', 'rd'][ffaPlace() - 1] || 'th'} of ${chars.length}` : ` · ${match.score[P.team]} – ${match.score[1 - P.team]}`) + (MODE.practice ? '' : clock + (match.overtime ? ' · overtime' : '')); })); // (after input.js opened the pause menu)
 export function showDeath(k, head, src) {

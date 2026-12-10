@@ -14,7 +14,7 @@
 <div id="deploy" class="screen menu">
   <header class="m-top">
     <h1 class="wordmark">VANGUARD</h1>
-    <div class="m-record" aria-label="Your record"><div class="stats" id="stats"></div><div class="lvbar" aria-hidden="true"><i id="pXp"></i></div><span id="pLv" hidden>1</span><p class="m-daily" id="pDaily"></p></div>
+    <div class="m-record" aria-label="Your record"><div class="stats" id="stats"></div><div class="lvbar" aria-hidden="true"><i id="pXp"></i></div><span id="pLv" hidden>1</span><p class="m-daily" id="pDaily"></p><p class="m-daily" id="pLast" hidden></p></div>
   </header>
   <p class="device-note">Vanguard is played with a keyboard and mouse: open this page on a computer to deploy.</p>
   <nav class="m-stack" aria-label="Main menu">
@@ -85,7 +85,7 @@
   <div id="scope"><i></i><i></i></div>
   <div id="spawnCard"></div>
   <div id="streak"></div>
-  <div id="banner"></div>
+  <div id="banner"></div><div id="pops" aria-hidden="true"></div>
   <div id="firstCard" role="note" aria-label="Controls" hidden></div>
   <div id="chopperHud"><div class="tint"></div><div class="ring"></div><div class="info"><div class="label" id="remoteLabel">Chopper gunner · left click to fire</div><div class="h2 mono" id="chopInfo"></div></div></div>
   <div id="cross" class="xh"><i></i><i></i><i></i><i></i><b></b></div>
@@ -114,7 +114,7 @@
       <div class="label" style="margin-top:8px">Class for next spawn</div><div class="seg" id="pClass" style="justify-content:center"></div>
       <div id="pMuteBox" hidden><div class="label" style="margin-top:8px">Mute chat and pings</div><div class="seg" id="pMute" style="justify-content:center;flex-wrap:wrap"></div></div>
       <button class="btn secondary" id="pSet">Settings</button>
-      <button class="btn ghost" id="quit">Leave match</button></div></div>
+      <button class="btn ghost" id="restart">Restart match</button><button class="btn ghost" id="quit">Leave match</button></div></div>
 </div>
 <div id="loadout" class="hidden sleeve" role="dialog" aria-modal="true" aria-label="Loadout editor"><div class="panel">
   <div class="row" style="justify-content:space-between"><div class="h2">Loadouts</div><button class="btn primary" id="loDone">Done</button></div>
