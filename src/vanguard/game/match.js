@@ -91,6 +91,7 @@ export function kill(v, k, head, src, aimed) { // aimed: the victim's model alre
 }
 const HS_ICON = '<svg class="hs" viewBox="0 0 16 16" role="img" aria-label="headshot"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="8" r="1.7" fill="currentColor"/><path d="M8 0v4.2M8 11.8V16M0 8h4.2M11.8 8H16" stroke="currentColor" stroke-width="1.7"/></svg>'; // a scope reticle on the target: the kill was a headshot
 function feed(k, v, head, src) {
+  if (S.feedMine && !k.isPlayer && !v.isPlayer) return; // Settings: only yours
   const el = document.createElement('div'); el.className = 'kf';
   const nm = c => `<span class="${c.team ? 'tb' : 'ta'} ${c.isPlayer ? 'me' : ''}">${esc(c.name)}</span>`;
   const gun = !src && (k.isPlayer ? G : k.G || WEAPONS.ar), pic = gun && silhouettes[gun.id]; // a gun kill shows the gun's silhouette, as in CS; knife, grenade and streak kills keep their names
