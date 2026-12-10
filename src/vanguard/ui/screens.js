@@ -87,6 +87,12 @@ addEventListener('keydown', e => { // the pick: 1–3 a class, Enter deploys, Es
 });
 setDeployFlow(deploy);
 setHostGone(() => { if (match.state !== 'deploy') toDeploy(); }); // the host left: back to the sheet (the panel says why)
+function renderMute() { // pause menu: the other people in an online match, each a mute toggle for their quick chat and pings
+  const people = chars.filter(c => !c.isPlayer && !c.bot); $('pMuteBox').hidden = !people.length;
+  $('pMute').innerHTML = people.map(c => `<button aria-pressed="${view.muted.has(c.name)}" data-n="${esc(c.name)}">${esc(c.name)}${view.muted.has(c.name) ? ' · muted' : ''}</button>`).join('');
+  for (const b of $('pMute').children) b.onclick = () => { const n = b.dataset.n; view.muted.has(n) ? view.muted.delete(n) : view.muted.add(n); SND.click(); renderMute(); };
+}
+document.addEventListener('pointerlockchange', () => queueMicrotask(() => { if (!$('pause').classList.contains('hidden')) renderMute(); })); // (after input.js opened the pause menu)
 export function showDeath(k, head, src) {
   $('death').classList.remove('hidden'); $('killer').innerHTML = `<span class="tb">${esc(k.name)}</span>${k.bot ? '<span class="bot">BOT</span>' : ''}`;
   const gun = !src && (k.G || WEAPONS.ar), pic = gun && silhouettes[gun.id]; // the killer's gun, drawn as in the kill feed
