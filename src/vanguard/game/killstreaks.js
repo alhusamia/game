@@ -27,7 +27,7 @@ export const remote = () => KS.chopper || KS.missile;
 export function closePicker() { if (!KS.selecting) return; KS.selecting = false; $('airmap').classList.add('hidden'); } // the strike map never outlives your life or the match // the player is flying something: body stands still, camera is elsewhere
 const PICK = { air: 'Precision Airstrike', mortar: 'Mortar Barrage', bomber: 'Carpet Bomber' }; // streaks aimed on the map
 
-export function banner(text, enemy = false) { const b = $('banner'); b.textContent = text; b.className = enemy ? 'enemy' : ''; void b.offsetWidth; b.classList.add('show'); }
+export function banner(text, enemy = false) { const b = $('banner'); b.dataset.t = performance.now(); b.textContent = text; b.className = enemy ? 'enemy' : ''; void b.offsetWidth; b.classList.add('show'); }
 export function resetStreaks() {
   for (const cr of KS.crates) scene.remove(cr.mesh); for (const d of KS.drops) scene.remove(d); for (const t of KS.sentries) scene.remove(t.mesh);
   scene.add(crateWarm);

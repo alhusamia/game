@@ -3,12 +3,12 @@ import { SND } from '../audio/sound.js';
 import { match } from '../core/state.js';
 import { $ } from '../core/util.js';
 import { botStep } from './bots.js';
-import { chars } from './characters.js';
+import { chars, player } from './characters.js';
 import { banner, streakStep } from './killstreaks.js';
 import { endMatch } from './match.js';
 import { clientModeStep, modeStep, tied } from './modes.js';
 import { timeUp } from '../config/match-rules.js';
-import { MODE_ID } from '../config/modes.js';
+import { FFA, MODE_ID } from '../config/modes.js';
 import { commsStep, playerStep } from './player.js';
 import { targetsStep } from './targets.js';
 import { grenadeStep } from './grenades.js';
@@ -23,18 +23,20 @@ import { NET, netFollow, netRemote, netTick } from '../net/sync.js';
 // =====================================================================
 export const H = 1 / 60;
 
-let lastLeft = 0; // the clock last step (the one-minute warning fires as it crosses 1:00)
+let lastLead = 0, lastLeft = 0; // the clock last step (the one-minute warning fires as it crosses 1:00)
 export function step(h) {
   match.time += h;
   if (match.state === 'countdown') {
     match.countdown -= h; const n = Math.ceil(match.countdown);
     if (n !== match.lastCount) { match.lastCount = n; if (n > 0) { SND.countdown(n); $('center').innerHTML = `<div class="display mono">${n}</div>`; } else { SND.go(); $('center').innerHTML = `<div class="display" style="color:var(--accent)">GO</div>`; setTimeout(() => { if (match.state === 'live') $('center').innerHTML = ''; }, 700); } }
-    if (match.countdown <= 0) match.state = 'live';
+    if (match.countdown <= 0) match.state = 'live'; lastLead = 0;
   } else if (match.state === 'live' && !NET.client && MODE_ID !== 'sd') { // (online, a friend's clock and score come from the host; Search & Destroy runs its own round clock)
     match.timeLeft -= h;
     if (match.timeLeft <= 0) { match.timeLeft = 0; const t = timeUp(tied(), match.overtime); if (t === 'overtime') match.overtime = true; else if (t === 'end') endMatch(); }
   } else if (match.state === 'ending') { if ((match.endT -= h) <= 0) showResults(); }
   if (match.state === 'live' && MODE_ID !== 'sd' && lastLeft > 60 && match.timeLeft <= 60) { banner('ONE MINUTE LEFT'); SND.countdown(1); } lastLeft = match.timeLeft; // (online too: a friend's clock comes from the host)
+  if (match.state === 'live' && !FFA) { const d = Math.sign(match.score[player.team] - match.score[1 - player.team]); // your team going ahead or falling behind (a tie says nothing)
+    if (d !== lastLead && d && performance.now() - (+$('banner').dataset.t || 0) > 1500) banner(d > 0 ? 'LEAD TAKEN' : 'LEAD LOST', d < 0); lastLead = d; } // (a streak or other banner from the last 1.5 s stays up)
   if ((match.state === 'live' || match.state === 'ending') ) streakStep(h); // (online: a friend's bombs only show; the host's do the damage)
   if (match.state === 'live') { if (!NET.client) { modeStep(h); targetsStep(h); } else clientModeStep(h); grenadeStep(h); } // (a friend: S&D's fuse light and beeps, spinning dog tags)
   commsStep(h);
