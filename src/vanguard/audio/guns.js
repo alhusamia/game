@@ -5,6 +5,7 @@ import { SND, audio, duckAmbience, noise, tone } from './sound.js';
 import { V3, angDiff, clamp, rnd } from '../core/util.js';
 import { player } from '../game/characters.js';
 import { A, camera } from '../render/scene.js';
+import { S } from '../core/settings.js';
 import { worldHit } from '../world/collision.js';
 
 const { AC, sfx, verb } = audio;
@@ -125,8 +126,9 @@ function footstep(pos, run, vol, opt) { // false while the files load (caller fa
 }
 SND.step = run => footstep(player.pos, run, .16) || synthStep(run);
 SND.stepAt = (pos, run) => { // an enemy: quieter and duller with distance, panned to where it is
+  const k = (S.stepVol ?? 100) / 100; if (!k) return; // Settings → Enemy footsteps
   const d = pos.distanceTo(camera.position), rel = angDiff(Math.atan2(-(pos.x - camera.position.x), -(pos.z - camera.position.z)), player.yaw);
-  footstep(pos, run, clamp(1 - d / 22, 0, 1) * .2, { pan: -Math.sin(rel) * .8, lp: 7000 - d * 220 }) || synthStepAt(pos, run);
+  footstep(pos, run, clamp(1 - d / 22, 0, 1) * .2 * k, { pan: -Math.sin(rel) * .8, lp: 7000 - d * 220 }) || synthStepAt(pos, run);
 };
 // bullet impacts (Freesound, CC0): craigsmith 675951 bullets hitting metal targets, Fenodyrie 565914 brick on a concrete block,
 // worthahep88 319227/319228 rock hitting wood (made to stand in for bullets), unfa 221528 glass break, cedarstudios 148840 .22 ricochets.

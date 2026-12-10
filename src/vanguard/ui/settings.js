@@ -18,6 +18,7 @@ const SET_ROWS = [
   'Sound', // (a heading)
   ['volume', 'Master volume', 'Overall game volume', 0, 1, .05],
   ['sfxVol', 'Effects volume', 'Guns, footsteps, explosions and the world', 0, 1, .05],
+  ['stepVol', 'Enemy footsteps', 'How loud enemy footsteps are, on top of Effects volume (%)', 0, 200, 10],
   ['uiVol', 'Menu & cues volume', 'Menu clicks, the countdown and the match-end jingles', 0, 1, .05],
   ['bgMute', 'Mute in background', 'No sound while the game\'s tab is hidden or the window is minimised'],
   ['hitSnd', 'Hit sound', 'The sound when your shot lands', { classic: 'Classic', tick: 'Sharp tick', off: 'Off' }],

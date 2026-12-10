@@ -67,3 +67,5 @@ $('restart').onclick = () => { if (NET.on || !confirmed($('restart'), 'Click aga
 $('quit').onclick = () => { if (confirmed($('quit'), 'Click again to leave')) leave(); };
 const leave = () => { if (NET.on) leaveRoom(); $('pause').classList.add('hidden'); match.paused = false; resetStreaks(); if (view.playerBody) view.playerBody.visible = false; player.mesh = null; toDeploy(); };
 $('pSet').onclick = () => openSettings();
+$('pFull').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); // the pause menu's Full screen (Esc leaves it too)
+document.addEventListener('fullscreenchange', () => { $('pFull').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; });
