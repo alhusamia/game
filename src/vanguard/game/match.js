@@ -26,7 +26,7 @@ const DROP = { geo: new THREE.BoxGeometry(.4, .25, .3), mat: null }; // Scavenge
 
 export const hardcore = () => !!S.hc && !NET.on && !MODE.practice; // offline only: online the host's rules would differ from the friends'
 export function startMatch() {
-  Object.assign(match, { buzz: 0, noscope: 0, pblank: 0, comeback: 0, avenger: 0, dry: 0, avenge: null }); // this match's medals (Records), deaths since your last kill, who just killed a teammate
+  Object.assign(match, { taken: 0, buzz: 0, noscope: 0, pblank: 0, comeback: 0, avenger: 0, dry: 0, avenge: null }); // this match's medals (Records), deaths since your last kill, who just killed a teammate
   match.time = 0; match.timeLeft = MODE.practice ? Infinity : NET.on ? RULES.timeLimit : (LENGTHS[S.len] ?? LENGTHS[1]) * 60; match.score = [0, 0]; match.down = 0; match.overtime = false; match.firstKill = null; match.gunH = {}; match.vic = {}; match.byK = {}; match.bestLife = 0; match.dmg = 0; match.longshots = 0; match.clutches = 0; match.nemesis = null; match.revenge = 0; match.longest = 0; match.multi = 0; match.lastKillT = null; match.bestMulti = 0; match.hsRow = match.bestHsRow = 0; match.aceR = -1; match.deathsLog = []; match.myLog = []; match.gunK = {}; match.dailyShown = false; match.shots = match.hits = 0; match.gunS = {}; view.pings = []; match.paused = false;
   for (const c of chars) { Object.assign(c, { kills: 0, deaths: 0, assists: 0, headshots: 0, best: 0, caps: 0, tags: 0, denies: 0, pingGoal: null, alive: false, slot: Math.floor(rnd(0, 3)), firedT: -99, hurtT: -99, hurtBy: null, lastSeen: null, lastSeenT: -99 }); c.pos.set(999, 0, 999); } // nothing carries over from the last match
   firstCard(); document.body.classList.toggle('hc', hardcore()); // (style.css hides the minimap, health, ammo and crosshair)
@@ -53,7 +53,7 @@ export function damage(t, amount, by, head, src, at, dir, part) { // src: undefi
   if (NET.client) { if (by.isPlayer) netHit(t, amount, head, src, at, dir, part); return false; } // online, a friend's hit is a claim: the host referees and replies
   if (t.isPlayer && ['air', 'mortar', 'bomber', 'missile', 'frag'].includes(src) && has('mask')) amount *= KSR.maskFactor; // blast mask: all explosives
   if (hardcore()) amount *= 3; // hardcore: everything hits three times as hard (bots too)
-  const real = Math.min(amount, Math.max(0, t.hp)); by.rdmg = (by.rdmg || 0) + real; if (by.isPlayer && t !== by) match.dmg += real; // rdmg: damage dealt this S&D round (MVP)
+  const real = Math.min(amount, Math.max(0, t.hp)); by.rdmg = (by.rdmg || 0) + real; if (by.isPlayer && t !== by) match.dmg += real; if (t.isPlayer) match.taken += real; // rdmg: damage dealt this S&D round (MVP)
   if (by.isPlayer || t.isPlayer) { const m = view.life[by.isPlayer ? 'given' : 'taken'], o = by.isPlayer ? t : by, e = m.get(o) || [0, 0]; e[0] += real; e[1]++; m.set(o, e); }
   t.hp -= amount; t.hurtT = match.time; t.hurtBy = by; t.dmg.set(by, match.time);
   hurtFeedback(t, amount, by, at); hostHurt(t, by, amount, head, at, src);
