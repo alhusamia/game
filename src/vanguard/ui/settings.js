@@ -22,6 +22,7 @@ const SET_ROWS = [
   ['bgMute', 'Mute in background', 'No sound while the game\'s tab is hidden or the window is minimised'],
   ['hitSnd', 'Hit sound', 'The sound when your shot lands', { classic: 'Classic', tick: 'Sharp tick', off: 'Off' }],
   'Movement & weapons', // (a heading)
+  ['boardToggle', 'Toggle scoreboard', 'Press the scoreboard key once to show it and again to hide it, instead of holding it'],
   ['sprintToggle', 'Toggle sprint', 'Press sprint once while moving forward to run until you stop, aim or fire, instead of holding it'],
   ['crouchToggle', 'Toggle crouch', 'Press crouch once to stay down and again to stand, instead of holding it'],
   ['autoReload', 'Auto reload', 'Reload by itself when the magazine runs empty, instead of waiting for the reload key'],
