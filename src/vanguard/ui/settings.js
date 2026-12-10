@@ -12,6 +12,7 @@ const SET_ROWS = [
   ['fov', 'Field of view', 'Horizontal field of view in degrees', 70, 110, 1],
   ['volume', 'Master volume', 'Overall game volume', 0, 1, .05],
   ['allGuns', 'Free weapons', 'Every gun unlocked, whatever your level: pick any of them for a class in Loadouts'],
+  ['adsToggle', 'Toggle aim', 'Press aim once to aim down sights and again to stop, instead of holding it'],
   ['invert', 'Invert Y', 'Moving the mouse up looks down'],
   ['motion', 'Camera motion', 'How much the view bobs, leans and dips as you move (%)', 0, 100, 5],
   ['flash', 'Flashes', 'Brightness of muzzle flashes, explosion light and the killcam flash. Lower it if bright flashes bother you (%)', 0, 100, 5],

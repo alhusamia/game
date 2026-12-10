@@ -31,7 +31,8 @@ addEventListener('keyup', e => { const c = mapKey(e.code); if (c) press(c, false
 // one path for keys and mouse buttons: c is the action's default code (config/keys.js), so Fire / Aim can sit on a key and any action on a mouse button
 function press(c, on) {
   if (c === 'Mouse0') { W.firing = on && inMatch() && !match.paused; if (W.firing) W.pull = true; return; } // pull is remembered so a quick tap always fires
-  if (c === 'Mouse2') { W.adsHeld = on && inMatch() && !match.paused; return; }
+  if (c === 'Mouse2') { if (!S.adsToggle) W.adsHeld = on && inMatch() && !match.paused; else if (on) W.adsHeld = !W.adsHeld && inMatch() && !match.paused; return; } // toggle: a press flips aim, release does nothing
+  if (on && S.adsToggle && (c === 'AltLeft' || c === 'AltRight')) W.adsHeld = false; // sprinting drops a toggled aim
   if (!on) { keys.delete(c); if (c === 'Tab') $('board').classList.add('hidden'); return; }
   if (inMatch() && !match.paused) tapped.add(c); keys.add(c); // menu / pause / text-field keys never leak into the match
   if (c === 'Tab' && inMatch()) $('board').classList.remove('hidden');

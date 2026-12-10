@@ -36,7 +36,7 @@ export function resetWeapon() {
   if (has('fast')) for (const g of [p, s2]) { g.reloadTac *= .7; g.reloadEmpty *= .7; }
   if (has('double')) for (const g of [p, s2]) g.sprintToFire *= .6;
   SLOT[0] = { G: p, mag: p.mag, reserve: p.reserve }; SLOT[1] = { G: s2, mag: s2.mag, reserve: s2.reserve }; cur = 0;
-  Object.assign(W, { gren: GRENADE.count, smoke: SMOKE.count, grenT: 0, meleeT: 0, pull: false, firing: false, reloadT: 0, switchT: 0, swapped: true, inspectT: 0, idleT: 0, bloom: 0, shots: 0, burstPitch: 0, returnLeft: 0, kick: 0, slideT: 0 });
+  Object.assign(W, { gren: GRENADE.count, smoke: SMOKE.count, grenT: 0, meleeT: 0, pull: false, firing: false, adsHeld: false, reloadT: 0, switchT: 0, swapped: true, inspectT: 0, idleT: 0, bloom: 0, shots: 0, burstPitch: 0, returnLeft: 0, kick: 0, slideT: 0 });
   W.mag = p.mag; W.reserve = p.reserve; equip(0);
   W.switchDur = KSR.switchTime; W.switchT = W.switchDur / 2; SND.handle(G.id, 'in'); // spawn: the gun comes up (the draw half of a swap)
   const card = $('spawnCard'); card.innerHTML = `<div class="label">${c.name}</div><div style="font-weight:600">${p.full}</div><div class="sm">${s2.full}</div><div class="sm" style="color:var(--amber)">${Object.entries(c.perks).map(([sl, id]) => PERKS[sl].find(x => x.id === id).name).join(' · ')}</div>`;
