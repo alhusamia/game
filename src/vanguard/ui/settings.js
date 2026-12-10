@@ -9,6 +9,7 @@ import { renderClasses } from './loadout-editor.js';
 const SET_ROWS = [
   'Mouse & aim', // (a heading)
   ['sens', 'Sensitivity', 'How fast the camera turns with the mouse', .1, 5, .05],
+  ['sensY', 'Vertical sensitivity', 'Multiplier for looking up and down (1 = the same as sideways)', .5, 2, .05],
   ['ads', 'ADS sensitivity', 'Multiplier while aiming down sights', .1, 2, .05],
   ['scopeSens', 'Scope sensitivity', 'Multiplier while looking through a marksman or sniper scope (they zoom much further, so many players want it lower)', .1, 2, .05],
   ['fov', 'Field of view', 'Horizontal field of view in degrees', 70, 110, 1],
@@ -31,6 +32,8 @@ const SET_ROWS = [
   'Screen', // (a heading)
   ['motion', 'Camera motion', 'How much the view bobs, leans and dips as you move (%)', 0, 100, 5],
   ['flash', 'Flashes', 'Brightness of muzzle flashes, explosion light and the killcam flash. Lower it if bright flashes bother you (%)', 0, 100, 5],
+  ['bright', 'Brightness', 'How bright the game looks; raise it if dark corners are hard to read (%)', 70, 140, 5],
+  ['blood', 'Blood', 'Blood mist, spatter and pools when someone is hit'],
   ['shake', 'Camera shake', 'Small screen shake when firing and taking damage'],
   ['dmgNums', 'Damage numbers', 'Show the damage over a target or enemy as you hit them'],
   ['dmgSum', 'Damage numbers add up', 'Quick hits on the same enemy add up into one number instead of one each'],

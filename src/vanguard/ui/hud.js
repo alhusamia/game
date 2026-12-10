@@ -77,7 +77,7 @@ export function updateHUD(dt) {
   view.hurtT = Math.max(0, view.hurtT - dt * 2.5); put('dmgFlash', 'opacity', op(P.alive ? view.hurtT : 0));
   const low = P.alive && S.lowFx ? clamp((55 - hp) / 55, 0, 1) : 0; put('blood', 'opacity', op(low * .85));
   setMuffle(low); if (low > .35 && (heartT -= dt) <= 0) { heartT = 1.05 - low * .4; SND.heart(Math.min(1, (low - .35) / .4 + .3)); } // ~35 HP and under: a heartbeat, faster as it drops
-  const filt = low > .02 ? `saturate(${(1 - low * .7).toFixed(2)}) contrast(${(1 + low * .12).toFixed(2)})` : ''; // colour drains as you get hurt
+  const filt = (low > .02 ? `saturate(${(1 - low * .7).toFixed(2)}) contrast(${(1 + low * .12).toFixed(2)}) ` : '') + ((S.bright ?? 100) !== 100 ? `brightness(${S.bright / 100})` : ''); // colour drains as you get hurt; Settings → Brightness
   if (filt !== lastFilter) { lastFilter = filt; $('game').style.filter = filt; }
   // crosshair gap follows the real spread cone
   const spread = currentSpread() * DEG / 2, gap = S.xFixed ? S.xGap : Math.max(S.xGap, Math.tan(spread) / Math.tan(camera.fov * DEG / 2) * innerHeight / 2);

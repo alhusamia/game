@@ -138,10 +138,12 @@ const splatTex = (() => { const c = document.createElement('canvas'); c.width = 
 export const splats = Array.from({ length: 24 }, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: splatTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
   m.visible = false; scene.add(m); m.userData = { born: 0, keep: 18, size: 1, k: 1, grow: false }; return m; });
 let splatI = 0;
-export function splat(p, n, size, { grow = false, keep = 18 } = {}) { const m = splats[splatI++ % splats.length], u = m.userData; m.position.copy(p).addScaledVector(n, .012); m.lookAt(_tmp.copy(p).add(n)); m.rotation.z = rnd(0, 6.3);
+export function splat(p, n, size, { grow = false, keep = 18 } = {}) { if (S.blood === false) return; // Settings → Blood off
+  const m = splats[splatI++ % splats.length], u = m.userData; m.position.copy(p).addScaledVector(n, .012); m.lookAt(_tmp.copy(p).add(n)); m.rotation.z = rnd(0, 6.3);
   Object.assign(u, { born: match.time, keep, size, k: grow ? 0 : 1, grow }); m.scale.setScalar(grow ? size * .25 : size); m.material.opacity = .9; m.visible = true; }
 const _tmp = new V3(), bloodMat = new THREE.MeshBasicMaterial({ color: 0x5e0b0b });
 export function blood(p, d, k = 1, head = false) { // a hit: mist and droplets thrown on along the shot, a little spatter back toward the shooter, a splash on the wall behind
+  if (S.blood === false) return; // Settings → Blood off
   const m = head ? 1.35 : 1; if (head) spark(_tmp.copy(p).addScaledVector(d, -.05), .34, .08); // a head hit glances off the helmet: a hot spark with the dink (audio/sound.js hit)
   for (let i = 0; i < 2 + Math.round(k * 1.5); i++) puff(_tmp.copy(p).addScaledVector(d, rnd(.04, .3)), i % 2 ? 0x7c1010 : 0x4c0707, { size: rnd(.13, .22) * k * m, grow: 2.8, life: rnd(.5, .9), rise: -.1, alpha: .72, v: d.clone().multiplyScalar(rnd(1, 2.6) * k) });
   for (let i = 0; i < 2; i++) puff(_tmp.copy(p).addScaledVector(d, -.06), i ? 0x6e0c0c : 0x8a1414, { size: rnd(.12, .18) * k * m, grow: 2.6, life: rnd(.45, .75), rise: -.05, alpha: .85, v: d.clone().multiplyScalar(-rnd(.4, .9)).add(new V3(rnd(-.3, .3), rnd(0, .3), rnd(-.3, .3))) }); // the side you see
