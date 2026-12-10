@@ -37,6 +37,7 @@ canvas#game{position:fixed;inset:0;display:block}
 .seg{display:inline-flex;background:var(--bg-base);border:1px solid var(--border-default);border-radius:var(--r-md);padding:4px;gap:4px}
 .seg button{font:550 13px var(--font);height:32px;padding:0 14px;border-radius:var(--r-sm);border:0;background:transparent;color:var(--text-secondary);cursor:pointer;transition:background var(--dur-fast)}
 .seg button:hover{background:var(--bg-hover);color:var(--text-primary)}
+.seg button:disabled{opacity:.35;cursor:default;background:transparent}
 .seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
 .seg button:focus-visible{outline:none;box-shadow:var(--glow-focus)}
 .xpbar{height:6px;border-radius:var(--r-pill);background:var(--border-subtle);overflow:hidden}
