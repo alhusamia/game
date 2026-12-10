@@ -29,6 +29,15 @@ import { MAP, MAPS, MAP_ID } from '../world/maps.js';
 function setScreen(id) { for (const s of ['deploy', 'loading', 'results']) $(s).classList.toggle('hidden', s !== id); $('hud').classList.toggle('hidden', id !== 'hud'); }
 // menu panels (Play, Online, Controls & credits): one open at a time beside the action stack; Esc closes it
 let panel = null;
+export function readBackup(text) { // a backup file -> its { 'vanguard-…': string } saves, or null; the file comes from anywhere, so check it
+  try { const b = JSON.parse(text), d = b?.data;
+    if (b?.app !== 'vanguard' || !d || typeof d !== 'object' || Array.isArray(d)) return null;
+    const e = Object.entries(d); if (!e.length || e.some(([k, v]) => !/^vanguard-[a-z-]{1,30}$/.test(k) || typeof v !== 'string' || v.length > 200000)) return null;
+    const p = d['vanguard-profile'] && JSON.parse(d['vanguard-profile']); if (p && !(Number.isFinite(p.level) && p.level >= 1)) return null;
+    if (d['vanguard-settings'] && typeof JSON.parse(d['vanguard-settings']) !== 'object' || d['vanguard-classes'] && !Array.isArray(JSON.parse(d['vanguard-classes']))) return null; // the game reads these at load
+    return d;
+  } catch { return null; }
+}
 export function showPanel(id) {
   panel = id; for (const p of document.querySelectorAll('.m-panel')) p.hidden = p.id !== id;
   for (const b of document.querySelectorAll('#deploy [data-go]')) b.setAttribute('aria-current', b.dataset.go === id);
@@ -43,6 +52,19 @@ export function showPanel(id) {
     const gk = Object.entries(prof.gunK || {}).sort((a, b) => b[1] - a[1]); // kills by gun, counted since this panel existed
     $('recs').innerHTML += `<tr><th colspan="2" class="m-h" style="padding-top:16px">Kills by weapon</th></tr>` + (gk.length ? gk.map(([id, n]) => `<tr><th>${esc(WEAPONS[id]?.full || STREAKS[id]?.name || { knife: 'Knife', frag: 'Frag grenade', bomb: 'Bomb' }[id] || id)}</th><td class="mono">${n}</td></tr>`).join('') : '<tr><th colspan="2">Counted from your next match</th></tr>');
   }
+  $('recSave').onclick = () => { // backup: every vanguard-* save in this browser (profile, classes, settings, drill bests, online name) as one file
+    const data = Object.fromEntries(Object.keys(localStorage).filter(k => k.startsWith('vanguard-')).map(k => [k, localStorage.getItem(k)]));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'vanguard', v: 1, data })], { type: 'application/json' }));
+    a.download = `vanguard-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); SND.click(); $('recMsg').textContent = 'Backup downloaded.';
+  };
+  $('recPick').onclick = () => $('recLoad').click();
+  $('recLoad').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    const data = readBackup(await f.text().catch(() => ''));
+    if (!data) return void ($('recMsg').textContent = 'That file isn\'t a Vanguard backup.');
+    if (!confirm('Load this backup? It replaces your level, records, classes and settings in this browser.')) return;
+    for (const k of Object.keys(localStorage)) if (k.startsWith('vanguard-')) localStorage.removeItem(k);
+    for (const [k, v] of Object.entries(data)) localStorage.setItem(k, v); location.reload();
+  };
   $('recReset').onclick = () => { // stats only: level, XP and unlocks stay
     if (!confirm('Reset your records? Matches, wins, kills, deaths, bests, the duel record and the drill best go back to zero. Your level and unlocks stay. This can\'t be undone.')) return;
     Object.assign(prof, { matches: 0, wins: 0, kills: 0, deaths: 0 }); for (const k of ['bestKills', 'bestStreak', 'duels', 'duelWins', 'gunK', 'trk', 'recent']) delete prof[k]; saveP();
