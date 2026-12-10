@@ -8,8 +8,9 @@ import { keyOf } from '../config/keys.js';
 import { match, view } from '../core/state.js';
 import { S } from '../core/settings.js';
 import { $, DEG, V3, angDiff, clamp } from '../core/util.js';
+import { fromAngles, seen } from '../world/collision.js';
 import { nades } from '../game/grenades.js';
-import { chars, player } from '../game/characters.js';
+import { chars, chest, eye, player } from '../game/characters.js';
 import { KS } from '../game/killstreaks.js';
 import { G, MYSTREAKS, W, has, streakCost } from '../game/loadout.js';
 import { CATCH_UP, FLAGS, HILL, HILLS, SD, TAGS, TEAMCOL, catchUp, hillSoon, nextHill, sdAct, sdAlive, sdPrompt } from '../game/modes.js';
@@ -75,6 +76,9 @@ export function updateHUD(dt) {
   // crosshair gap follows the real spread cone
   const spread = currentSpread() * DEG / 2, gap = S.xFixed ? S.xGap : Math.max(S.xGap, Math.tan(spread) / Math.tan(camera.fov * DEG / 2) * innerHeight / 2);
   put('cross', '--gap', gap.toFixed(1) + 'px'); put('cross', 'opacity', op(P.alive && !P.sprinting && W.switchT <= 0 && !(KS.chopper || KS.missile) ? 1 - W.ads : 0)); for (const id of ['ammo', 'streak', 'health']) put(id, 'opacity', (KS.chopper || KS.missile || view.spec) ? '0' : '1');
+  { let on = false; if (S.xFoe && P.alive) { const e = eye(P), d = fromAngles(P.yaw, P.pitch); // Settings → Crosshair → Red over enemies: the aim line passes within ~0.4 m of a visible enemy's chest or head
+    for (const c of chars) { if (on || !c.alive || !foe(c, P)) continue; for (const pt of [chest(c), eye(c)]) { const to = pt.clone().sub(e), t = to.dot(d); if (t > 0 && t < 120 && to.addScaledVector(d, -t).length() < .4 && seen(e, pt)) { on = true; break; } } } } // (body or head)
+    put('cross', '--xc', on ? '#FF4040' : ''); } // ('' falls back to the chosen colour on the page root)
   view.hitT -= dt; put('hitm', 'opacity', view.hitT > 0 ? '1' : '0'); put('hitm', 'transform', `scale(${view.hitT > .06 ? 1.15 : 1})`);
   { let near = null, nd = GRENADE.radius; // grenade warning: the nearest live frag in blast range that isn't a teammate's, shown on a ring around the crosshair
     for (const n of nades) { const d = n.kind === 'frag' && n.by && (n.by === P || foe(n.by, P)) ? n.pos.distanceTo(P.pos) : 99; if (d < nd) { nd = d; near = n; } }

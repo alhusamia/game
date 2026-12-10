@@ -37,6 +37,7 @@ const XH_ROWS = [
   ['xGap', 'Gap', 'Gap at the centre when your aim is steady (px); it opens as you move and fire unless Fixed size is on', 0, 15, 1],
   ['xDot', 'Centre dot', 'A dot in the middle'],
   ['xFixed', 'Fixed size', 'The crosshair stays the same size instead of opening as you move and fire'],
+  ['xFoe', 'Red over enemies', 'The crosshair turns red while it is over an enemy you can see'],
   ['xOutline', 'Outline', 'A thin black outline, so the crosshair shows against bright walls and sky'],
 ];
 export function applyCross() { // CSS variables on the page root drive both the match crosshair and the preview
