@@ -90,6 +90,11 @@ export function kill(v, k, head, src, aimed) { // aimed: the victim's model alre
   if (!NET.client) checkEnd(); // (online, the host decides when it ends)
 }
 const HS_ICON = '<svg class="hs" viewBox="0 0 16 16" role="img" aria-label="headshot"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="8" r="1.7" fill="currentColor"/><path d="M8 0v4.2M8 11.8V16M0 8h4.2M11.8 8H16" stroke="currentColor" stroke-width="1.7"/></svg>'; // a scope reticle on the target: the kill was a headshot
+export const CHAT = ['Need help', 'Enemy here', 'On my way', 'Nice shot']; // quick chat lines (index sent online)
+export function showChat(by, i) { // a teammate's (or your) quick chat line, in the kill feed
+  const el = document.createElement('div'); el.className = 'kf'; el.innerHTML = `<span class="${by.team ? 'tb' : 'ta'} ${by.isPlayer ? 'me' : ''}">${esc(by.name)}</span><span class="w">${esc(CHAT[i])}</span>`;
+  $('feed').prepend(el); while ($('feed').children.length > 4) $('feed').lastChild.remove(); SND.click(); setTimeout(() => el.style.opacity = '0', 4600); setTimeout(() => el.remove(), 5000);
+}
 function feed(k, v, head, src) {
   if (S.feedMine && !k.isPlayer && !v.isPlayer) return; // Settings: only yours
   const el = document.createElement('div'); el.className = 'kf';
