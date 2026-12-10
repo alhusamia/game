@@ -106,7 +106,7 @@ export function updateHUD(dt) {
     let el = pingEl.get(p); if (!el) { el = document.createElement('div'); el.className = 'pingm'; $('nums').append(el); pingEl.set(p, el); }
     _p.set(p.x, P.pos.y + .3, p.z).project(camera); el.style.display = _p.z < 1 ? 'block' : 'none';
     el.style.left = clamp((_p.x + 1) / 2 * innerWidth, 30, innerWidth - 30) + 'px'; el.style.top = clamp((1 - _p.y) / 2 * innerHeight, 30, innerHeight - 30) + 'px';
-    el.textContent = `◆ ${Math.round(Math.hypot(p.x - P.pos.x, p.z - P.pos.z))} m`; el.style.opacity = op(Math.min(1, (5 - (match.time - p.t)) / 1));
+    el.classList.toggle('enemy', !!p.enemy); el.textContent = `${p.enemy ? '◆ Enemy · ' : '◆ '}${Math.round(Math.hypot(p.x - P.pos.x, p.z - P.pos.z))} m`; el.style.opacity = op(Math.min(1, (5 - (match.time - p.t)) / 1));
   }
   for (const [p, el] of pingEl) if (!view.pings.includes(p) || match.time - p.t >= 5) { el.remove(); pingEl.delete(p); }
   if ((hudTick -= dt) <= 0 && !$('board').classList.contains('hidden')) { hudTick = .25; $('board').innerHTML = boardHTML(); }
@@ -126,7 +126,7 @@ export function updateHUD(dt) {
     mm.globalAlpha = .35; mm.beginPath(); mm.arc(fx, fz, 7, 0, 7); mm.fill(); mm.globalAlpha = 1; mm.fillText(f.n, fx, fz + .5); }
   if (SD.bomb && (P.team === SD.att || match.time % .6 < .3)) { mm.fillStyle = '#EF4444'; mm.fillRect(mx(SD.bomb.pos.x) - 2.5, mz(SD.bomb.pos.z) - 2.5, 5, 5); } // the bomb (defenders: blinking)
   for (const t of TAGS) { mm.fillStyle = TEAMCOL[t.team]; mm.save(); mm.translate(mx(t.pos.x), mz(t.pos.z)); mm.rotate(Math.PI / 4); mm.fillRect(-2, -2, 4, 4); mm.restore(); }
-  view.pings = view.pings.filter(p => match.time - p.t < 5); for (const p of view.pings) { const a = match.time - p.t, x = mx(p.x), z = mz(p.z); mm.strokeStyle = '#F5D90A'; mm.lineWidth = 2; mm.globalAlpha = 1 - a / 5; mm.beginPath(); mm.arc(x, z, 4 + (a * 8) % 8, 0, 7); mm.stroke(); mm.fillStyle = '#F5D90A'; mm.beginPath(); mm.arc(x, z, 2.5, 0, 7); mm.fill(); mm.globalAlpha = 1; } // pings: a pulsing yellow mark for 5 s
+  view.pings = view.pings.filter(p => match.time - p.t < 5); for (const p of view.pings) { const a = match.time - p.t, x = mx(p.x), z = mz(p.z); const col = p.enemy ? '#FF4040' : '#F5D90A'; mm.strokeStyle = col; mm.lineWidth = 2; mm.globalAlpha = 1 - a / 5; mm.beginPath(); mm.arc(x, z, 4 + (a * 8) % 8, 0, 7); mm.stroke(); mm.fillStyle = col; mm.beginPath(); mm.arc(x, z, 2.5, 0, 7); mm.fill(); mm.globalAlpha = 1; } // pings: a pulsing yellow mark for 5 s
   for (const cr of KS.crates) { mm.fillStyle = '#F5A623'; mm.fillRect(mx(cr.mesh.position.x) - 3, mz(cr.mesh.position.z) - 3, 6, 6); }
   if (P.alive) { mm.save(); mm.translate(mx(P.pos.x), mz(P.pos.z)); mm.rotate(-P.yaw); mm.fillStyle = '#F2F3F5';
     mm.beginPath(); mm.moveTo(0, -6); mm.lineTo(4, 4); mm.lineTo(0, 2); mm.lineTo(-4, 4); mm.fill(); mm.restore(); }

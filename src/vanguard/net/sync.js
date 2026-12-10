@@ -129,7 +129,7 @@ export function netShot(c, end) { // a shot was fired here: everyone else draws 
   if (!NET.on || !LOBBY.started) return; const e = [r3(end.x), r3(end.y), r3(end.z)];
   if (NET.client) send({ t: 'fx', e }); else queue({ t: 'shot', c: c.nid, e });
 }
-export function netPing(at) { if (!NET.on || !LOBBY.started) return; const m = { t: 'ping', p: [r3(at.x), r3(at.z)], by: player.nid }; if (NET.client) send(m); else queue(m); } // your team sees it on their minimaps
+export function netPing(at, en) { if (!NET.on || !LOBBY.started) return; const m = { t: 'ping', p: [r3(at.x), r3(at.z)], by: player.nid, e: en ? 1 : 0 }; if (NET.client) send(m); else queue(m); } // your team sees it on their minimaps
 export function netNade(o, v, k = 'frag', by = player) { if (!NET.on || !LOBBY.started) return; const m = { t: 'nade', o: o.toArray().map(r3), v: v.toArray().map(r3), by: by.nid, k }; if (NET.client) send(m); else queue(m); }
 function shotFx(c, end) { // someone else's shot, drawn here (like a bot's: render only)
   if (!c || !c.alive) return; const u = c.mesh?.userData, G2 = c.G || WEAPONS.ar, gf = GFX[G2.id] || GFX.ar;
@@ -165,7 +165,7 @@ function hostMsg(m, pid) {
     if (m.wid && WEAPONS[m.wid] && (m.wid !== c.wid || (m.sk || '') !== (c.sk || ''))) setGun(c, m.wid, m.sk);
   } else if (m.t === 'fx' && c) { shotFx(c, m.e); queue({ t: 'shot', c: c.nid, e: m.e }); }
   else if (m.t === 'ks' && c) ksHost(m, c); // a friend used a killstreak
-  else if (m.t === 'ping' && c && Array.isArray(m.p)) { const p = [clamp(+m.p[0] || 0, -500, 500), clamp(+m.p[1] || 0, -500, 500)]; if (c.team === player.team) { addPing(...p, c); SND.click(); } queue({ t: 'ping', p, by: c.nid }); }
+  else if (m.t === 'ping' && c && Array.isArray(m.p)) { const p = [clamp(+m.p[0] || 0, -500, 500), clamp(+m.p[1] || 0, -500, 500)]; if (c.team === player.team) { addPing(...p, c, m.e === 1); SND.click(); } queue({ t: 'ping', p, by: c.nid, e: m.e === 1 ? 1 : 0 }); }
   else if (m.t === 'nade' && c) { addNade(new V3(...m.o), new V3(...m.v), c, true, m.k); queue({ ...m, by: c.nid }); }
   else if (m.t === 'hit' && c) { // a friend says they hit someone: check it makes sense, then it counts
     const t = byNid(m.v), dmg = clamp(+m.a || 0, 0, 300);
@@ -223,7 +223,7 @@ function event(ev) { // host events, replayed on a friend's game
     else showAlive(v, ...ev.p);
   } else if (ev.t === 'shot') { const c = byNid(ev.c); if (c && c !== player) shotFx(c, ev.e); }
   else if (ev.t === 'sd') sdEvent(ev, byNid);
-  else if (ev.t === 'ping') { const by = byNid(ev.by); if (by && by !== player && by.team === player.team && Array.isArray(ev.p)) { addPing(+ev.p[0] || 0, +ev.p[1] || 0, by); SND.click(); } }
+  else if (ev.t === 'ping') { const by = byNid(ev.by); if (by && by !== player && by.team === player.team && Array.isArray(ev.p)) { addPing(+ev.p[0] || 0, +ev.p[1] || 0, by, ev.e === 1); SND.click(); } }
   else if (ev.t === 'kc') kcEvent(ev, byNid);
   else if (ev.t === 'ks') ksEvent(ev, byNid);
   else if (ev.t === 'nade') { const by = byNid(ev.by); if (by !== player) addNade(new V3(...ev.o), new V3(...ev.v), by, true, ev.k); }

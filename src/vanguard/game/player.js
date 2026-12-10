@@ -8,7 +8,7 @@ import { V3, clamp } from '../core/util.js';
 import { player } from './characters.js';
 import { KS, activateStreak, openCrate, remote } from './killstreaks.js';
 import { CLASSES, G, MYSTREAKS, SLOT, W, cur, equip, has, resetWeapon, startSwitch } from './loadout.js';
-import { MODE_ID } from '../config/modes.js';
+import { MODE_ID, foe } from '../config/modes.js';
 import { playerFire, startReload } from './weapon.js';
 import { INSPECT, inspectKind } from '../render/reload-anim.js';
 import { meleeStep, startMelee } from './melee.js';
@@ -17,13 +17,13 @@ import { startThrow } from './grenades.js';
 import { climb, ladderAt } from '../world/ladders.js';
 import { k, tap } from '../input/input.js';
 import { scene } from '../render/scene.js';
-import { blocked, fromAngles, moveChar, worldHit } from '../world/collision.js';
+import { blocked, fromAngles, moveChar, resolveShot, smoked } from '../world/collision.js';
 
 export function playerStep(h) {
   const P = player; W.prevBobT = W.bobT; // (the render loop interpolates the step phase between the last two steps)
   if (!P.alive) return;
   const live = match.state === 'live';
-  if (live && tap('KeyZ') && !(view.pings.some(p => p.by === P && match.time - p.t < 1))) { const e = P.pos.clone(), d = fromAngles(P.yaw, P.pitch); e.y += P.h - .1; const hit = worldHit(e, d, 150); e.addScaledVector(d, hit ? hit.t : 40); addPing(e.x, e.z, P); netPing(e); SND.click(); } // ping: where you look (once a second at most)
+  if (live && tap('KeyZ') && !(view.pings.some(p => p.by === P && match.time - p.t < 1))) { const e = P.pos.clone(), d = fromAngles(P.yaw, P.pitch); e.y += P.h - .1; const hit = resolveShot(e, d, P, 150), en = !!(hit.target && foe(hit.target, P) && !smoked(e, hit.point)); e.addScaledVector(d, hit.target || hit.normal ? hit.t : 40); addPing(e.x, e.z, P, en); netPing(e, en); SND.click(); } // ping: where you look, red on an enemy in your sights (once a second at most)
   if (match.state === 'countdown' && MODE_ID === 'sd') for (let i = 0; i < 3; i++) if (tap('Digit' + (i + 1)) && CLASSES[i] && S.cls !== i) { S.cls = i; saveS(); resetWeapon(); SND.click(); } // S&D: change class before the round goes live, as in CS's buy time
   if (remote()) { P.vel.set(0, 0, 0); P.vy = 0; return; } // your body stands still while you fly the chopper / missile
   if (live) MYSTREAKS.forEach((id, i) => { if (tap('Digit' + (6 + i)) && KS.inv[id]) activateStreak(id); });
