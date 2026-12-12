@@ -3,7 +3,8 @@ import { silhouettes } from '../render/gunsmith.js';
 import * as THREE from 'three';
 import { SND } from '../audio/sound.js';
 import { KSR, STREAKS } from '../config/loadouts.js';
-import { FFA, MODE, MODE_ID, foe } from '../config/modes.js';
+import { FFA, LADDER, MODE, MODE_ID, foe } from '../config/modes.js';
+import { botSwap } from './bots.js';
 import { LENGTHS, RULES, XP, dailyFor, dayNum } from '../config/tuning.js';
 import { WEAPONS, stats } from '../config/weapons.js';
 import { S, prof } from '../core/settings.js';
@@ -11,7 +12,7 @@ import { match, view } from '../core/state.js';
 import { $, DEG, angDiff, clamp, esc, pick, rnd } from '../core/util.js';
 import { chars, player } from './characters.js';
 import { KS, banner, scorePop, botAirstrike, callUAV, callCUAV, closePicker, endChopper, endMissile, resetStreaks } from './killstreaks.js';
-import { CLASSES, G, MYSTREAKS, W, classWeapon, has, resetWeapon, streakCost } from './loadout.js';
+import { CLASSES, G, MYSTREAKS, W, classWeapon, ggNext, has, resetWeapon, streakCost } from './loadout.js';
 import { SD, checkEnd, dropTag, playerWon, resetMode } from './modes.js';
 import { resetSpawns, spawn } from './spawns.js';
 import { clearFx, showDmgDir } from '../render/fx.js';
@@ -26,7 +27,7 @@ const DROP = { geo: new THREE.BoxGeometry(.4, .25, .3), mat: null }; // Scavenge
 
 export const hardcore = () => !!S.hc && !NET.on && !MODE.practice, hsOnly = () => !!S.hsOnly && !NET.on && !MODE.practice; // offline only: online the host's rules would differ from the friends'
 export function startMatch() {
-  Object.assign(match, { taken: 0, afterlife: 0, close: 0, blind: 0, buzz: 0, noscope: 0, pblank: 0, ksUsed: {}, comeback: 0, avenger: 0, air: 0, hhunt: 0, hsRun: 0, dry: 0, avenge: null }); // this match's medals (Records), deaths since your last kill, who just killed a teammate
+  Object.assign(match, { taken: 0, afterlife: 0, close: 0, blind: 0, buzz: 0, noscope: 0, pblank: 0, ksUsed: {}, ggLv: 0, comeback: 0, avenger: 0, air: 0, hhunt: 0, hsRun: 0, dry: 0, avenge: null }); // this match's medals (Records), deaths since your last kill, who just killed a teammate
   match.time = 0; match.timeLeft = MODE.practice ? Infinity : NET.on ? RULES.timeLimit : (LENGTHS[S.len] ?? LENGTHS[1]) * 60; match.score = [0, 0]; match.down = 0; match.overtime = false; match.firstKill = null; match.gunH = {}; match.vic = {}; match.byK = {}; match.bestLife = 0; match.dmg = 0; match.longshots = 0; match.clutches = 0; match.nemesis = null; match.revenge = 0; match.longest = 0; match.multi = 0; match.lastKillT = null; match.bestMulti = 0; match.hsRow = match.bestHsRow = 0; match.aceR = -1; match.deathsLog = []; match.myLog = []; match.gunK = {}; match.dailyShown = false; match.shots = match.hits = 0; match.gunS = {}; view.pings = []; match.paused = false;
   for (const c of chars) { Object.assign(c, { kills: 0, deaths: 0, assists: 0, headshots: 0, best: 0, caps: 0, tags: 0, denies: 0, pingGoal: null, alive: false, slot: Math.floor(rnd(0, 3)), firedT: -99, hurtT: -99, hurtBy: null, lastSeen: null, lastSeenT: -99 }); c.pos.set(999, 0, 999); } // nothing carries over from the last match
   firstCard(); document.body.classList.toggle('hc', hardcore()); // (style.css hides the minimap, health, ammo and crosshair)
@@ -36,7 +37,7 @@ export function startMatch() {
   resetMode();
   const GUNS = ['ar', 'ar', 'br', 'smg', 'smg', 'smg2', 'lmg', 'dmr', 'sr', 'sg'], roll = chars.filter(c => !c.isPlayer && c.team === 0).map(() => pick(GUNS)), hand = [[...roll], [...roll, 'ar']]; // team modes: both sides get the same guns (your slot counts as a rifle); random per bot, one side drew three snipers vs rifles and lost the fights 15:46
   for (const c of chars) if (!c.isPlayer && !NET.on) { // bots roll a random loadout each match (online: the host's roster sets them)
-    c.wid = MODE.duel && S.duelGun === 'same' ? classWeapon(CLASSES[S.cls] || CLASSES[0]) : MODE.duel && WEAPONS[S.duelGun] ? S.duelGun : FFA ? pick(GUNS) : hand[c.team].shift() ?? pick(GUNS); c.G = stats(c.wid); c.mag = c.G.mag; // (duel: the gun picked on the Play sheet)
+    c.wid = MODE.duel && S.duelGun === 'same' ? classWeapon(CLASSES[S.cls] || CLASSES[0]) : MODE.duel && WEAPONS[S.duelGun] ? S.duelGun : MODE.gg ? LADDER[0] : FFA ? pick(GUNS) : hand[c.team].shift() ?? pick(GUNS); c.G = stats(c.wid); c.mag = c.G.mag; // (duel: the gun picked on the Play sheet)
     if (c.mesh) { const u = c.mesh.userData; scene.remove(u.gun); u.gun = botRifle(c.wid); u.gunId = c.wid; scene.add(u.gun); }
   }
   resetStreaks(); clearFx(); clearNades(); resetSpawns(); resetProps(NET.on); loadEfk();
@@ -85,6 +86,7 @@ export function kill(v, k, head, src, aimed) { // aimed: the victim's model alre
   }
   hostKill(v, k, head, src); // (after the model has the hit: the event carries it)
   k.kills++; if (head) k.headshots++;
+  if (MODE.gg && k !== v && LADDER[k.kills]) { if (k.isPlayer) { match.ggLv = k.kills; ggNext(LADDER[k.kills]); banner(`GUN ${k.kills + 1} OF ${LADDER.length} · ${WEAPONS[LADDER[k.kills]].name.toUpperCase()}`); } else if (!k.remote) { k.wid = LADDER[k.kills]; botSwap(k, k.wid); } } // Gun Game: on to the next gun
   if (k.isPlayer && !v.isPlayer) { const id = src || G.id; match.gunK[id] = (match.gunK[id] || 0) + 1; if (head) match.gunH[id] = (match.gunH[id] || 0) + 1; match.vic[v.name] = (match.vic[v.name] || 0) + 1; } // your kills by gun (knife, frag, streak), for Records
   if (!match.firstKill) { match.firstKill = k; if (k.isPlayer && v !== k && !MODE.practice) banner('FIRST BLOOD'); } // (a streak banner on the same kill would replace it)
   if (k.isPlayer && v !== k && v === match.nemesis) { match.revenge = (match.revenge || 0) + 1; match.nemesis = null; if (!MODE.practice) banner('REVENGE'); } // you killed whoever last killed you
