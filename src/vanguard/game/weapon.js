@@ -51,7 +51,7 @@ export function playerFire() {
   netShot(P, first.point); // online: the others draw this shot
   const mz = muzzleWorld();
   if (kcHit) startKillcam(mz, kcHit[0], kcHit[1], match.state === 'ending' ? 'FINAL KILL' : 'HEADSHOT', kcHit[2]);
-  if (gf.tracer && W.shots % gf.tracer === 0) tracer(mz, first.point); for (const q of pel) tracer(mz, q); // the shotgun: a few pellets' streaks
+  if (gf.tracer && W.shots % gf.tracer === 0) tracer(mz, first.point, 1); for (const q of pel) tracer(mz, q, 1); // the shotgun: a few pellets' streaks
   if (gf.trail && !G.quiet) trail(mz.clone().addScaledVector(aimDir, 1.5), first.point); // starts out past the barrel: at the eye it would be a wide smear
   puff(mz.clone().addScaledVector(aimDir, .1), 0xc9c4bb, { size: .05 * gf.flash, grow: 5, life: 1, rise: .3, alpha: G.quiet ? .1 : .16, v: aimDir.clone().multiplyScalar(.8) }); // muzzle smoke
   // recoil: vertical kick (lighter first 3), learnable horizontal pattern, viewmodel kick on top

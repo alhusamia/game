@@ -38,7 +38,8 @@ export const tracers = Array.from({ length: 32 }, () => { const m = new THREE.Me
 let tracerI = 0;
 const _up = new V3(0, 1, 0);
 // (the streak starts a little out of the barrel: right at the eye its glow would fill the view)
-export function tracer(a, b) { const m = tracers[tracerI++ % 32], u = m.userData; u.d.subVectors(b, a); u.len = u.d.length(); u.d.divideScalar(u.len || 1); const s = Math.min(1.2, u.len * .3); u.a.copy(a).addScaledVector(u.d, s); u.len -= s; u.at = 0; m.quaternion.setFromUnitVectors(_up, u.d); m.visible = true; }
+const TRC = { red: [0xff6a5a, 0xff1a1a], green: [0x7dff6a, 0x1aff3a], blue: [0x6ab4ff, 0x1a6aff], violet: [0xc77dff, 0xa01aff] }, myCore = tracerCore.clone(), myGlow = tracerGlow.clone(); myGlow.opacity = .4; // Settings → Your tracers
+export function tracer(a, b, mine) { const m = tracers[tracerI++ % 32], u = m.userData, c = mine && TRC[S.tracerCol]; if (c) { myCore.color.setHex(c[0]); myGlow.color.setHex(c[1]); } m.material = c ? myCore : tracerCore; m.children[0].material = c ? myGlow : tracerGlow; u.d.subVectors(b, a); u.len = u.d.length(); u.d.divideScalar(u.len || 1); const s = Math.min(1.2, u.len * .3); u.a.copy(a).addScaledVector(u.d, s); u.len -= s; u.at = 0; m.quaternion.setFromUnitVectors(_up, u.d); m.visible = true; }
 // vapour trail: the faint wake a heavy rifle round leaves in the air, lingering a moment along the whole path
 const trailMat = new THREE.MeshBasicMaterial({ color: 0xe8e4dc, transparent: true, depthWrite: false });
 export const trails = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(.01, .01, 1, 6, 1, true), trailMat.clone()); m.visible = false; m.frustumCulled = false; scene.add(m); m.userData.life = 0; return m; });
