@@ -163,3 +163,17 @@ test('bots reuse their gun per weapon each match (a new one every match piled up
   assert.ok(!/u\.gun = botRifle\(/.test(m), 'match start does not build a fresh bot gun');
   assert.ok(m.includes('g[c.wid] ||= botRifle(c.wid)'), 'it takes the cached one for that weapon');
 });
+
+test('short screens: the weapon pick scrolls and Deploy stays stuck to its bottom', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync('src/vanguard/menu.css', 'utf8');
+  assert.ok(/#loading \.pick\{[^}]*max-height:calc\(100vh[^}]*overflow-y:auto/.test(css), 'the pick column fits the window and scrolls');
+  assert.ok(/#loading \.pick-go\{position:sticky;bottom:0/.test(css), 'Deploy is sticky');
+});
+
+test('a screen change in a background tab flags the title, and coming back clears it', async () => {
+  const { readFileSync } = await import('node:fs');
+  const s = readFileSync('src/vanguard/ui/screens.js', 'utf8');
+  assert.ok(s.includes("if (document.hidden) document.title = '● Vanguard'"), 'flag set in setScreen');
+  assert.ok(s.includes("if (!document.hidden) document.title = 'Vanguard'"), 'flag cleared on return');
+});
