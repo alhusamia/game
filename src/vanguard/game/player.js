@@ -11,7 +11,7 @@ import { S, saveS } from '../core/settings.js';
 import { V3, clamp } from '../core/util.js';
 import { player } from './characters.js';
 import { KS, activateStreak, openCrate, remote } from './killstreaks.js';
-import { CLASSES, G, MYSTREAKS, SLOT, W, cur, equip, has, lethal, resetWeapon, startSwitch } from './loadout.js';
+import { CLASSES, G, MYSTREAKS, SLOT, W, cur, equip, has, knives, lethal, resetWeapon, startSwitch } from './loadout.js';
 import { MODE, MODE_ID, foe } from '../config/modes.js';
 import { playerFire, startReload } from './weapon.js';
 import { INSPECT, inspectKind } from '../render/reload-anim.js';
@@ -111,6 +111,7 @@ export function playerStep(h) {
   if (live && tap('KeyE') && !takeDrop()) throwBack(); // a gun on the floor, else an enemy frag at your feet // (an enemy frag at your feet)
   if (live && tap('Digit4')) startThrow(lethal()); // lethal grenade (the class's: frag or semtex)
   if (live && tap('Digit5') && has('stim')) { if (W.smoke > 0 && P.hp < 100 && !NET.client && W.grenT <= 0) { W.smoke--; P.hp = 100; view.hurtT = 0; tone(520, .12, { to: 900, type: 'triangle', vol: .14 }); noise(.25, { freq: 3000, to: 1200, vol: .08 }); } } // Stim: back to full health at once (one per life)
+  else if (live && tap('Digit5') && has('resup')) { if (W.smoke > 0 && !MODE.oitc && !knives() && !(MODE.inf && match.infMe) && SLOT.some((s, i) => (i === cur ? W.reserve : s.reserve) < s.G.reserve)) { W.smoke--; SLOT.forEach(s => { s.reserve = Math.max(s.reserve, s.G.reserve); }); W.reserve = Math.max(W.reserve, SLOT[cur].G.reserve); SND.handle(G.id, 'in'); noise(.18, { freq: 900, to: 400, vol: .1 }); } } // Resupply: spare ammo back to full for both guns
   else if (live && tap('Digit5') && has('tacins')) dropFlare(); else if (live && tap('Digit5')) startThrow(has('stun') ? 'stun' : has('gas') ? 'gas' : has('decoy') ? 'decoy' : 'smoke'); // smoke grenade (or the Stun Grenade / Tear Gas perk's)
   meleeStep(h);
   const busy = W.switchT > 0 || W.meleeT > 0 || W.grenT > 0 || P.climbing || still; // (both hands on the ladder)
