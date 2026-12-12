@@ -4,7 +4,7 @@ import { MODE } from '../config/modes.js';
 import { S } from '../core/settings.js';
 import { $, V3, rnd } from '../core/util.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { A, renderer, scene, sun } from '../render/scene.js';
+import { A, assetsReady, renderer, scene, sun } from '../render/scene.js';
 import { MODEL_MAPS, fitModel } from './model-maps.js';
 import { BOUNDS, CONC, MET, WALL, WOOD, addBox, perimeter, solid, barrel, barrels, bldg, both, deco, lampGeos, propGeos, stall, tint } from './builder.js';
 import { addTarget, rangeSign } from '../game/targets.js';
@@ -160,6 +160,8 @@ if (MW > 80) { const e = MW * .65; Object.assign(sun.shadow.camera, { left: -e, 
 // vmExp: the exposure everything else is drawn at (gun in hand, menu operator, gunsmith): the old per-map value, so they look as before.
 // render/loop.js switches to exp for the world pass only.
 if (S.dusk && !MAP.indoor) { const L = MAP.light; Object.assign(L, { exp: L.exp * .78, vmExp: (L.vmExp ?? L.exp) * .9, bg: (L.bg ?? .85) * .5, env: (L.env ?? .7) * .6, fog: 0x9a7466, sun: 0xff9550, si: L.si * .8, hemi: .32 }); } // Settings → Dusk lighting
+if (S.night && !MAP.indoor) { const L = MAP.light; Object.assign(L, { exp: L.exp * .9, vmExp: (L.vmExp ?? L.exp) * .35, bg: .08, env: .12, fog: 0x0c1220, sun: 0x9db4ff, si: L.si * .12, hemi: .1, fogNear: 8, fogFar: 90 }); } // Settings → Night: moonlight, a flashlight on your gun (render/loop.js)
+export const torch = S.night && !MAP.indoor ? new THREE.SpotLight(0xfff1d6, 260, 45, .38, .5, 1.6) : null; if (torch) { torch.castShadow = false; scene.add(torch, torch.target); assetsReady.then(() => { scene.background = new THREE.Color(0x070b14); }); } // (a dark sky: the sky image keeps its sunset glow even dimmed)
 if (S.rain && !MAP.indoor) { const L = MAP.light; Object.assign(L, { exp: L.exp * .82, bg: (L.bg ?? .85) * .45, env: (L.env ?? .7) * .7, fog: 0x8c939b, si: L.si * .35, fogNear: 15, fogFar: 140 }); } // Settings → Rain: overcast, shorter haze
 // rain streaks in a 36 m box that follows the camera (render/loop.js moves them)
 export const rain = S.rain && !MAP.indoor ? new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(5000 * 6), 3)), new THREE.LineBasicMaterial({ color: 0xdfe6ee, transparent: true, opacity: .6, depthWrite: false })) : null;
