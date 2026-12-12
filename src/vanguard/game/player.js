@@ -1,4 +1,5 @@
 // Player movement and actions per simulation step.
+import { takeDrop } from './pickups.js';
 import { SND, noise, tone } from '../audio/sound.js';
 import { MOVE, RULES } from '../config/tuning.js';
 import { addPing, match, view } from '../core/state.js';
@@ -101,7 +102,7 @@ export function playerStep(h) {
   if (W.switchT > 0) { W.switchT -= h; if (!W.swapped && W.switchT <= W.switchDur / 2) { W.swapped = true; equip(W.switchTo); SND.handle(G.id, 'in'); } if (W.switchT < 0) W.switchT = 0; }
   rangeStep(tap); // firing range controls (B / N)
   if (live && (tap('Digit3') || W.firing && SLOT.every(s => !s.mag && !s.reserve))) startMelee(); // knife (or fire with nothing left in any gun: Infected, Knives)
-  if (live && tap('KeyE')) throwBack(); // (an enemy frag at your feet)
+  if (live && tap('KeyE') && !takeDrop()) throwBack(); // a gun on the floor, else an enemy frag at your feet // (an enemy frag at your feet)
   if (live && tap('Digit4')) startThrow(lethal()); // lethal grenade (the class's: frag or semtex)
   if (live && tap('Digit5') && has('tacins')) dropFlare(); else if (live && tap('Digit5')) startThrow(has('stun') ? 'stun' : has('gas') ? 'gas' : has('decoy') ? 'decoy' : 'smoke'); // smoke grenade (or the Stun Grenade / Tear Gas perk's)
   meleeStep(h);
