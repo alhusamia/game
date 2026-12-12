@@ -6,7 +6,7 @@ import { MOVE } from '../config/tuning.js';
 import { S, saveS } from '../core/settings.js';
 import { match, view } from '../core/state.js';
 import { $, V3, clamp, lerp, rnd } from '../core/util.js';
-import { k } from '../input/input.js';
+import { k, padStep } from '../input/input.js';
 import { chars, eye, player } from '../game/characters.js';
 import { MODE_ID } from '../config/modes.js';
 import { KS, banner } from '../game/killstreaks.js';
@@ -77,6 +77,7 @@ const frame = () => {
     warmed = false; if (match.state === 'loading') renderShowcase(raw); else renderHero(); return; // the weapon pick (render/showcase.js); the menu's enlarged print (render/hero.js)
   }
   if (match.state === 'results') { warmed = false; renderPodium(); return; } // the match is over: the top three on the podium, behind the results card
+  padStep(Math.min(dt, .1)); // a gamepad, if one is connected (polled every frame, paused too: Menu resumes)
   if ((!match.paused || NET.on) && match.state !== 'results') { acc += dt; while (acc >= H) { step(H); acc -= H; } } // (an online match keeps running while you're in the pause menu)
   const bobT = W.prevBobT + (W.bobT - W.prevBobT) * (acc / H), mo = (S.motion ?? 100) / 100; // step phase, interpolated between sim steps (smooth at 120 / 144 Hz) · camera motion setting
   const P = player;
