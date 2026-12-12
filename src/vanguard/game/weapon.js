@@ -2,7 +2,7 @@
 import { SND } from '../audio/sound.js';
 import { MODE, foe } from '../config/modes.js';
 import { MOVE, PATTERN } from '../config/tuning.js';
-import { falloff, partDmg } from '../config/weapons.js';
+import { PEN, PEN_DMG, falloff, partDmg } from '../config/weapons.js';
 import { S, flashK } from '../core/settings.js';
 import { match, view } from '../core/state.js';
 import { DEG, clamp, lerp, rnd } from '../core/util.js';
@@ -32,11 +32,12 @@ export function playerFire() {
   W.mag--; range.shots++; if (W.mag && W.mag <= Math.max(1, Math.round(G.mag * .1)) && !MODE.practice && S.lowTick !== false) SND.low(); const P = player, hitsOn = new Map(); let aimDir = fromAngles(P.yaw, P.pitch), o = camera.position.clone(); // (SND.low: the last tenth of the magazine ticks, as the counter turns red)
   let first = null; const gf = GFX[G.id] || GFX.ar, pel = [];
   for (let i = 0; i < G.pellets; i++) { // shotguns fire 10 pellets; everything else fires 1
-    const dir = coneDir(aimDir, (currentSpread() + G.pelletSpread) * DEG / 2), hit = resolveShot(o, dir, P);
+    const dir = coneDir(aimDir, (currentSpread() + G.pelletSpread) * DEG / 2), hit = resolveShot(o, dir, P, 220, PEN[G.id] || 0);
     first ||= hit; if (i && i <= (gf.pellets || 0)) pel.push(hit.point);
+    if (hit.wallT != null) { const wp = o.clone().addScaledVector(dir, hit.wallT); decal(wp, hit.wallN); burst(wp, hit.wallN, hit.wallSurf, dir); } // a wallbang: the hole where it went in
     if (hit.target) {
       if (!foe(hit.target, P)) continue;
-      const e = hitsOn.get(hit.target) || { dmg: 0, head: false, point: hit.point, dir, part: hit.part }, d1 = partDmg(G, hit.part) * falloff(hit.t, G); e.dmg += d1; e.head ||= hit.part === 'head';
+      const e = hitsOn.get(hit.target) || { dmg: 0, head: false, point: hit.point, dir, part: hit.part }, d1 = partDmg(G, hit.part) * falloff(hit.t, G) * (hit.through ? PEN_DMG : 1); e.dmg += d1; e.head ||= hit.part === 'head';
       hitsOn.set(hit.target, e); if (hit.target.protectT <= 0) blood(hit.point, dir, clamp(d1 / 32, .45, 1.8), hit.part === 'head');
     } else if (hit.box?.target) { targetHit(hit.box.target, hit.point, hit.t, dir); if (i === 0) burst(hit.point, hit.normal, hit.surf, dir); } // firing range
     else if (hit.normal) { decal(hit.point, hit.normal); burst(hit.point, hit.normal, hit.surf, dir); if (i === 0) SND.impact(hit.surf, hit.point); shotProp(hit.box, hit.point, dir, G.body); }

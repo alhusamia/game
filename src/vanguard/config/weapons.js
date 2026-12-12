@@ -55,3 +55,4 @@ export const statBars = g => ({ Damage: clamp(g.body * g.pellets / 1.1, 0, 100),
   Mobility: clamp((g.move - .8) * 300 + (.45 - g.adsTime) * 120, 0, 100), Control: clamp(100 - g.recoilV * 50 - g.hip.base * 6, 0, 100) });
 export const falloff = (d, g) => d <= g.falloffStart ? 1 : d >= g.falloffEnd ? g.falloffMin : 1 - (1 - g.falloffMin) * (d - g.falloffStart) / (g.falloffEnd - g.falloffStart);
 export const GUN_LV = [10, 25, 50, 100, 200, 400, 800], gunLv = kills => GUN_LV.filter(t => kills >= t).length + 1; // weapon level from its kills (1 to 8)
+export const PEN = { sr: 1.1, lmg: .9, dmr: .8, br: .5 }, PEN_DMG = .6; // wallbangs: cover this thick (m) or thinner is shot through, for this share of the damage

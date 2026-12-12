@@ -2,7 +2,7 @@
 import { SND } from '../audio/sound.js';
 import { FFA, MODE, MODE_ID, foe } from '../config/modes.js';
 import { DIFF, MOVE, RULES } from '../config/tuning.js';
-import { WEAPONS, falloff, partDmg, stats } from '../config/weapons.js';
+import { PEN, PEN_DMG, WEAPONS, falloff, partDmg, stats } from '../config/weapons.js';
 import { S } from '../core/settings.js';
 import { match, view } from '../core/state.js';
 import { DEG, V3, angDiff, clamp, pick, rnd } from '../core/util.js';
@@ -137,8 +137,8 @@ function botFire(b) { // (bots only run on the host when online; netShot shows t
   b.mag--; if (b.mag === 0 && !(MODE.oitc && !(b.ammo > 0))) b.reloadT = G2.reloadTac;
   const o = eye(b), aim = fromAngles(b.yaw, b.pitch), hitsOn = new Map(); let hit, dir = aim;
   for (let i = 0; i < G2.pellets; i++) {
-    dir = coneDir(aim, (G2.ads.base + 1.6 + G2.pelletSpread) * DEG / 2); const hh = resolveShot(o, dir, b); hit ||= hh;
-    if (hh.target) { const e = hitsOn.get(hh.target) || { dmg: 0, head: false, dir, part: hh.part, point: hh.point }, d1 = partDmg(G2, hh.part) * falloff(hh.t, G2); e.dmg += d1; e.head ||= hh.part === 'head'; hitsOn.set(hh.target, e);
+    dir = coneDir(aim, (G2.ads.base + 1.6 + G2.pelletSpread) * DEG / 2); const hh = resolveShot(o, dir, b, 220, PEN[G2.id] || 0); hit ||= hh;
+    if (hh.target) { const e = hitsOn.get(hh.target) || { dmg: 0, head: false, dir, part: hh.part, point: hh.point }, d1 = partDmg(G2, hh.part) * falloff(hh.t, G2) * (hh.through ? PEN_DMG : 1); e.dmg += d1; e.head ||= hh.part === 'head'; hitsOn.set(hh.target, e);
       if (hh.target !== player && hh.target.protectT <= 0 && foe(hh.target, b)) blood(hh.point, dir, clamp(d1 / 32, .45, 1.8), hh.part === 'head'); } // your own hits: the screen goes red instead
     else if (hh.normal) { burst(hh.point, hh.normal, hh.surf, dir); if (i === 0) SND.impact(hh.surf, hh.point); shotProp(hh.box, hh.point, dir, G2.body); }
   }

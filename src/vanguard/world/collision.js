@@ -102,8 +102,12 @@ export function headAt(c, s = c.h / MOVE.stand) {
   return _head;
 }
 // the future server boundary: (origin, direction, shooter) → authoritative hit result (a server will need its own head pose: headAt reads the drawn model)
-export function resolveShot(o, d, shooter, range = 220) {
+const exitT = (o, d, b) => Math.min(...['x', 'y', 'z'].map(a => d[a] ? Math.max((b.min[a] - o[a]) / d[a], (b.max[a] - o[a]) / d[a]) : Infinity)); // where a ray leaves a box
+export function resolveShot(o, d, shooter, range = 220, pen = 0) { // pen: thickest cover (m) the round goes through
   const hit = worldHit(o, d, range) || { t: range };
+  if (pen && hit.box && !hit.box.target) { const ex = exitT(o, d, hit.box); if (ex - hit.t <= pen + .01) { // thin enough: out the other side, on to whatever is next
+    const far = worldHit(o.clone().addScaledVector(d, ex + .01), d, range - ex); hit.wallT = hit.t; hit.wallN = hit.normal; hit.wallSurf = hit.surf;
+    Object.assign(hit, far ? { t: ex + .01 + far.t, normal: far.normal, surf: far.surf, box: far.box } : { t: range, normal: null, surf: null, box: null }); } }
   for (const c of chars) {
     if (c === shooter || !c.alive) continue;
     const s = c.h / MOVE.stand, px = c.pos.x, pz = c.pos.z, py = c.pos.y;
@@ -114,7 +118,7 @@ export function resolveShot(o, d, shooter, range = 220) {
     if ((t = rayCyl(o, d, px, pz, .21, py, py + .92 * s, hit.t)) !== null) { hit.t = t; part = 'limb'; }
     if (part) { hit.target = c; hit.part = part; hit.normal = null; }
   }
-  hit.point = o.clone().addScaledVector(d, hit.t);
+  hit.point = o.clone().addScaledVector(d, hit.t); hit.through = hit.wallT != null && !!hit.target; // (a target behind the wall it went through)
   return hit;
 }
 export function coneDir(dir, half) {
