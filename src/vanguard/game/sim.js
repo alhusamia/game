@@ -46,7 +46,7 @@ export function step(h) {
   commsStep(h);
   for (const c of chars) {
     if (NET.client) { if (c.isPlayer) { if (c.alive) { c.protectT -= h; playerStep(h); } } else netFollow(c, h); continue; } // a friend runs only their own soldier
-    if (!c.alive) { if (match.state === 'live' && MODE_ID !== 'sd' && (c.respawnT -= h) <= 0) spawn(c); continue; }
+    if (!c.alive) { if (match.state === 'live' && MODE_ID !== 'sd' && !c.bench && !(MODE.surv && c.isPlayer) && (c.respawnT -= h) <= 0) spawn(c); continue; }
     c.protectT -= h;
     c.isPlayer ? playerStep(h) : c.remote ? netRemote(c, h) : botStep(c, h);
   }

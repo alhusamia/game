@@ -28,7 +28,7 @@ const DROP = { geo: new THREE.BoxGeometry(.4, .25, .3), mat: null }; // Scavenge
 export const hardcore = () => !!S.hc && !NET.on && !MODE.practice, hsOnly = () => !!S.hsOnly && !NET.on && !MODE.practice, grav = () => MOVE.gravity * (S.lowGrav && !NET.on && !MODE.practice ? .35 : 1); // (grav: Low gravity, an offline match option) // offline only: online the host's rules would differ from the friends'
 export function startMatch() {
   Object.assign(match, { taken: 0, afterlife: 0, close: 0, blind: 0, buzz: 0, noscope: 0, pblank: 0, ksUsed: {}, ggLv: 0, comeback: 0, avenger: 0, air: 0, hhunt: 0, qscope: 0, colla: 0, shotId: 0, kShot: -1, wbang: 0, bull: 0, arson: 0, sticky: 0, hsRun: 0, dry: 0, avenge: null }); // this match's medals (Records), deaths since your last kill, who just killed a teammate
-  match.time = 0; match.timeLeft = MODE.practice ? Infinity : NET.on ? RULES.timeLimit : (LENGTHS[S.len] ?? LENGTHS[1]) * 60; match.score = [0, 0]; match.down = 0; match.overtime = false; match.firstKill = null; match.gunH = {}; match.vic = {}; match.byK = {}; match.bestLife = 0; match.dmg = 0; match.longshots = 0; match.clutches = 0; match.nemesis = null; match.revenge = 0; match.longest = 0; match.multi = 0; match.lastKillT = null; match.bestMulti = 0; match.hsRow = match.bestHsRow = 0; match.aceR = -1; match.deathsLog = []; match.myLog = []; match.gunK = {}; match.dailyShown = false; match.shots = match.hits = 0; match.gunS = {}; view.pings = []; match.paused = false;
+  match.time = 0; match.timeLeft = MODE.practice || MODE.surv ? Infinity : NET.on ? RULES.timeLimit : (LENGTHS[S.len] ?? LENGTHS[1]) * 60; match.score = [0, 0]; match.down = 0; match.overtime = false; match.firstKill = null; match.gunH = {}; match.vic = {}; match.byK = {}; match.bestLife = 0; match.dmg = 0; match.longshots = 0; match.clutches = 0; match.nemesis = null; match.revenge = 0; match.longest = 0; match.multi = 0; match.lastKillT = null; match.bestMulti = 0; match.hsRow = match.bestHsRow = 0; match.aceR = -1; match.deathsLog = []; match.myLog = []; match.gunK = {}; match.dailyShown = false; match.shots = match.hits = 0; match.gunS = {}; view.pings = []; match.paused = false;
   for (const c of chars) { Object.assign(c, { kills: 0, deaths: 0, assists: 0, headshots: 0, best: 0, caps: 0, tags: 0, denies: 0, pingGoal: null, alive: false, slot: Math.floor(rnd(0, 3)), firedT: -99, hurtT: -99, hurtBy: null, lastSeen: null, lastSeenT: -99 }); c.pos.set(999, 0, 999); } // nothing carries over from the last match
   firstCard(); document.body.classList.toggle('hc', hardcore()); // (style.css hides the minimap, health, ammo and crosshair)
   MODE.base ??= MODE.limit; if (MODE.duel) MODE.limit = [5, 10, 20].includes(S.duelTo) ? S.duelTo : 10; // 1v1 Duel: the kill target picked on the Play sheet
@@ -41,7 +41,7 @@ export function startMatch() {
     if (c.mesh) { const u = c.mesh.userData; scene.remove(u.gun); u.gun = botRifle(c.wid); u.gunId = c.wid; scene.add(u.gun); }
   }
   resetStreaks(); clearFx(); clearNades(); resetSpawns(); resetProps(NET.on); loadEfk();
-  if (!NET.client) for (const c of chars) spawn(c, true); // (online, a friend's soldiers appear as the host places them)
+  if (!NET.client) for (const c of chars) if (!c.bench) spawn(c, true); // (online, a friend's soldiers appear as the host places them)
   else { resetWeapon(); clientStarted(); } // a friend: the class's gun in hand now (the host's spawn can come after this game's countdown starts; without one the view had no gun to draw)
   $('feed').innerHTML = ''; $('hud').classList.remove('nohud'); $('center').innerHTML = ''; $('board').classList.add('hidden');
   match.state = 'countdown'; match.countdown = 3.999; match.lastCount = 4;
@@ -91,6 +91,7 @@ export function kill(v, k, head, src, aimed) { // aimed: the victim's model alre
   hostKill(v, k, head, src); // (after the model has the hit: the event carries it)
   k.kills++; if (head) k.headshots++;
   if (MODE.inf && v.team === 0) infect(v); // killed (or killed themselves): back as infected
+  if (MODE.surv && !v.isPlayer) v.bench = true; // Survival: out until a later wave
   if (!NET.on && !MODE.practice && k !== v && (v.isPlayer || k.isPlayer) && Math.random() < .25) { const b = v.isPlayer ? k : v; setTimeout(() => b.name && showChat(b, 0, pick(v.isPlayer ? TAUNT : GRUMBLE)), 900); } // bots talk back now and then
   if (MODE.gg && src === 'knife' && v !== k && v.kills > 0) { v.kills--; if (v.isPlayer) { match.ggLv = v.kills; banner(`SET BACK · ${WEAPONS[LADDER[v.kills]].name.toUpperCase()}`, true); } else if (!v.remote) v.wid = LADDER[v.kills]; feedNote(v, 'was knifed back a gun'); } // Gun Game: a knife kill costs the victim a gun
   if (MODE.oitc && k !== v && !src) { if (k.isPlayer) W.reserve++; else { k.ammo = (k.ammo || 0) + 1; if (k.mag <= 0) k.reloadT = .6; } } // a gun kill earns a bullet back

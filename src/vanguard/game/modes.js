@@ -1,7 +1,7 @@
 // Mode rules at runtime: win checks, Domination flags, the Hardpoint zone, Kill Confirmed tags, bot objectives.
 import * as THREE from 'three';
 import { SND } from '../audio/sound.js';
-import { FFA, MODE, MODE_ID } from '../config/modes.js';
+import { FFA, MODE, MODE_ID, foe } from '../config/modes.js';
 import { HILL_ORDER, holder, isOver, roundOutcome, tied as isTied, won } from '../config/match-rules.js';
 import { match, view } from '../core/state.js';
 import { S } from '../core/settings.js';
@@ -88,6 +88,7 @@ export function resetMode() {
   for (const f of FLAGS) { Object.assign(f, { owner: -1, capTeam: -1, prog: 0 }); flagColor(f); } DOM.acc = 0;
   if (HILLS.length) { setHill(0); HILL.acc = HILL.dz = 0; }
   if (MODE.sharp) { match.sharpGun = pick(SHARP); match.sharpT = 45; }
+  for (const c of chars) c.bench = !!MODE.surv && !c.isPlayer; if (MODE.surv) { match.wave = 0; match.waveT = 3; match.overT = 2.5; } // Survival: everyone sits out until their wave
   if (MODE.inf) { match.infMe = false; for (const c of chars) { c.team = 0; if (c.mesh) retint(c.mesh, 0); } const bots = chars.filter(c => !c.isPlayer); for (let i = 0; i < Math.max(1, Math.round(chars.length / 6)); i++) infect(bots.splice(Math.floor(rnd(0, bots.length)), 1)[0], true); } // (2 of 12 start infected)
   if (SDM) { Object.assign(SD, { att: Math.random() < .5 ? 0 : 1, round: 0, post: 0, hist: [], clutchR: -1 }); newRound(); }
 }
@@ -106,7 +107,14 @@ const SHARP = ['ar', 'br', 'smg', 'smg2', 'lmg', 'dmr', 'sr', 'sg']; // Sharpsho
 export function infect(c, first) { // Infected: c joins the infected (knife only from their next life)
   c.team = 1; if (c.mesh) retint(c.mesh, 1); if (c.isPlayer) { match.infMe = true; banner('YOU ARE INFECTED', true); } else { c.wid = 'pistol'; if (first) c.mag = 0; }
 }
+function survStep(h) { // Survival: the next wave once this one is down; your death ends it
+  if (!player.alive) { if ((match.overT -= h) <= 0) endMatch(); return; }
+  const foes = chars.filter(c => foe(c, player)); if (foes.some(c => !c.bench) || (match.waveT -= h) > 0) return;
+  match.wave++; match.waveT = 4; match.score[0] = match.wave - 1; player.hp = 100; banner(`WAVE ${match.wave}`); SND.click();
+  for (const c of foes.slice(0, Math.min(foes.length, match.wave + 1))) { c.bench = false; spawn(c); }
+}
 export function modeStep(h) {
+  if (MODE.surv) return survStep(h);
   if (MODE.inf) { const n = chars.filter(c => c.team === 0).length; match.score[0] = n; match.score[1] = chars.length - n; if (!n && match.state === 'live') endMatch(); } // score: survivors vs infected
   if (MODE.sharp && !NET.client && (match.sharpT -= h) <= 0) { match.sharpT = 45; const g = match.sharpGun = pick(SHARP.filter(x => x !== match.sharpGun)); banner(`NEW GUN · ${WEAPONS[g].name.toUpperCase()}`); SND.click(); // everyone at once, full ammo
     for (const c of chars) if (c.isPlayer) { if (c.alive) ggNext(g); } else { c.wid = g; if (c.alive) { botSwap(c, g); c.mag = c.G.mag; } } }
