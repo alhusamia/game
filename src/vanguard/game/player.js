@@ -1,6 +1,7 @@
 // Player movement and actions per simulation step.
 import { takeDrop } from './pickups.js';
 import { NET } from '../net/net.js';
+import { torch } from '../world/maps.js';
 import { SND, noise, tone } from '../audio/sound.js';
 import { MOVE, RULES } from '../config/tuning.js';
 import { addPing, match, view } from '../core/state.js';
@@ -104,6 +105,7 @@ export function playerStep(h) {
   if (W.switchT > 0) { W.switchT -= h; if (!W.swapped && W.switchT <= W.switchDur / 2) { W.swapped = true; equip(W.switchTo); SND.handle(G.id, 'in'); } if (W.switchT < 0) W.switchT = 0; }
   rangeStep(tap); // firing range controls (B / N)
   if (live && (tap('Digit3') || W.firing && SLOT.every(s => !s.mag && !s.reserve))) startMelee(); // knife (or fire with nothing left in any gun: Infected, Knives)
+  if (live && tap('KeyH') && torch) { view.nvg = !view.nvg; tone(view.nvg ? 1800 : 900, .08, { type: 'square', vol: .05 }); } // Night: goggles on / off (the flashlight goes off while they're on)
   if (live && tap('KeyE') && !takeDrop()) throwBack(); // a gun on the floor, else an enemy frag at your feet // (an enemy frag at your feet)
   if (live && tap('Digit4')) startThrow(lethal()); // lethal grenade (the class's: frag or semtex)
   if (live && tap('Digit5') && has('stim')) { if (W.smoke > 0 && P.hp < 100 && !NET.client && W.grenT <= 0) { W.smoke--; P.hp = 100; view.hurtT = 0; tone(520, .12, { to: 900, type: 'triangle', vol: .14 }); noise(.25, { freq: 3000, to: 1200, vol: .08 }); } } // Stim: back to full health at once (one per life)
