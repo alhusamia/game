@@ -1,6 +1,7 @@
 // Frag grenades (key 4 by default): pull the pin, overarm throw, the grenade bounces off walls and floors, the fuse runs from the throw (hold the key to cook it: the fuse runs in your hand, and goes off there after 3 s),
 // then a blast that hurts everyone in sight of it (harder the closer), with fire, smoke and a scorch.
 // Smoke grenade (key 5 by default, one per life): same throw, pops after a short fuse into a cloud that eyes can't see through (collision.js seen).
+import * as THREE from 'three';
 import { SND } from '../audio/sound.js';
 import { GRENADE, SMOKE } from '../config/tuning.js';
 import { S } from '../core/settings.js';
@@ -23,14 +24,14 @@ import { nadeBody, nadeGone, nadeRead } from '../world/props.js';
 export const nades = [];
 const nv = new V3();
 const R = .06; // collision radius of the grenade body
-const STOCK = { frag: 'gren', semtex: 'gren', smoke: 'smoke', stun: 'smoke' }; const FUSE = { semtex: 2.5, smoke: SMOKE.fuse, stun: SMOKE.fuse }; // W field holding each kind's count
+const STOCK = { frag: 'gren', semtex: 'gren', tknife: 'gren', smoke: 'smoke', stun: 'smoke' }; const FUSE = { tknife: 5, semtex: 2.5, smoke: SMOKE.fuse, stun: SMOKE.fuse }; // W field holding each kind's count
 export function startThrow(kind = 'frag') {
   if (W[STOCK[kind]] <= 0 || W.grenT > 0 || W.switchT > 0 || W.meleeT > 0 || !player.alive) return;
   W.grenKind = kind; W.grenT = GRENADE.time; W.grenPin = W.grenOut = false; W.cook = 0; W.reloadT = 0; W.firing = false;
 }
 export function addNade(o, vel, by, visual = false, kind = 'frag', fuse = FUSE[kind] ?? GRENADE.fuse) { // visual: someone else's throw shown here; its damage is decided by the thrower's game and the host
-  const mesh = makeGrenade(false, kind === 'smoke'); mesh.position.copy(o); mesh.castShadow = true; scene.add(mesh);
-  const spin = new V3(rnd(-12, 12), rnd(-6, 6), rnd(-12, 12)), body = visual || kind === 'semtex' ? null : nadeBody(o, vel, spin); // offline: a Jolt body (null online / before Jolt is in)
+  const mesh = kind === 'tknife' ? knifeMesh() : makeGrenade(false, kind === 'smoke'); mesh.position.copy(o); mesh.castShadow = true; scene.add(mesh);
+  const spin = new V3(rnd(-12, 12), rnd(-6, 6), rnd(-12, 12)), body = visual || kind === 'semtex' || kind === 'tknife' ? null : nadeBody(o, vel, spin); // offline: a Jolt body (null online / before Jolt is in)
   nades.push({ pos: o.clone(), vel: vel.clone(), spin, fuse, by, mesh, quiet: 0, visual, body, kind });
 }
 const inside = p => p.y < R || boxes.some(b => p.x > b.min.x - R && p.x < b.max.x + R && p.y > b.min.y - R && p.y < b.max.y + R && p.z > b.min.z - R && p.z < b.max.z + R);
@@ -41,7 +42,7 @@ export function grenadeStep(h) {
     if (!W.grenPin && pr >= .22) { W.grenPin = true; SND.grenade?.('pin'); }
     if (!W.grenOut && (pr >= GRENADE.releaseAt || cooked)) {
       W.grenOut = true; W[STOCK[W.grenKind]]--; const P = player, d = fromAngles(P.yaw, P.pitch), right = new V3(Math.cos(P.yaw), 0, -Math.sin(P.yaw)), o = eye(P).addScaledVector(d, .45).addScaledVector(right, .18).add(new V3(0, .05, 0));
-      const vel = cooked ? new V3() : d.clone().multiplyScalar(GRENADE.speed).add(new V3(0, GRENADE.up, 0)).add(P.vel.clone().multiplyScalar(.5)); // cooked too long: it goes off in your hand
+      const tk = W.grenKind === 'tknife', vel = cooked ? new V3() : d.clone().multiplyScalar(tk ? 28 : GRENADE.speed).add(new V3(0, tk ? .6 : GRENADE.up, 0)).add(P.vel.clone().multiplyScalar(.5)); // cooked too long: it goes off in your hand
       const fuse = FUSE[W.grenKind] ?? Math.max(0, GRENADE.fuse - W.cook); if (cooked) W.grenT = 0;
       addNade(o, vel, P, false, W.grenKind, fuse); netNade(o, vel, W.grenKind, P, fuse); // online: the others see the same throw
       SND.grenade?.('spoon');
@@ -56,15 +57,18 @@ export function grenadeStep(h) {
     }
     if (n.stuck) { if (n.on) n.pos.copy(n.on.pos).add(n.off); n.mesh.position.copy(n.pos); if (n.fuse <= 0) { pop(n); nades.splice(i, 1); } continue; } // semtex: stays where it stuck (on a person: rides along)
     if (n.kind === 'semtex') { const c = chars.find(c => c.alive && c !== n.by && chest(c).distanceTo(n.pos) < .6); if (c) { n.stuck = true; n.on = c; n.off = n.pos.clone().sub(c.pos); SND.grenade?.('bounce', n.pos, 3); if (n.by === player) banner('STUCK!'); else if (c === player) banner('SEMTEX ON YOU', true); continue; } }
+    if (n.kind === 'tknife') { const end = n.pos.clone().addScaledVector(n.vel, h), c = chars.find(c => c.alive && c !== n.by && (segDist(n.pos, end, chest(c)) < .45 || segDist(n.pos, end, eye(c)) < .3)); // a thrown knife: the first person on its path this frame
+      if (c) { if (!n.visual) damage(c, 200, n.by, segDist(n.pos, end, eye(c)) < .3, 'tknife', undefined, n.vel.clone().setY(0).normalize()); scene.remove(n.mesh); nades.splice(i, 1); continue; }
+      n.mesh.lookAt(end); }
     n.vel.y -= 16 * h;
     for (const ax of ['x', 'y', 'z']) { // move one axis at a time; bounce off whatever it hits (floors and walls lose most of the speed)
       const old = n.pos[ax]; n.pos[ax] += n.vel[ax] * h;
-      if (inside(n.pos)) { n.pos[ax] = old; const v = Math.abs(n.vel[ax]); if (n.kind === 'semtex') { n.stuck = true; n.vel.set(0, 0, 0); SND.grenade?.('bounce', n.pos, v); break; }
+      if (inside(n.pos)) { n.pos[ax] = old; const v = Math.abs(n.vel[ax]); if (n.kind === 'semtex' || n.kind === 'tknife') { n.stuck = true; n.vel.set(0, 0, 0); SND.grenade?.('bounce', n.pos, v); break; }
         n.vel[ax] *= ax === 'y' ? -.32 : -.42; if (ax === 'y') { n.vel.x *= .6; n.vel.z *= .6; n.spin.multiplyScalar(.6); }
         if (v > 1.6 && n.quiet <= 0) { SND.grenade?.('bounce', n.pos, v); n.quiet = .08; } }
     }
     if (Math.abs(n.vel.y) < .6 && inside(n.pos.clone().setY(n.pos.y - .03))) { const f = Math.pow(.12, h); n.vel.x *= f; n.vel.z *= f; n.spin.multiplyScalar(f); } // rolling on the ground slows it
-    n.mesh.position.copy(n.pos); n.mesh.rotation.x += n.spin.x * h; n.mesh.rotation.y += n.spin.y * h; n.mesh.rotation.z += n.spin.z * h;
+    n.mesh.position.copy(n.pos); if (n.kind !== 'tknife') { n.mesh.rotation.x += n.spin.x * h; n.mesh.rotation.y += n.spin.y * h; n.mesh.rotation.z += n.spin.z * h; }
     if (n.fuse <= 0) { pop(n); nades.splice(i, 1); }
   }
   for (let i = smokes.length - 1; i >= 0; i--) { // clouds: swell, hold, thin out (r is what blocks sight)
@@ -76,11 +80,14 @@ export function grenadeStep(h) {
   const el = $('gcount'); if (el) { const t = (`● `.repeat(W.gren) + (W.smoke > 0 ? '◌' : '')).trim(); if (el.textContent !== t) el.textContent = t; }
 }
 function pop(n) { // the fuse runs out: a frag goes off; a smoke canister stays where it lies and pours out its cloud
+  if (n.kind === 'tknife') { scene.remove(n.mesh); return; } // (a knife stuck in a wall just goes)
   if (n.kind === 'stun') { stun(n); scene.remove(n.mesh); return; }
   if (n.kind !== 'smoke') { blast(n); scene.remove(n.mesh); return; }
   const at = n.pos.clone().setY(Math.max(0, n.pos.y - .05)); SND.grenade?.('hiss', at);
   smokes.push({ at, t: 0, r: 0, mesh: n.mesh, sprites: !smokeCloud(at), puffT: 0 });
 }
+const segDist = (a, b, p) => { const ab = b.clone().sub(a), t = clamp(p.clone().sub(a).dot(ab) / (ab.lengthSq() || 1), 0, 1); return a.clone().addScaledVector(ab, t).distanceTo(p); };
+let KGEO, KMAT; const knifeMesh = () => new THREE.Mesh(KGEO ??= new THREE.BoxGeometry(.03, .012, .26), KMAT ??= new THREE.MeshStandardMaterial({ color: 0x2b2d30, metalness: .7, roughness: .35 })); // a small dark blade, lookAt lines it up with its flight
 function stun(n) { // a bang and a flash, no damage: enemies in sight of it within 10 m are slowed (you're stunned by what you see here; bots only by the thrower's own copy)
   const at = n.pos.clone().setY(Math.max(.08, n.pos.y)); explosion(at, .25); SND.grenade?.('boom', at);
   for (const c of chars) {

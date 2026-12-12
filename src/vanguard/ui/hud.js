@@ -91,7 +91,7 @@ export function updateHUD(dt) {
   { const st = view.steps = (view.steps || []).filter(s => match.time - s.t < 1).slice(-4); [...$('stepMarks').children].forEach((el, i) => { const s = st[i]; el.style.opacity = s ? (1 - (match.time - s.t)).toFixed(2) : '0'; if (s) el.style.transform = `rotate(${-angDiff(Math.atan2(-(s.p.x - P.pos.x), -(s.p.z - P.pos.z)), P.yaw)}rad) translateY(-120px)`; }); } // footstep marks: one per heard step, fading over 1 s
   view.hitT -= dt; put('hitm', 'opacity', view.hitT > 0 ? '1' : '0'); put('hitm', 'transform', `scale(${(view.hitT > .06 ? 1.15 : 1) * (S.xHitSize ?? 100) / 100})`); // (Settings → Crosshair → Hitmarker size)
   { let near = null, nd = GRENADE.radius; // grenade warning: the nearest live frag in blast range that isn't a teammate's, shown on a ring around the crosshair
-    for (const n of nades) { const d = n.kind === 'frag' && n.by && (n.by === P || foe(n.by, P)) ? n.pos.distanceTo(P.pos) : 99; if (d < nd) { nd = d; near = n; } }
+    for (const n of nades) { const d = (n.kind === 'frag' || n.kind === 'semtex') && n.by && (n.by === P || foe(n.by, P)) ? n.pos.distanceTo(P.pos) : 99; if (d < nd) { nd = d; near = n; } }
     put('nadeWarn', 'opacity', near && P.alive ? op(.55 + .45 * (1 - nd / GRENADE.radius)) : '0');
     if (near) { const a = -angDiff(Math.atan2(-(near.pos.x - P.pos.x), -(near.pos.z - P.pos.z)), P.yaw), b = $('nadeWarn').firstChild; b.style.transform = `rotate(${a}rad)`; b.firstChild.style.transform = `rotate(${-a}rad)`; } } // (the icon itself stays upright)
   const arrows = $('dmgDir').children; for (let i = 0; i < arrows.length; i++) { const d = DIRS[i], s = arrows[i].style; // (bearing from you to the hit's source, against where you face now)
@@ -144,7 +144,7 @@ export function updateHUD(dt) {
   }
   if (P.alive && !view.wasAlive) view.nemT = match.time; view.wasAlive = P.alive; const nm = match.nemesis; // for 5 s after you respawn, a ring marks whoever killed you last
   if (nm?.alive && foe(nm, P) && match.time - view.nemT < 5) { const x = mx(nm.pos.x), z = mz(nm.pos.z); mm.strokeStyle = mm.fillStyle = '#EF4444'; mm.lineWidth = 1.5; mm.beginPath(); mm.arc(x, z, 5 + Math.sin(match.time * 8), 0, 7); mm.stroke(); mm.beginPath(); mm.arc(x, z, 2.5, 0, 7); mm.fill(); }
-  for (const n of nades) if (n.kind === 'frag' && match.time % .4 < .28) { mm.fillStyle = '#F59E0B'; mm.beginPath(); mm.arc(mx(n.pos.x), mz(n.pos.z), 2.2, 0, 7); mm.fill(); } // live frag grenades, blinking
+  for (const n of nades) if ((n.kind === 'frag' || n.kind === 'semtex') && match.time % .4 < .28) { mm.fillStyle = '#F59E0B'; mm.beginPath(); mm.arc(mx(n.pos.x), mz(n.pos.z), 2.2, 0, 7); mm.fill(); } // live frag grenades, blinking
   for (const b of KS.bombs) { mm.strokeStyle = '#EF4444'; mm.beginPath(); mm.arc(mx(b.pos.x), mz(b.pos.z), KSR.airRadius * MMS, 0, 7); mm.stroke(); }
   for (const f of FLAGS) { const fx = mx(f.pos.x), fz = mz(f.pos.z); mm.fillStyle = f.owner < 0 ? '#F2F3F5' : TEAMCOL[f.owner]; mm.font = '700 10px Inter, system-ui, sans-serif'; mm.textAlign = 'center'; mm.textBaseline = 'middle';
     mm.globalAlpha = .35; mm.beginPath(); mm.arc(fx, fz, 7, 0, 7); mm.fill(); mm.globalAlpha = 1; mm.fillText(f.n, fx, fz + .5); }
