@@ -27,6 +27,7 @@ addEventListener('keydown', e => {
   if (!c) return;
   const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
   if (!e.repeat && !typing) press(c, true);
+  if (c === 'KeyG' && !e.repeat && !typing && inMatch() && S.mapToggle) view.bigMap = !view.bigMap; // Settings → Big map: toggle
   if (c === 'KeyU' && !e.repeat && !typing && inMatch()) $('hud').classList.toggle('nohud'); // a clean view (the next match starts with it shown)
   if (c === 'KeyM' && !e.repeat && !typing) banner(toggleMute() ? 'SOUND OFF · M TO TURN BACK ON' : 'SOUND ON');
 });

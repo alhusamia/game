@@ -25,6 +25,7 @@ const SET_ROWS = [
   ['musicVol', 'Music volume', 'The menu music and the match-end jingles, on top of Menu & cues volume', 0, 1, .05],
   ['bgMute', 'Mute in background', 'No sound while the game\'s tab is hidden or the window is minimised'],
   ['hitSnd', 'Hit sound', 'The sound when your shot lands', { classic: 'Classic', tick: 'Sharp tick', pop: 'Soft pop', off: 'Off' }],
+  ['hitVol', 'Hit sound volume', 'How loud the hit and kill sounds are (%)', 0, 200, 10],
   ['lowTick', 'Low ammo tick', 'A quiet tick with each shot from the last tenth of a magazine'],
   'Movement & weapons', // (a heading)
   ['boardToggle', 'Toggle scoreboard', 'Press the scoreboard key once to show it and again to hide it, instead of holding it'],
@@ -52,6 +53,7 @@ const SET_ROWS = [
   ['compass', 'Compass', 'A strip at the top of the screen showing which way you face (north is up on the minimap)'],
   ['mateNames', 'Teammate names', 'Names over teammates within 25 m'],
   ['mmBig', 'Large minimap', 'The minimap at one and a half times the size'],
+  ['mapToggle', 'Big map: toggle', 'The big map key opens and closes the big map, instead of showing it while held'],
   ['mmOp', 'Minimap opacity', 'How solid the minimap is: lower lets you see the game through it (%)', 30, 100, 5],
   ['fps', 'FPS counter', 'Frames per second at the bottom of the screen during a match'],
   ['myKD', 'Your kills · deaths', 'Your kills and deaths this match, in the ammo panel'],

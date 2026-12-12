@@ -53,6 +53,7 @@ fetch(A['sounds/ambience/city-wind.flac']).then(r => r.arrayBuffer()).then(a => 
 let ambOn = false; const AMB = .45;
 export function setAmbience(on) { if (on === ambOn) return; ambOn = on; amb.gain.cancelScheduledValues(AC.currentTime); amb.gain.setTargetAtTime(on ? AMB : 0, AC.currentTime, on ? .8 : .25); }
 export function duckAmbience() { if (!ambOn) return; const t = AC.currentTime; amb.gain.cancelScheduledValues(t); amb.gain.setTargetAtTime(AMB * .4, t, .01); amb.gain.setTargetAtTime(AMB, t + .08, .5); }
+const hitBus = AC.createGain(); hitBus.connect(sfx); // hit sounds go through here (Settings → Hit sound volume)
 export const audio = { AC, master, sfx, verb }; // weapon voices (guns.js) and dev recording build on these
 let muted = false; export const toggleMute = () => { muted = !muted; applyVolume(); return muted; }; // M: mute for this visit (not saved)
 export const applyVolume = () => { master.gain.value = (document.hidden && S.bgMute) || muted ? 0 : S.volume; // Settings → Mute in background: silent while the tab is hidden or minimised
@@ -126,13 +127,13 @@ export const SND = {
     const rel = angDiff(Math.atan2(-(pos.x - camera.position.x), -(pos.z - camera.position.z)), player.yaw); this.flesh(dmg, d, false, -Math.sin(rel) * .8, .55 * (1 - d / 45));
   },
   hit(kind) {
-    if (S.hitSnd === 'off') return; // Settings: Hit sound
-    if (S.hitSnd === 'pop' && kind === 'body') { tone(900, .045, { to: 520, type: 'sine', vol: .1 }); return; } // a low soft pop instead of the buzz
-    if (S.hitSnd === 'tick' && kind === 'body') { tone(4200, .018, { type: 'sine', vol: .09 }); noise(.012, { freq: 7000, type: 'highpass', vol: .06 }); return; } // a short bright click instead of the buzz
-    if (kind === 'headkill') { tone(3400, .2, { type: 'triangle', vol: .14 }); tone(5100, .12, { type: 'sine', vol: .06 }); noise(.03, { freq: 6000, type: 'highpass', vol: .09 }); tone(1600, .05, { type: 'triangle', vol: .11, delay: .06 }); tone(2400, .1, { type: 'triangle', vol: .11, delay: .11 }); tone(95, .22, { to: 50, vol: .3 }); } // the helmet dink, the kill chirp after it, a low thump under both
-    else if (kind === 'kill') { tone(1600, .05, { type: 'triangle', vol: .12 }); tone(2400, .09, { type: 'triangle', vol: .12, delay: .05 }); }
-    else if (kind === 'head') { tone(3400, .16, { type: 'triangle', vol: .13 }); tone(5100, .1, { type: 'sine', vol: .06 }); noise(.03, { freq: 6000, type: 'highpass', vol: .08 }); } // metallic helmet dink: ringing body + overtone + click
-    else tone(2200, .035, { type: 'square', vol: .05 });
+    if (S.hitSnd === 'off') return; hitBus.gain.value = (S.hitVol ?? 100) / 100; // Settings: Hit sound, Hit sound volume
+    if (S.hitSnd === 'pop' && kind === 'body') { tone(900, .045, { to: 520, type: 'sine', vol: .1, bus: hitBus }); return; } // a low soft pop instead of the buzz
+    if (S.hitSnd === 'tick' && kind === 'body') { tone(4200, .018, { type: 'sine', vol: .09, bus: hitBus }); noise(.012, { freq: 7000, type: 'highpass', vol: .06, bus: hitBus }); return; } // a short bright click instead of the buzz
+    if (kind === 'headkill') { tone(3400, .2, { type: 'triangle', vol: .14, bus: hitBus }); tone(5100, .12, { type: 'sine', vol: .06, bus: hitBus }); noise(.03, { freq: 6000, type: 'highpass', vol: .09, bus: hitBus }); tone(1600, .05, { type: 'triangle', vol: .11, delay: .06, bus: hitBus }); tone(2400, .1, { type: 'triangle', vol: .11, delay: .11, bus: hitBus }); tone(95, .22, { to: 50, vol: .3, bus: hitBus }); } // the helmet dink, the kill chirp after it, a low thump under both
+    else if (kind === 'kill') { tone(1600, .05, { type: 'triangle', vol: .12, bus: hitBus }); tone(2400, .09, { type: 'triangle', vol: .12, delay: .05, bus: hitBus }); }
+    else if (kind === 'head') { tone(3400, .16, { type: 'triangle', vol: .13, bus: hitBus }); tone(5100, .1, { type: 'sine', vol: .06, bus: hitBus }); noise(.03, { freq: 6000, type: 'highpass', vol: .08, bus: hitBus }); } // metallic helmet dink: ringing body + overtone + click
+    else tone(2200, .035, { type: 'square', vol: .05, bus: hitBus });
   },
   heart(k) { tone(58, .11, { to: 42, vol: .32 * k, bus: master }); tone(52, .09, { to: 40, vol: .22 * k, delay: .17, bus: master }); }, // lub-dub, under the muffle
   hurt() { tone(120, .12, { to: 70, vol: .25 }); noise(.08, { freq: 600, vol: .15 }); },
