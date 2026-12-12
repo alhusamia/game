@@ -38,6 +38,7 @@ const SET_ROWS = [
   'Screen', // (a heading)
   ['motion', 'Camera motion', 'How much the view bobs, leans and dips as you move (%)', 0, 100, 5],
   ['flash', 'Flashes', 'Brightness of muzzle flashes, explosion light and the killcam flash. Lower it if bright flashes bother you (%)', 0, 100, 5],
+  ['dusk', 'Dusk lighting', 'Play the outdoor maps at sunset: low warm sun, dimmer sky, warmer haze (from the next match)'],
   ['bright', 'Brightness', 'How bright the game looks; raise it if dark corners are hard to read (%)', 70, 140, 5],
   ['blood', 'Blood', 'Blood mist, spatter and pools when someone is hit'],
   ['shake', 'Camera shake', 'Small screen shake when firing and taking damage'],

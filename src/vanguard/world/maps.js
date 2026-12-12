@@ -159,6 +159,7 @@ if (MW > 80) { const e = MW * .65; Object.assign(sun.shadow.camera, { left: -e, 
 // histogram check in docs/plans/2026-12-06-vanguard-aaa.md); fog colour stays each map's own tint
 // vmExp: the exposure everything else is drawn at (gun in hand, menu operator, gunsmith): the old per-map value, so they look as before.
 // render/loop.js switches to exp for the world pass only.
+if (S.dusk && !MAP.indoor) { const L = MAP.light; Object.assign(L, { exp: L.exp * .78, vmExp: (L.vmExp ?? L.exp) * .9, bg: (L.bg ?? .85) * .5, env: (L.env ?? .7) * .6, fog: 0x9a7466, sun: 0xff9550, si: L.si * .8, hemi: .32 }); } // Settings → Dusk lighting
 { const L = MAP.light; renderer.toneMappingExposure = L.vmExp ?? L.exp; if (L.hemi) scene.children.find(o => o.isHemisphereLight).intensity = L.hemi; scene.fog.color.set(L.fog); sun.color.set(L.sun); sun.intensity = L.si;
   if (L.fogNear) [scene.fog.near, scene.fog.far] = [L.fogNear, L.fogFar]; if (L.bg != null) scene.backgroundIntensity = L.bg; if (L.env != null) scene.environmentIntensity = L.env; }
 $('mapTitle').textContent = MAP.name.toUpperCase(); $('loadMode').textContent = MODE.name; $('limitLbl').textContent = MODE.practice ? 'No enemies · no time limit' : `First to ${MODE.limit}`;
