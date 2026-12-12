@@ -6,6 +6,7 @@ import { V3, angDiff, clamp, rnd } from '../core/util.js';
 import { player } from '../game/characters.js';
 import { A, camera } from '../render/scene.js';
 import { S } from '../core/settings.js';
+import { view } from '../core/state.js';
 import { worldHit } from '../world/collision.js';
 
 const { AC, sfx, verb } = audio;
@@ -122,6 +123,7 @@ const _feet = new V3(), DOWN = new V3(0, -1, 0);
 export const underfoot = p => worldHit(_feet.set(p.x, p.y + .3, p.z), DOWN, .6)?.surf; // 'concrete' for the ground
 function footstep(pos, run, vol, opt) { // false while the files load (caller falls back to the synth step)
   const s = underfoot(pos), k = s === 'metal' || s === 'wood' ? s : run ? 'run' : 'walk', b = stepBufs[k]; if (!b) return false;
+  if (view.snowy && k !== s && pos.y < 6) noise(.14, { freq: 3200, to: 1400, type: 'bandpass', q: .7, vol: vol * (run ? 1.6 : 1.2), pan: opt?.pan || 0 }); // Snow: a crunch under the step (outdoor ground)
   sample(b, { vol: vol * (run ? 1.3 : 1), from: (Math.random() * STEP_SLOTS[k] | 0) * .35, dur: .33, rate: run ? 1.05 : 1, ...opt }); return true;
 }
 SND.step = run => { const k = (S.selfStep ?? 100) / 100; if (k) footstep(player.pos, run, .16 * k) || synthStep(run); }; // Settings → Your footsteps

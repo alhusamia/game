@@ -1,6 +1,6 @@
 // Snow: soldiers leave footprints that stay ~25 s (you can follow a track).
 import * as THREE from 'three';
-import { match } from '../core/state.js';
+import { match, view } from '../core/state.js';
 import { chars } from '../game/characters.js';
 import { snow } from '../world/maps.js';
 import { scene } from './scene.js';
@@ -10,6 +10,7 @@ const sole = () => { const c = document.createElement('canvas'); c.width = 32; c
 const mesh = snow ? new THREE.InstancedMesh(new THREE.PlaneGeometry(.11, .26).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x262b33, map: sole(), transparent: true, opacity: .55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), N) : null;
 const born = new Float32Array(N).fill(-99), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1), Y = new THREE.Vector3(0, 1, 0);
 let i = 0, fadeT = 0;
+view.snowy = !!mesh; // (audio/guns.js: footsteps crunch)
 if (mesh) { mesh.frustumCulled = false; mesh.count = N; for (let k = 0; k < N; k++) mesh.setMatrixAt(k, M.makeScale(0, 0, 0)); scene.add(mesh); }
 export function printsStep(dt) {
   if (!mesh) return;
