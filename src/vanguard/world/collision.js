@@ -118,7 +118,7 @@ export function resolveShot(o, d, shooter, range = 220, pen = 0) { // pen: thick
     if ((t = rayCyl(o, d, px, pz, .21, py, py + .92 * s, hit.t)) !== null) { hit.t = t; part = 'limb'; }
     if (part) { hit.target = c; hit.part = part; hit.normal = null; }
   }
-  hit.point = o.clone().addScaledVector(d, hit.t); hit.through = hit.wallT != null && !!hit.target; // (a target behind the wall it went through)
+  hit.point = o.clone().addScaledVector(d, hit.t); if (hit.wallT != null && hit.t < hit.wallT) hit.wallT = null; hit.through = hit.wallT != null && !!hit.target; // (a target behind the wall it went through; one in front of it: no wall involved)
   return hit;
 }
 export function coneDir(dir, half) {

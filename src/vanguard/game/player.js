@@ -49,7 +49,7 @@ export function playerStep(h) {
   { const sc = !!G.scope && W.ads > .7 && P.alive, hold = sc && walkKey && view.breath > 0 && !(view.winded > 0); // scope drift; Shift while scoped holds your breath (4 s, then winded 2 s)
     view.breath = hold ? view.breath - h : Math.min(4, (view.breath ?? 4) + h * .8); if (hold && view.breath <= 0) view.winded = 2; if (view.winded > 0) view.winded -= h;
     const amp = sc ? (hold ? .1 : view.winded > 0 ? 1.8 : 1) * .004 : 0, t = view.driftT = (view.driftT || 0) + h, e = Math.min(1, h * 6);
-    view.dx = (view.dx || 0) + (amp * Math.sin(t * .9) - (view.dx || 0)) * e; view.dy = (view.dy || 0) + (amp * .6 * Math.sin(t * 1.7) - (view.dy || 0)) * e; view.held = hold; }
+    view.dx = (view.dx || 0) + (amp * Math.sin(t * .9) - (view.dx || 0)) * e; view.dy = (view.dy || 0) + (amp * .6 * Math.sin(t * 1.7) - (view.dy || 0)) * e; view.held = hold; view.adsT = W.ads > .3 ? (view.adsT || 0) + h : 0; } // (adsT: how long you've been aiming - Quickscope)
   if (!live || iz <= 0 || W.adsHeld || W.firing) sprintOn = false; else if (S.sprintToggle && (tap('AltLeft') || tap('AltRight'))) sprintOn = !sprintOn; // stopping, aiming or firing ends a toggled sprint
   W.stunT = Math.max(0, (W.stunT || 0) - h);
   if (tap('AltLeft') || tap('AltRight')) { if (match.time - (W.sprTap ?? -9) < .3 && match.time >= (W.tacCd ?? 0)) { W.tacT = 2.5; W.tacCd = match.time + 8.5; } W.sprTap = match.time; } W.tacT = Math.max(0, (W.tacT || 0) - h); // tactical sprint: double-tap sprint for 2.5 s faster (then 6 s to recharge)
