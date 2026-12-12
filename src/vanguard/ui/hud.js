@@ -2,7 +2,7 @@
 import '../world/dressing.js'; // load order: the whole world (incl. dressing) must exist first
 import { nearDrop } from '../game/pickups.js';
 import { WEAPONS } from '../config/weapons.js';
-import { SND, setMuffle } from '../audio/sound.js';
+import { SND, setMuffle, tone } from '../audio/sound.js';
 import { KSR, STREAKS } from '../config/loadouts.js';
 import { FFA, foe } from '../config/modes.js';
 import { GRENADE, RULES } from '../config/tuning.js';
@@ -99,6 +99,7 @@ export function updateHUD(dt) {
     put('aimName', 'text', at ? `${at.name} · ${Math.round(at.pos.distanceTo(P.pos))} m` : ''); put('aimName', 'class', at ? (at.team ? 'tb' : 'ta') : ''); } // ('' falls back to the chosen colour on the page root)
   { const st = view.steps = (view.steps || []).filter(s => match.time - s.t < 1).slice(-4); [...$('stepMarks').children].forEach((el, i) => { const s = st[i]; el.style.opacity = s ? (1 - (match.time - s.t)).toFixed(2) : '0'; if (s) el.style.transform = `rotate(${-angDiff(Math.atan2(-(s.p.x - P.pos.x), -(s.p.z - P.pos.z)), P.yaw)}rad) translateY(-120px)`; }); } // footstep marks: one per heard step, fading over 1 s
   { const ws = has('alert') && P.alive ? chars.filter(b => b.alive && b.target === P && foe(b, P) && match.time - (b.lastSeenT ?? -9) < .25 && Math.abs(angDiff(Math.atan2(-(b.pos.x - P.pos.x), -(b.pos.z - P.pos.z)), P.yaw)) > .7).slice(0, 2) : []; // High Alert: an enemy you aren't facing has you in sight
+    for (const b of ws) { if (match.time - (b.alertT ?? -9) > 4 || match.time < b.alertT) tone(700, .14, { to: 560, type: 'sine', vol: .07 }); b.alertT = match.time; } // a soft two-note warning per new threat (not again while the same one keeps you in sight)
     [...$('alertMarks').children].forEach((el, i) => { const b = ws[i]; el.style.opacity = b ? (.6 + .4 * Math.sin(match.time * 12)).toFixed(2) : '0'; if (b) el.style.transform = `rotate(${-angDiff(Math.atan2(-(b.pos.x - P.pos.x), -(b.pos.z - P.pos.z)), P.yaw)}rad) translateY(-42vh)`; }); }
   view.hitT -= dt; put('hitm', 'opacity', view.hitT > 0 ? '1' : '0'); put('hitm', 'transform', `scale(${(view.hitT > .06 ? 1.15 : 1) * (S.xHitSize ?? 100) / 100})`); // (Settings → Crosshair → Hitmarker size)
   { let near = null, nd = GRENADE.radius; // grenade warning: the nearest live frag in blast range that isn't a teammate's, shown on a ring around the crosshair
