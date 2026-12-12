@@ -48,7 +48,7 @@ const SET_ROWS = [
   ['dusk', 'Dusk lighting', 'Play the outdoor maps at sunset: low warm sun, dimmer sky, warmer haze (from the next match)'],
   ['bright', 'Brightness', 'How bright the game looks; raise it if dark corners are hard to read (%)', 70, 140, 5],
   ['blood', 'Blood', 'Blood mist, spatter and pools when someone is hit'],
-  ['shake', 'Camera shake', 'Small screen shake when firing and taking damage'],
+  ['shake', 'Camera shake', 'Small screen shake when firing, taking damage, at nearby blasts and close thunder'],
   ['dmgNums', 'Damage numbers', 'Show the damage over a target or enemy as you hit them'],
   ['dmgSize', 'Damage number size', 'How big the damage numbers are (%)', 60, 200, 10],
   ['dmgSum', 'Damage numbers add up', 'Quick hits on the same enemy add up into one number instead of one each'],
