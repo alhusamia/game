@@ -1,7 +1,7 @@
 // Class picker and loadout editor.
 import { SND } from '../audio/sound.js';
 import { DEF_CLASSES, LETHALS, PERKS, PERK_SLOTS, STREAKS, classCode, readClassCode } from '../config/loadouts.js';
-import { ATT_SLOTS, PRIMARIES, WEAPONS, allowedAtt, gunLv, statBars, stats, validAtt } from '../config/weapons.js';
+import { ATT_SLOTS, GUN_LV, PRIMARIES, WEAPONS, allowedAtt, gunLv, statBars, stats, validAtt } from '../config/weapons.js';
 import { S, prof, saveS } from '../core/settings.js';
 import { $, pick } from '../core/util.js';
 import { CLASSES, classWeapon, resetWeapon, saveC, unlocked } from '../game/loadout.js';
@@ -65,7 +65,8 @@ function renderEditor() {
     b.onmouseenter = b.onfocus = () => { const a = { ...c.att, [b.dataset.s]: b.dataset.a }; renderStats(c, a); showGun(c.primary, a, c.skin); }; b.onmouseleave = b.onblur = () => { renderStats(c); showGun(c.primary, c.att, c.skin); }; } // hover / focus an option: fitted on the gun, its change on the bars // hover / focus an option: its change on the bars
   if (hasSkins(c.primary)) { // skin: a finish for the gun's furniture (hover to see it on the stand)
     $('loAtt').insertAdjacentHTML('beforeend', `<div class="attrow"><span class="sm">Skin</span><div class="seg skins">${Object.entries(SKINS).map(([k, s]) => { const sw = s.c || [s.sw];
-      return `<button aria-pressed="${(c.skin || 'fde') === k}" data-skin="${k}"><i class="sw" style="background:${sw.length > 1 ? `conic-gradient(${sw.map(x => '#' + x.toString(16).padStart(6, '0')).join(',')})` : '#' + sw[0].toString(16).padStart(6, '0')}"></i>${s.name}</button>`; }).join('')}</div></div>`);
+      const lock = s.lv && !S.allGuns && gunLv(prof.gunK?.[c.primary] || 0) < s.lv; // mastery skins: earned with that gun
+      return `<button aria-pressed="${(c.skin || 'fde') === k}" data-skin="${k}" ${lock ? `disabled title="Reach weapon level ${s.lv} with this gun (${GUN_LV[s.lv - 2]} kills)"` : ''}><i class="sw" style="background:${sw.length > 1 ? `conic-gradient(${sw.map(x => '#' + x.toString(16).padStart(6, '0')).join(',')})` : '#' + sw[0].toString(16).padStart(6, '0')}"></i>${s.name}${lock ? ` · lv ${s.lv}` : ''}</button>`; }).join('')}</div></div>`);
     for (const b of $('loAtt').querySelectorAll('[data-skin]')) { b.onclick = () => { c.skin = b.dataset.skin; SND.click(); saveC(); renderEditor(); $('loAtt').querySelector(`[data-skin="${c.skin}"]`)?.focus(); };
       b.onmouseenter = b.onfocus = () => showGun(c.primary, c.att, b.dataset.skin); b.onmouseleave = b.onblur = () => showGun(c.primary, c.att, c.skin); } }
   renderStats(c); showGun(c.primary, c.att, c.skin);

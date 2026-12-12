@@ -25,7 +25,8 @@ export const hasReal = id => !!loaded[id];
 // skins (per class): a real model's furniture (the tan / olive pixels of its texture, found by hue) recoloured, its shading and wear kept; metal untouched.
 // One colour, or several laid out as a camouflage pattern. Worn by one copy of the gun (its own material), so bots keep the factory finish.
 export const SKINS = { fde: { name: 'Factory FDE', sw: 0xb9a27c }, black: { name: 'Blackout', c: [0x2e2f31] }, green: { name: 'Ranger green', c: [0x4d5541] }, grey: { name: 'Wolf grey', c: [0x5d6064] },
-  arctic: { name: 'Arctic', c: [0xa9aba6] }, woodland: { name: 'Woodland', c: [0x56603e, 0x7a6c46, 0x2f2d25, 0x8c8a64] } };
+  arctic: { name: 'Arctic', c: [0xa9aba6] }, woodland: { name: 'Woodland', c: [0x56603e, 0x7a6c46, 0x2f2d25, 0x8c8a64] },
+  crimson: { name: 'Crimson', c: [0x7a1f1c], lv: 5 }, gold: { name: 'Gold', c: [0xb8860b], lv: 8 } }; // lv: earned at that weapon level (its kills)
 export const hasSkins = id => !!(GUNS[id]?.skins && loaded[id]);
 const factory = {}, skinMats = new Map();
 function factoryMat(id) { if (!(id in factory)) { let m = null; loaded[id]?.traverse(o => { if (!m && o.isMesh && o.material.map) m = o.material; }); factory[id] = m; } return factory[id]; }
