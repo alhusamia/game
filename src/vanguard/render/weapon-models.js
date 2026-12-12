@@ -39,7 +39,7 @@ const TUNED = new Map([[RECV, tune(RECV, { color: new THREE.Color(0x3a3936), met
 const WORN = new Map([[RECV, { col: 0x77797c, metal: .85, rough: .38, amt: .9 }], [POLY, { col: 0x4a4a4c, metal: 0, rough: .4, amt: .5 }], [TAN, { col: 0xc4ae8a, metal: 0, rough: .45, amt: .6 }]].map(([k, w]) => [k, worn(TUNED.get(k), w)]));
 const CARRIER = new THREE.MeshStandardMaterial({ color: 0x5f5f60, metalness: .95, roughness: .28 }); // bolt carrier / barrel hood: bare steel
 const BRASS = new THREE.MeshStandardMaterial({ color: 0xb8893c, metalness: 1, roughness: .28 }), COPPER = new THREE.MeshStandardMaterial({ color: 0xa8623a, metalness: 1, roughness: .3 });
-const HULL = new THREE.MeshStandardMaterial({ color: 0x8e1d18, roughness: .55 }), RUBBER = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: .92, bumpMap: STIPPLE, bumpScale: .8 });
+let LASER; const HULL = new THREE.MeshStandardMaterial({ color: 0x8e1d18, roughness: .55 }), RUBBER = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: .92, bumpMap: STIPPLE, bumpScale: .8 });
 // coated optics: thin-film iridescence gives the green/amber glint of real lens coatings
 const glass = opacity => new THREE.MeshPhysicalMaterial({ color: 0x1c2a36, metalness: 0, roughness: .04, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide,
   iridescence: 1, iridescenceIOR: 1.9, iridescenceThicknessRange: [280, 620], clearcoat: 1, envMapIntensity: 2.2 });
@@ -218,6 +218,7 @@ export function makeWeapon(wid = 'ar', att = {}) {
   if (P.bipod) { for (const sx of [-1, 1]) { part(C(.0042, .0042, .17), BARREL, sx * .012, -.036, front + .1, ROT); part(C(.0062, .0062, .02), RUBBER, sx * .012, -.036, front + .19, ROT); }
     part(B(.03, .012, .02), RECV, 0, -.03, front + .016); }
   if (att.under === 'vgrip') tagged('att', () => part(sideProf([[.016, 0], [-.016, 0], [-.02, -.08], [.012, -.082]], .028, [], .008), POLY, 0, -.026, front + P.hg * .45), 'under');
+  if (att.under === 'laser') tagged('att', () => { part(B(.024, .022, .055), RUBBER, 0, -.03, front + P.hg * .4); part(C(.006, .006, .004), LASER ??= new THREE.MeshStandardMaterial({ color: 0xff2a1a, emissive: 0xff2a1a, emissiveIntensity: 2 }), .005, -.03, front + P.hg * .4 - .028, ROT); }, 'under'); // a laser box, red lens forward
   if (att.under === 'agrip') tagged('att', () => part(sideProf([[.05, 0], [-.03, 0], [-.04, -.03], [.03, -.012]], .03, [], .005), POLY, 0, -.026, front + P.hg * .5), 'under');
   // sights: fixed scope (DMR / sniper), optic, or folding iron sights
   if (WEAPONS[wid].scope) tagged('scope', () => {

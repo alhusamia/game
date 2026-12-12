@@ -32,7 +32,7 @@ export const PRIMARIES = ['ar', 'br', 'smg', 'smg2', 'dmr', 'sr', 'lmg', 'sg'];
 export const ATT = {
   optic: [{ id: 'iron', name: 'Iron sights' }, { id: 'reddot', name: 'Red dot', fx: { adsTime: .05 } }, { id: 'holo', name: 'Holographic', fx: { adsTime: .08, adsFovRatio: -.08 } }],
   barrel: [{ id: 'std', name: 'Standard' }, { id: 'long', name: 'Long', fx: { range: .25, adsTime: .1, move: -.04 } }, { id: 'short', name: 'Short', fx: { range: -.2, adsTime: -.1, move: .04 } }, { id: 'supp', name: 'Suppressor', fx: { range: -.1, adsTime: .05 }, quiet: true }],
-  under: [{ id: 'none', name: 'None' }, { id: 'vgrip', name: 'Vertical grip', fx: { recoilV: -.15, adsTime: .05 } }, { id: 'agrip', name: 'Angled grip', fx: { spread: -.15, adsTime: -.05 } }],
+  under: [{ id: 'none', name: 'None' }, { id: 'vgrip', name: 'Vertical grip', fx: { recoilV: -.15, adsTime: .05 } }, { id: 'agrip', name: 'Angled grip', fx: { spread: -.15, adsTime: -.05 } }, { id: 'laser', name: 'Laser', fx: { spread: -.25 } }],
   ammo: [{ id: 'std', name: 'Standard' }, { id: 'hp', name: 'Hollow point', fx: { range: -.15, dmg: .1 } }, { id: 'fmj', name: 'FMJ', fx: { pen: .45, dmg: -.05 } }], // dmg: body / limb damage; pen: extra cover (m) it goes through
   mag: [{ id: 'std', name: 'Standard' }, { id: 'ext', name: 'Extended', fx: { mag: .5, reload: .15, move: -.02 } }, { id: 'fast', name: 'Fast', fx: { mag: -.1, reload: -.3 } }],
 };

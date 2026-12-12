@@ -10,7 +10,7 @@ import { k, padStep } from '../input/input.js';
 import { chars, eye, player } from '../game/characters.js';
 import { MODE_ID } from '../config/modes.js';
 import { KS, banner } from '../game/killstreaks.js';
-import { G, POSE, W, rifle } from '../game/loadout.js';
+import { G, POSE, W, cur, rifle } from '../game/loadout.js';
 import { H, step } from '../game/sim.js';
 import { GFX, decals, parts, puff, shell, shells, updateFx } from './fx.js';
 import { efkDraw, efkUpdate } from './efk.js';
@@ -22,7 +22,7 @@ import { poseSoldier } from './soldiers.js';
 import { grenadeAnim, inspectAnim, meleeAnim, reloadAnim, reloadCam, switchAnim } from './reload-anim.js';
 import { realOptic, syncReal } from './gun-models.js';
 import { poseArms } from './arms.js';
-import { worldHit } from '../world/collision.js';
+import { resolveShot, worldHit } from '../world/collision.js';
 import { flash, grenadeArm, knifeArm, vm, vmCam, vmFlashLight, vmScene } from './viewmodel.js';
 import { updateHUD } from '../ui/hud.js';
 import { killcamCam, killcamScale } from './killcam.js';
@@ -60,6 +60,7 @@ function adaptRes(dt) {
 // shader warm-up: effect pools, decals, lens parts and their shadow variants stay hidden until first used, and three compiles a shader on first draw —
 // a mid-fight hitch (0.8–4.6 s measured on a cold shader cache). One throwaway render at the start of each match, everything shown and unculled,
 // compiles them all; the real frame is drawn over it in the same task, so it is never seen.
+const LDOT = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xff2a1a, depthTest: false, transparent: true, sizeAttenuation: false, map: (() => { const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'), g = x.createRadialGradient(8, 8, 0, 8, 8, 8); g.addColorStop(0, '#fff'); g.addColorStop(.35, 'rgba(255,60,40,.9)'); g.addColorStop(1, 'rgba(255,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 16, 16); return new THREE.CanvasTexture(c); })() })); LDOT.visible = false; scene.add(LDOT);
 let warmed = false;
 function warmShaders() {
   const undo = [];
@@ -195,6 +196,7 @@ const frame = () => {
     if (!c.alive) continue;
     c.flashT -= dt; const e = c.flashT > 0 ? 0x2a0707 : c.protectT > 0 ? 0x1a3a66 : 0; for (const mt of u.mats) mt.emissive.setHex(e); // hit: a faint warm tint, the blood and flinch do the talking
   }
+  if ((LDOT.visible = G.att?.under === 'laser' && P.alive && W.ads < .5 && !view.tp && !KS.chopper && !KS.missile && cur === 0)) { const d = camera.getWorldDirection(new V3()), t = resolveShot(camera.position, d, P, 60).t; LDOT.visible = t < 60; LDOT.position.copy(camera.position).addScaledVector(d, t - .03); LDOT.scale.setScalar(.014); } // Laser: a red dot where you hip-fire
   if (torch) { torch.visible = P.alive && !KS.chopper && !KS.missile; torch.position.copy(camera.position); camera.getWorldDirection(torch.target.position).multiplyScalar(10).add(camera.position); } // Night: the flashlight follows your aim
   if (snow) { const p = snow.geometry.attributes.position.array, c = camera.position, t = match.time; snow.position.set(c.x, c.y - 5, c.z); for (let i = 0; i < p.length; i += 3) { let y = p[i + 1] - dt * 1.3; if (y < 0) y += 14; p[i + 1] = y; p[i] += Math.sin(t * .9 + i) * dt * .35; } snow.geometry.attributes.position.needsUpdate = true; } // Snow: slow flakes drifting side to side
   if (rain) { const p = rain.geometry.attributes.position.array, c = camera.position; rain.position.set(c.x, 0, c.z); for (let i = 0; i < p.length; i += 6) { let y = p[i + 1] - dt * 16; if (y < 0) y += 18; p[i + 1] = y; p[i + 4] = y - .7; } rain.position.y = c.y - 6; rain.geometry.attributes.position.needsUpdate = true; } // Rain: falling at 16 m/s, wrapping in the box
