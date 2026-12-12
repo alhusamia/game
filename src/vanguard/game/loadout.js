@@ -50,7 +50,7 @@ export function resetWeapon() {
   Object.assign(W, { gren: GRENADE.count, smoke: SMOKE.count, stunT: 0, grenT: 0, meleeT: 0, pull: false, firing: false, adsHeld: false, reloadT: 0, switchT: 0, swapped: true, inspectT: 0, idleT: 0, bloom: 0, shots: 0, burstPitch: 0, returnLeft: 0, kick: 0, slideT: 0 });
   if (MODE.inf && match.infMe || knives()) for (const s of SLOT) s.mag = s.reserve = 0; // infected (or Knives): the knife only
   if (MODE.oitc) { SLOT[0].mag = 1; SLOT[0].reserve = 0; SLOT[1].mag = SLOT[1].reserve = 0; } // One in the Chamber: one bullet, no spare pistol
-  if (lethal() === 'tknife' || lethal() === 'claymore') W.gren = 1;
+  if (lethal() === 'tknife' || lethal() === 'claymore') W.gren = 1; W.gren0 = W.gren; // (Resupply tops it back up to this)
   W.trophy = 1; // Trophy System: one shot a life
   W.mag = SLOT[0].mag; W.reserve = SLOT[0].reserve; equip(0);
   W.switchDur = KSR.switchTime; W.switchT = W.switchDur / 2; SND.handle(G.id, 'in'); // spawn: the gun comes up (the draw half of a swap)
