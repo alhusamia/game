@@ -10,7 +10,7 @@ import { S, prof, saveP, saveS } from '../core/settings.js';
 import { match, view } from '../core/state.js';
 import { $, esc, pick } from '../core/util.js';
 import { chars, player } from '../game/characters.js';
-import { W } from '../game/loadout.js';
+import { ONLY, W } from '../game/loadout.js';
 import { hardcore, startMatch } from '../game/match.js';
 import { DRILLS, drillBest } from '../game/targets.js';
 import { dmgReport, ffaPlace, playerWon, tied } from '../game/modes.js';
@@ -123,6 +123,8 @@ export function toDeploy() {
   for (const b of $('len').children) b.onclick = () => { S.len = +b.dataset.i; saveS(); SND.click(); toDeploy(); $('len').children[S.len]?.focus(); };
   $('hcRow').hidden = MODE.practice; $('hc').innerHTML = ['Off', 'On'].map((t, i) => `<button aria-pressed="${!!S.hc === !!i}" data-i="${i}">${t}</button>`).join(''); // hardcore: triple damage, bare HUD
   for (const b of $('hc').children) b.onclick = () => { S.hc = !!+b.dataset.i; saveS(); SND.click(); toDeploy(); $('hc').children[+S.hc]?.focus(); };
+  $('onlyRow').hidden = MODE.practice || MODE.gg; $('only').innerHTML = [['', 'Your class'], ...Object.entries(ONLY)].map(([id, t]) => `<button aria-pressed="${(S.only || '') === id || (!ONLY[S.only] && !id)}" data-id="${id}">${t}</button>`).join('');
+  for (const b of $('only').children) b.onclick = () => { S.only = b.dataset.id; saveS(); SND.click(); toDeploy(); [...$('only').children].find(x => x.dataset.id === S.only)?.focus(); };
   $('hsRow').hidden = MODE.practice; $('hsOnly').innerHTML = ['Off', 'On'].map((t, i) => `<button aria-pressed="${!!S.hsOnly === !!i}" data-i="${i}">${t}</button>`).join(''); // gun shots count only on the head (bots too)
   for (const b of $('hsOnly').children) b.onclick = () => { S.hsOnly = !!+b.dataset.i; saveS(); SND.click(); toDeploy(); $('hsOnly').children[+S.hsOnly]?.focus(); };
   $('duelRow').hidden = !MODE.duel; // 1v1 Duel: kills to win, and the bot's gun
@@ -136,7 +138,7 @@ export function toDeploy() {
   $('surprise').hidden = NET.on; $('surprise').onclick = () => { S.mode = pick(Object.keys(MODES).filter(id => id !== MODE_ID)); S.map = pick(Object.keys(MAPS).filter(id => !MAPS[id].practice && id !== MAP_ID)); saveS(); SND.click(); sessionStorage.vgPanel = 'pPlay'; location.reload(); }; // a different mode and map (online, the host picks in the room)
   $('modeSel').innerHTML = Object.entries(MODES).map(([id, m]) => `<button class="tile" aria-pressed="${id === MODE_ID}" data-id="${id}"><b>${m.name}</b><span>${m.desc.replace('6v6', `${sz}v${sz}`).replace('12 players', `${sz * 2} players`).replace(`first to ${m.base ?? m.limit}`, `first to ${sz === 3 && ['tdm', 'kc'].includes(id) ? Math.round((m.base ?? m.limit) / 2) : m.base ?? m.limit}`)}</span></button>`).join('');
   for (const b of $('modeSel').children) b.onclick = () => { if (b.dataset.id === MODE_ID) return; if (NET.on) { LOBBY.msg = 'Leave the room to change map or mode.'; LOBBY.err = true; return renderOnline(); } S.mode = b.dataset.id; saveS(); SND.click(); sessionStorage.vgPanel = 'pPlay'; location.reload(); };
-  $('goSum').textContent = `${MODE.name} · ${MAP.name}${MODE.practice ? '' : ` · ${DIFF[S.diff].name} bots${S.hc ? ' · Hardcore' : ''}${S.hsOnly ? ' · Headshots only' : ''}`}`;
+  $('goSum').textContent = `${MODE.name} · ${MAP.name}${MODE.practice ? '' : ` · ${DIFF[S.diff].name} bots${S.hc ? ' · Hardcore' : ''}${S.hsOnly ? ' · Headshots only' : ''}${ONLY[S.only] && !MODE.gg ? ` · ${ONLY[S.only]} only` : ''}`}`;
   renderOnline(); wireSounds();
   if (sessionStorage.vgPanel) { showPanel(sessionStorage.vgPanel); delete sessionStorage.vgPanel; }
   if (sessionStorage.vgDeploy) { delete sessionStorage.vgDeploy; $('deployBtn').onclick(); } // (picked a next map on the results card: straight to the weapon pick) // (back where you were after a map / mode reload)

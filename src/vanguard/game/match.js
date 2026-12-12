@@ -12,7 +12,7 @@ import { match, view } from '../core/state.js';
 import { $, DEG, angDiff, clamp, esc, pick, rnd } from '../core/util.js';
 import { chars, player } from './characters.js';
 import { KS, banner, scorePop, botAirstrike, callUAV, callCUAV, closePicker, endChopper, endMissile, resetStreaks } from './killstreaks.js';
-import { CLASSES, G, MYSTREAKS, W, classWeapon, ggNext, has, resetWeapon, streakCost } from './loadout.js';
+import { CLASSES, G, MYSTREAKS, W, classWeapon, ggNext, has, onlyGun, resetWeapon, streakCost } from './loadout.js';
 import { SD, checkEnd, dropTag, playerWon, resetMode } from './modes.js';
 import { resetSpawns, spawn } from './spawns.js';
 import { clearFx, showDmgDir } from '../render/fx.js';
@@ -37,7 +37,7 @@ export function startMatch() {
   resetMode();
   const GUNS = ['ar', 'ar', 'br', 'smg', 'smg', 'smg2', 'lmg', 'dmr', 'sr', 'sg'], roll = chars.filter(c => !c.isPlayer && c.team === 0).map(() => pick(GUNS)), hand = [[...roll], [...roll, 'ar']]; // team modes: both sides get the same guns (your slot counts as a rifle); random per bot, one side drew three snipers vs rifles and lost the fights 15:46
   for (const c of chars) if (!c.isPlayer && !NET.on) { // bots roll a random loadout each match (online: the host's roster sets them)
-    c.wid = MODE.duel && S.duelGun === 'same' ? classWeapon(CLASSES[S.cls] || CLASSES[0]) : MODE.duel && WEAPONS[S.duelGun] ? S.duelGun : MODE.gg ? LADDER[0] : FFA ? pick(GUNS) : hand[c.team].shift() ?? pick(GUNS); c.G = stats(c.wid); c.mag = c.G.mag; // (duel: the gun picked on the Play sheet)
+    c.wid = MODE.duel && S.duelGun === 'same' ? classWeapon(CLASSES[S.cls] || CLASSES[0]) : MODE.duel && WEAPONS[S.duelGun] ? S.duelGun : MODE.gg ? LADDER[0] : onlyGun() ? onlyGun() : FFA ? pick(GUNS) : hand[c.team].shift() ?? pick(GUNS); c.G = stats(c.wid); c.mag = c.G.mag; // (duel: the gun picked on the Play sheet)
     if (c.mesh) { const u = c.mesh.userData; scene.remove(u.gun); u.gun = botRifle(c.wid); u.gunId = c.wid; scene.add(u.gun); }
   }
   resetStreaks(); clearFx(); clearNades(); resetSpawns(); resetProps(NET.on); loadEfk();
