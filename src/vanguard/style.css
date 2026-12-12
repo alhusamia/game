@@ -220,6 +220,7 @@ tr.me td{background:var(--accent-soft)}
 #firstCard{position:absolute;right:24px;top:50%;transform:translateY(-50%);width:max-content;display:grid;grid-template-columns:auto auto;column-gap:18px;row-gap:4px;padding:12px 16px;border-radius:var(--r-md);background:rgba(11,13,16,.82);border:1px solid var(--border-default);font-size:13px;line-height:1.75;pointer-events:none;transition:opacity .6s}
 #firstCard b{display:inline-block;min-width:22px;padding:0 5px;margin-right:6px;border:1px solid var(--border-default);border-radius:4px;font:600 11px/18px var(--font-mono,monospace);text-align:center}
 body.hc #minimap,body.hc #health,body.hc #ammo,body.hc #cross{display:none} /* hardcore */
+body.photo #hud{display:none} /* photo mode (pause menu): just the picture */
 #fps{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font-size:12px;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000}
 #nadeWarn{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0}#nadeWarn b{position:absolute;left:-17px;top:-127px;width:34px;height:34px;transform-origin:17px 127px;display:grid;place-items:center;border-radius:50%;background:rgba(11,13,16,.75);border:2px solid var(--danger);color:var(--danger)}
 .kf .kd{margin-left:6px;font-size:11px;opacity:.7;font-family:var(--mono,monospace)}

@@ -6,6 +6,7 @@ import { MOVE } from '../config/tuning.js';
 import { S, saveS } from '../core/settings.js';
 import { match, view } from '../core/state.js';
 import { $, V3, clamp, lerp, rnd } from '../core/util.js';
+import { k } from '../input/input.js';
 import { chars, eye, player } from '../game/characters.js';
 import { MODE_ID } from '../config/modes.js';
 import { KS, banner } from '../game/killstreaks.js';
@@ -85,7 +86,9 @@ const frame = () => {
   if (view.specStep && mates.length) view.specC = mates[(mates.indexOf(view.specC) + view.specStep + mates.length) % mates.length]; view.specStep = 0; // Fire / Aim: next / previous teammate
   const mate = mates.includes(view.specC) ? view.specC : (view.specC = mates[0]); // (the one you watched died: the next one)
   view.spec = mate ? mate.name : ''; if (mate) $('death').classList.add('hidden'); // (the killed-by card makes way)
-  if (kcCam) { /* render/killcam.js placed it */ }
+  if (view.photo) { const f = view.photo, s = dt * (k('ShiftLeft') ? 14 : 5), fw = (k('KeyW') ? 1 : 0) - (k('KeyS') ? 1 : 0), rt = (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0); // photo mode: fly the camera
+    f.pos.x += (-Math.sin(f.yaw) * fw + Math.cos(f.yaw) * rt) * s; f.pos.z += (-Math.cos(f.yaw) * fw - Math.sin(f.yaw) * rt) * s; f.pos.y = clamp(f.pos.y + ((k('KeyE') ? 1 : 0) - (k('KeyQ') ? 1 : 0)) * s, .3, 60); camera.position.copy(f.pos); camera.rotation.set(f.pitch, f.yaw, 0); }
+  else if (kcCam) { /* render/killcam.js placed it */ }
   else if (KS.missile && P.alive) { const m = KS.missile; camera.position.copy(m.pos); camera.rotation.set(m.pitch, m.yaw, 0); $('chopInfo').textContent = `${Math.max(0, m.pos.y).toFixed(0)} m · ${W.firing ? 'BOOST' : ''}`; }
   else if (KS.chopper && P.alive) { // on-rails orbit 32 m above Foundry
     const c = KS.chopper; camera.position.set(Math.cos(c.ang) * 24, 32 + Math.sin(c.ang * 2) * 1.5, Math.sin(c.ang) * 20);
@@ -194,7 +197,7 @@ const frame = () => {
   renderer.autoClear = true;
   if (S.gfx) composer.render(dt); else { renderer.render(scene, camera); efkDraw(null); }
   renderer.toneMappingExposure = MAP.light.vmExp ?? MAP.light.exp;
-  if (P.alive && !kcCam && match.state !== 'results' && !scoped && !KS.chopper && !KS.missile) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, vmCam); }
+  if (P.alive && !kcCam && !view.photo && match.state !== 'results' && !scoped && !KS.chopper && !KS.missile) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, vmCam); }
   if (shotWanted) { shotWanted = false; renderer.domElement.toBlob(b => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `vanguard-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); banner('SCREENSHOT SAVED'); }); } // (read straight after drawing, while the frame is still in the buffer)
   updateHUD(dt);
 };

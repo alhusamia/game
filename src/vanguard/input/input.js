@@ -10,6 +10,7 @@ import { G, W } from '../game/loadout.js';
 import { toDeploy } from '../ui/screens.js';
 import { openSettings } from '../ui/settings.js';
 import { NET, leaveRoom } from '../net/sync.js';
+import { camera } from '../render/scene.js';
 
 const keys = new Set(); export const tapped = new Set();
 export const k = (...c) => c.some(x => keys.has(x)), tap = c => tapped.has(c);
@@ -57,16 +58,20 @@ addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('wheel', e => { if (!inMatch() || !locked() || Math.abs(e.deltaY) <= 2) return; const c = mapKey(e.deltaY < 0 ? 'WheelUp' : 'WheelDown'); if (c) { press(c, true); press(c, false); } }, { passive: true }); // a wheel notch is a tap
 const inMatch = () => ['countdown', 'live', 'ending'].includes(match.state);
 document.addEventListener('pointerlockchange', () => {
-  if (!locked() && inMatch() && match.state !== 'ending' && !KS.selecting) { match.paused = true; W.firing = W.adsHeld = false; $('pause').classList.remove('hidden'); }
+  if (!locked() && inMatch() && match.state !== 'ending' && !KS.selecting) { match.paused = true; W.firing = W.adsHeld = false; $('pause').classList.remove('hidden'); $('pPhoto').hidden = NET.on; }
 });
 let resuming = false; // unpause only once the mouse is actually captured (browsers refuse a re-lock right after Esc)
-const unpause = () => { resuming = false; match.paused = false; $('pause').classList.add('hidden'); };
+const unpause = () => { if (view.photo) photo(false); resuming = false; match.paused = false; $('pause').classList.add('hidden'); };
 $('resume').onclick = () => { if (locked()) return unpause(); resuming = true; lock(); };
 document.addEventListener('pointerlockchange', () => { if (locked() && resuming) unpause(); });
 const confirmed = (b, ask) => { if (b.dataset.armed) return true; const was = b.textContent; b.dataset.armed = 1; b.textContent = ask; setTimeout(() => { delete b.dataset.armed; b.textContent = was; }, 3000); return false; }; // a second click within 3 s: a stray click doesn't throw the match away
 $('restart').onclick = () => { if (NET.on || !confirmed($('restart'), 'Click again to restart')) return; leave(); $('deployBtn').onclick(); }; // offline: leave without recording it, then deploy again (same map, mode and class)
 $('quit').onclick = () => { if (confirmed($('quit'), 'Click again to leave')) leave(); };
-const leave = () => { if (NET.on) leaveRoom(); $('pause').classList.add('hidden'); match.paused = false; resetStreaks(); if (view.playerBody) view.playerBody.visible = false; player.mesh = null; toDeploy(); };
+const leave = () => { if (view.photo) photo(false); if (NET.on) leaveRoom(); $('pause').classList.add('hidden'); match.paused = false; resetStreaks(); if (view.playerBody) view.playerBody.visible = false; player.mesh = null; toDeploy(); };
 $('pSet').onclick = () => openSettings();
+const photo = on => { view.photo = on ? { pos: camera.position.clone(), yaw: camera.rotation.y, pitch: camera.rotation.x } : null; $('pause').classList.toggle('hidden', on); $('photoHint').classList.toggle('hidden', !on); document.body.classList.toggle('photo', on); }; // a free camera over the paused match (offline)
+$('pPhoto').onclick = () => { if (!NET.on) photo(true); };
+addEventListener('keydown', e => { if (view.photo && e.code === 'Escape') photo(false); });
+addEventListener('mousemove', e => { const f = view.photo; if (f && e.buttons & 1) { f.yaw -= e.movementX * .004; f.pitch = clamp(f.pitch - e.movementY * .004, -1.5, 1.5); } });
 $('pFull').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); // the pause menu's Full screen (Esc leaves it too)
 document.addEventListener('fullscreenchange', () => { $('pFull').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; });

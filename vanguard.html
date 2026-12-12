@@ -115,6 +115,7 @@
 </div>
 
 <!-- ============ PAUSE / SETTINGS / RESULTS ============ -->
+<div id="photoHint" class="sm mono hidden" style="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:30;background:rgba(11,13,16,.7);padding:6px 12px;border-radius:6px">PHOTO MODE · WASD move · Q / E down / up · drag to look · Shift faster · F2 save picture · Esc back</div>
 <div id="pause" class="screen hidden" style="display:grid;place-items:center;background-color:rgba(8,9,11,.7)">
   <div class="panel" style="text-align:center"><div class="h1" style="letter-spacing:.12em">PAUSED</div><p class="sm mono" id="pMatch" style="margin:6px 0 0"></p>
     <p class="sm">Click Resume to recapture the mouse.</p>
@@ -122,7 +123,7 @@
       <button class="btn primary lg" id="resume">RESUME</button>
       <div class="label" style="margin-top:8px">Class for next spawn</div><div class="seg" id="pClass" style="justify-content:center"></div>
       <div id="pMuteBox" hidden><div class="label" style="margin-top:8px">Mute chat and pings</div><div class="seg" id="pMute" style="justify-content:center;flex-wrap:wrap"></div></div>
-      <button class="btn secondary" id="pSet">Settings</button><button class="btn ghost" id="pFull">Full screen</button>
+      <button class="btn secondary" id="pSet">Settings</button><button class="btn ghost" id="pFull">Full screen</button><button class="btn ghost" id="pPhoto">Photo mode</button>
       <button class="btn ghost" id="restart">Restart match</button><button class="btn ghost" id="quit">Leave match</button></div></div>
 </div>
 <div id="loadout" class="hidden sleeve" role="dialog" aria-modal="true" aria-label="Loadout editor"><div class="panel">
