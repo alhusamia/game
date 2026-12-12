@@ -141,3 +141,11 @@ test('every medal the game awards is reset each match, shown on results, and sav
   assert.ok(awarded.length > 10 && lists.length === 2, 'found the medals and both results lists');
   for (const k of awarded) { assert.ok(reset.includes(` ${k}: 0`), `${k} is reset`); for (const l of lists) assert.ok(l.includes(`['${k}', '`), `${k} is listed`); assert.ok(saved.includes(`'${k}'`), `${k} is saved`); }
 });
+
+test('every setting that applies "from the next match" is in the weather check that reloads the world before Deploy', async () => {
+  const { readFileSync } = await import('node:fs');
+  const set = readFileSync('src/vanguard/ui/settings.js', 'utf8'), wx = readFileSync('src/vanguard/ui/screens.js', 'utf8').split('\n').find(l => l.startsWith('const wx = '));
+  const keys = [...set.matchAll(/\['(\w+)', '[^']*', '[^']*from the next match[^']*'/g)].map(x => x[1]);
+  assert.ok(keys.length >= 5 && wx, 'found the settings and wx()');
+  for (const k of keys) assert.ok(wx.includes(`S.${k} &&`), `${k} is in wx()`);
+});
