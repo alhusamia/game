@@ -137,8 +137,8 @@ export function updateHUD(dt) {
   if (uav) { const a = (match.time * 2) % (Math.PI * 2); mm.strokeStyle = 'rgba(79,157,255,.35)'; mm.lineWidth = 2; mm.beginPath(); mm.moveTo(80, 60); mm.lineTo(80 + Math.cos(a) * 110, 60 + Math.sin(a) * 110); mm.stroke(); }
   for (const c of chars) {
     if (!c.alive || c.isPlayer) continue;
-    const hostile = foe(c, P), near = has('tracker') && hostile && c.pos.distanceTo(P.pos) < KSR.trackerRange && Math.hypot(c.vel.x, c.vel.z) > 1;
-    if (hostile && match.time - c.firedT > 1.5 && !uav && !near) continue;
+    const hostile = foe(c, P), near = has('tracker') && hostile && c.pos.distanceTo(P.pos) < KSR.trackerRange && Math.hypot(c.vel.x, c.vel.z) > 1, spot = has('spotter') && hostile && match.time - (c.spotT ?? -9) < 3;
+    if (hostile && match.time - c.firedT > 1.5 && !uav && !near && !spot) continue;
     mm.globalAlpha = hostile && !uav && match.time - c.firedT > 1.5 ? .55 : 1;
     mm.fillStyle = hostile ? '#EF4444' : '#4F9DFF'; mm.beginPath(); mm.arc(mx(c.pos.x), mz(c.pos.z), 2.5, 0, 7); mm.fill(); mm.globalAlpha = 1;
   }

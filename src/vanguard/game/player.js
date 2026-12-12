@@ -121,5 +121,5 @@ export function playerStep(h) {
   }
   if (live && W.mag === 0 && W.reserve > 0 && (W.firing || G.semi) && W.reloadT <= 0 && !busy) startReload();
   // health regen after a short delay
-  if (match.time - P.hurtT > RULES.regenDelay && P.hp < 100) P.hp = Math.min(100, P.hp + RULES.regenRate * h);
+  if (match.time - P.hurtT > RULES.regenDelay * (has('quick') ? .5 : 1) && P.hp < 100) P.hp = Math.min(100, P.hp + RULES.regenRate * h); // shortcut: online a friend's health is the host's, and the host doesn't know friends' perks, so Quick Fix works offline or for the host only; send perks in the join message to upgrade
 }

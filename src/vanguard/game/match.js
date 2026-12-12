@@ -51,6 +51,7 @@ export function damage(t, amount, by, head, src, at, dir, part) { // src: undefi
   if (!t.alive || !foe(t, by) || t.protectT > 0) return false;
   if (!src && !head && hsOnly()) return false; // Headshots only (offline): a gun hit anywhere else does nothing
   if (dir) hitReact(t, dir, head ? 'head' : part || 'body', amount / 35);
+  if (by.isPlayer) t.spotT = match.time; // (Spotter perk: the minimap shows them for 3 s)
   if (NET.client) { if (by.isPlayer) netHit(t, amount, head, src, at, dir, part); return false; } // online, a friend's hit is a claim: the host referees and replies
   if (t.isPlayer && ['air', 'mortar', 'bomber', 'missile', 'frag'].includes(src) && has('mask')) amount *= KSR.maskFactor; // blast mask: all explosives
   if (hardcore()) amount *= 3; // hardcore: everything hits three times as hard (bots too)

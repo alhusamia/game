@@ -7,7 +7,7 @@ import { S, flashK } from '../core/settings.js';
 import { match, view } from '../core/state.js';
 import { DEG, clamp, lerp, rnd } from '../core/util.js';
 import { eye, player } from './characters.js';
-import { G, W, rifle } from './loadout.js';
+import { G, W, has, rifle } from './loadout.js';
 import { damage } from './match.js';
 import { killcamReady, startKillcam } from '../render/killcam.js';
 import { GFX, blood, burst, decal, dmgNumber, hitmarker, puff, shell, tracer, trail } from '../render/fx.js';
@@ -24,7 +24,7 @@ import { netShot } from '../net/sync.js';
 export function currentSpread() {
   const a = W.ads, base = lerp(G.hip.base, G.ads.base, a);
   const sp = Math.hypot(player.vel.x, player.vel.z);
-  return base + W.bloom + lerp(G.moveInacc * clamp(sp / MOVE.sprint, 0, 1), 0, a) + (player.onGround ? 0 : G.jumpInacc);
+  return (base + W.bloom + lerp(G.moveInacc * clamp(sp / MOVE.sprint, 0, 1), 0, a) + (player.onGround ? 0 : G.jumpInacc)) * (has('steady') ? lerp(.75, 1, a) : 1); // Steady Aim: hip fire only
 }
 function muzzleWorld() { const p = rifle.userData.muzzle.clone(); rifle.localToWorld(p); vmCam.worldToLocal(p); p.applyMatrix4(camera.matrixWorld); return p; }
 export function playerFire() {
