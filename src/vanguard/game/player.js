@@ -1,5 +1,6 @@
 // Player movement and actions per simulation step.
 import { takeDrop } from './pickups.js';
+import { NET } from '../net/net.js';
 import { SND, noise, tone } from '../audio/sound.js';
 import { MOVE, RULES } from '../config/tuning.js';
 import { addPing, match, view } from '../core/state.js';
@@ -9,7 +10,7 @@ import { V3, clamp } from '../core/util.js';
 import { player } from './characters.js';
 import { KS, activateStreak, openCrate, remote } from './killstreaks.js';
 import { CLASSES, G, MYSTREAKS, SLOT, W, cur, equip, has, lethal, resetWeapon, startSwitch } from './loadout.js';
-import { MODE_ID, foe } from '../config/modes.js';
+import { MODE, MODE_ID, foe } from '../config/modes.js';
 import { playerFire, startReload } from './weapon.js';
 import { INSPECT, inspectKind } from '../render/reload-anim.js';
 import { meleeStep, startMelee } from './melee.js';
@@ -80,6 +81,7 @@ export function playerStep(h) {
     P.vy -= grav() * h;
     const air = !P.onGround, fall = -P.vy; moveChar(P, P.vel.x * h, P.vy * h, P.vel.z * h);
     if (air && P.onGround && fall > 3.5) SND.land(fall); // boots and gear hitting the ground (not small step-downs)
+    const drop = air && P.onGround && live && !NET.on && !MODE.practice ? fall * fall / (2 * grav()) - 4.5 : 0; if (drop > 0) { const d = Math.min(P.hp - 1, Math.round(drop * 10)); if (d > 0) { P.hp -= d; P.hurtT = match.time; SND.hurt(); view.hurtT = Math.min(1, .45 + d / 60); } } // fall damage: 10 per metre past 4.5 m; never kills
     if (live && iz > 0 && !P.onGround && k('Space')) { const d = MOVE.r + .35, x = P.pos.x - Math.sin(P.yaw) * d, z = P.pos.z - Math.cos(P.yaw) * d; // jump held into a ledge up to 1.7 m above your feet: climb onto it
       const top = Math.max(-1, ...boxes.filter(b => x > b.min.x && x < b.max.x && z > b.min.z && z < b.max.z && b.min.y < P.pos.y + 1.7 && b.max.y - P.pos.y > .3 && b.max.y - P.pos.y <= 1.7).map(b => b.max.y)), to = new V3(x, top + .01, z);
       if (top > 0 && !blocked(to, P.h)) { P.mantle = { a: P.pos.clone(), b: to, t: 0 }; SND.step(false); } }
