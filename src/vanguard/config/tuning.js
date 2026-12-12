@@ -15,6 +15,7 @@ export const WEEKLY = 150, weekNum = (d = dayNum()) => Math.floor((d + 3) / 7); 
 export const DAILY = [
   { text: 'Get 5 headshot kills', goal: 5, n: m => m.heads }, { text: 'Get 25 kills', goal: 25, n: m => m.kills }, { text: 'Win 2 matches', goal: 2, n: m => m.win ? 1 : 0 },
   { text: 'Get 2 knife kills', goal: 2, n: m => m.knife }, { text: 'Get a 5-kill streak', goal: 1, n: m => m.best >= 5 ? 1 : 0 }, { text: 'Get 2 grenade kills', goal: 2, n: m => m.frag },
+  { text: 'Get 8 pistol kills', goal: 8, n: m => m.gk.pistol || 0 }, { text: 'Get 12 SMG kills', goal: 12, n: m => (m.gk.smg || 0) + (m.gk.smg2 || 0) }, { text: 'Get 6 shotgun or sniper kills', goal: 6, n: m => (m.gk.sg || 0) + (m.gk.sr || 0) },
 ];
 export const dayNum = (now = new Date()) => Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 864e5); // local calendar day
 export const dailyFor = day => DAILY[day % DAILY.length];
