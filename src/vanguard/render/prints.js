@@ -22,5 +22,5 @@ export function printsStep(dt) {
     P.set(c.pos.x + Math.cos(yaw) * .12 * u.side, c.pos.y + .015, c.pos.z - Math.sin(yaw) * .12 * u.side); Q.setFromAxisAngle(Y, yaw);
     mesh.setMatrixAt(i, M.compose(P, Q, S)); born[i] = match.time; i = (i + 1) % N; mesh.instanceMatrix.needsUpdate = true;
   }
-  if ((fadeT += dt) > .5) { fadeT = 0; for (let k = 0; k < N; k++) if (born[k] > -99 && match.time - born[k] > LIFE) { born[k] = -99; mesh.setMatrixAt(k, M.makeScale(0, 0, 0)); mesh.instanceMatrix.needsUpdate = true; } } // old prints go (all at the same strength until then: one material)
+  if ((fadeT += dt) > .5) { fadeT = 0; for (let k = 0; k < N; k++) if (born[k] > -99 && (match.time - born[k] > LIFE || match.time < born[k])) { born[k] = -99; mesh.setMatrixAt(k, M.makeScale(0, 0, 0)); mesh.instanceMatrix.needsUpdate = true; } } // old prints go (all at the same strength until then: one material)
 }
