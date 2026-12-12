@@ -13,7 +13,7 @@ import { playerFire, startReload } from './weapon.js';
 import { INSPECT, inspectKind } from '../render/reload-anim.js';
 import { meleeStep, startMelee } from './melee.js';
 import { rangeStep } from './targets.js';
-import { startThrow, throwBack } from './grenades.js';
+import { dropFlare, startThrow, throwBack } from './grenades.js';
 import { climb, ladderAt } from '../world/ladders.js';
 import { k, tap, tapped } from '../input/input.js';
 import { CHAT, grav, showChat } from './match.js';
@@ -92,7 +92,7 @@ export function playerStep(h) {
   if (live && tap('Digit3')) startMelee(); // knife
   if (live && tap('KeyE')) throwBack(); // (an enemy frag at your feet)
   if (live && tap('Digit4')) startThrow(lethal()); // lethal grenade (the class's: frag or semtex)
-  if (live && tap('Digit5')) startThrow(has('stun') ? 'stun' : has('decoy') ? 'decoy' : 'smoke'); // smoke grenade (or the Stun Grenade perk's)
+  if (live && tap('Digit5') && has('tacins')) dropFlare(); else if (live && tap('Digit5')) startThrow(has('stun') ? 'stun' : has('decoy') ? 'decoy' : 'smoke'); // smoke grenade (or the Stun Grenade perk's)
   meleeStep(h);
   const busy = W.switchT > 0 || W.meleeT > 0 || W.grenT > 0 || P.climbing || still; // (both hands on the ladder)
   // inspect: T, or by itself after 12 s standing still; firing, aiming, reloading, swapping, sprinting or moving off cancels it

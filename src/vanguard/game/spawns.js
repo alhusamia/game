@@ -58,7 +58,8 @@ export function chooseSpawn(c, list = chars, now = match.time, initial = false) 
   best.usedT = now; return { sp: best, protect: RULES.protect };
 }
 export function spawn(c, initial = false) {
-  const { sp, protect } = chooseSpawn(c, chars, match.time, initial);
+  const ti = !initial && c.isPlayer && c.tacIns, { sp, protect } = ti ? { sp: ti.pos.clone(), protect: 0 } : chooseSpawn(c, chars, match.time, initial); // (Tactical Insertion: back at your flare, once)
+  if (ti) { ti.mesh.removeFromParent(); c.tacIns = null; }
   c.lastSpawn = sp; c.lifeAt = match.time; c.pos.copy(sp); c.vel.set(0, 0, 0); c.vy = 0; c.hp = 100; c.alive = true; c.h = MOVE.stand; c.streak = 0; c.smoke = SMOKE.count; c.lethals = 1; c.jugg = false;
   c.protectT = protect; c.spawnPos = sp.clone(); c.dmg.clear(); c.target = null; c.path = []; c.cover = null; c.coverCd = 0; c.burst = 0; if (c.wid && c.G && c.G.id !== c.wid && !c.isPlayer) botSwap(c, c.wid); c.mags = null; c.mag = MODE.oitc ? 1 : c.G ? c.G.mag : 30; c.ammo = 0; c.reloadT = 0; c.swapT = 0; c.swapAt = -99; // (a bot back on its own gun, fully loaded)
   c.yaw = Math.atan2(sp.x, sp.z); c.pitch = 0; // face the map centre

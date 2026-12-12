@@ -25,6 +25,12 @@ export const nades = [];
 const nv = new V3();
 const R = .06; // collision radius of the grenade body
 const STOCK = { frag: 'gren', semtex: 'gren', tknife: 'gren', molotov: 'gren', claymore: 'gren', smoke: 'smoke', stun: 'smoke', decoy: 'smoke' }; const FUSE = { claymore: 90, tknife: 5, molotov: 5, semtex: 2.5, smoke: SMOKE.fuse, stun: SMOKE.fuse, decoy: SMOKE.fuse }; // W field holding each kind's count
+let FGEO, FMAT;
+export function dropFlare() { // Tactical Insertion: a red flare at your feet marks your next spawn (a new one replaces the old)
+  const P = player; if (W.smoke <= 0 || !P.onGround || NET.client) return; W.smoke--; P.tacIns?.mesh.removeFromParent();
+  const mesh = new THREE.Mesh(FGEO ??= new THREE.CylinderGeometry(.03, .03, .22, 8).translate(0, .11, 0), FMAT ??= new THREE.MeshStandardMaterial({ color: 0xff3020, emissive: 0xff2010, emissiveIntensity: 3 }));
+  mesh.position.copy(P.pos); scene.add(mesh); P.tacIns = { pos: P.pos.clone(), mesh }; SND.grenade?.('pin', P.pos); banner('INSERTION SET');
+}
 export function throwBack() { // E next to an enemy frag at your feet: pick it up and throw it back on what's left of its fuse
   const P = player, feet = P.pos.clone().setY(P.pos.y + .3), n = W.grenT > 0 || !P.alive ? null : nades.find(n => n.kind === 'frag' && !n.visual && n.by !== P && n.fuse > .5 && n.pos.distanceTo(feet) < 2.2);
   if (!n) return; if (n.body) nadeGone(n.body); scene.remove(n.mesh); nades.splice(nades.indexOf(n), 1);
@@ -133,4 +139,4 @@ function blast(n) {
   const d = camera.position.distanceTo(at); if (S.shake && d < 30) view.shake = Math.max(view.shake, clamp(1.4 - d / 18, .15, 1.2)); // the blast shakes you
 }
 const smokeWarm = makeGrenade(false, true); smokeWarm.visible = false; // hidden in the scene so the match-start shader warm-up (loop.js) compiles a thrown smoke's program: a bot's first smoke hitched 84 ms
-export function clearNades() { scene.add(smokeWarm); for (const n of nades) { scene.remove(n.mesh); if (n.body) nadeGone(n.body); } nades.length = 0; burns.length = 0; for (const d of decoys) scene.remove(d.mesh); decoys.length = 0; for (const s of smokes) scene.remove(s.mesh); smokes.length = 0; }
+export function clearNades() { scene.add(smokeWarm); for (const n of nades) { scene.remove(n.mesh); if (n.body) nadeGone(n.body); } nades.length = 0; burns.length = 0; player.tacIns?.mesh.removeFromParent(); player.tacIns = null; for (const d of decoys) scene.remove(d.mesh); decoys.length = 0; for (const s of smokes) scene.remove(s.mesh); smokes.length = 0; }
