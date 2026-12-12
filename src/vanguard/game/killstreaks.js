@@ -22,7 +22,7 @@ import { NET, send } from '../net/net.js';
 import { queue } from '../net/sync.js';
 
 // ---------- killstreaks: UAV, care package, airstrike, chopper gunner (+ bot UAVs and airstrikes) ----------
-export const KS = { inv: {}, uav: [0, 0], chopper: null, missile: null, selecting: false, crates: [], drops: [], bombs: [], sentries: [] };
+export const KS = { inv: {}, uav: [0, 0], cuav: [0, 0], chopper: null, missile: null, selecting: false, crates: [], drops: [], bombs: [], sentries: [] };
 export const remote = () => KS.chopper || KS.missile;
 export function closePicker() { if (!KS.selecting) return; KS.selecting = false; $('airmap').classList.add('hidden'); } // the strike map never outlives your life or the match // the player is flying something: body stands still, camera is elsewhere
 const PICK = { air: 'Precision Airstrike', mortar: 'Mortar Barrage', bomber: 'Carpet Bomber' }; // streaks aimed on the map
@@ -33,7 +33,7 @@ export function scorePop(text) { // "+100 Kill" under the crosshair: rises and f
 export function resetStreaks() {
   for (const cr of KS.crates) scene.remove(cr.mesh); for (const d of KS.drops) scene.remove(d); for (const t of KS.sentries) scene.remove(t.mesh);
   scene.add(crateWarm);
-  crateN = 0; Object.assign(KS, { inv: {}, uav: [0, 0], chopper: null, missile: null, selecting: false, crates: [], drops: [], bombs: [], sentries: [] });
+  crateN = 0; Object.assign(KS, { inv: {}, uav: [0, 0], cuav: [0, 0], chopper: null, missile: null, selecting: false, crates: [], drops: [], bombs: [], sentries: [] });
   $('airmap').classList.add('hidden'); $('chopperHud').style.display = 'none';
 }
 export function callUAV(team, by) {
@@ -41,9 +41,16 @@ export function callUAV(team, by) {
   if (team === player.team) banner(by.isPlayer ? 'UAV ONLINE' : `UAV ONLINE · ${by.name.toUpperCase()}`); else banner('ENEMY UAV ONLINE', true);
   queue({ t: 'ks', k: 'uav', tm: team, by: by.nid }); // (online: the host turns it on for everyone)
 }
+export const jammed = team => KS.cuav[1 - team] > match.time; // an enemy Counter-UAV: no minimap, no UAV
+export function callCUAV(team, by) {
+  KS.cuav[team] = match.time + KSR.cuavTime; SND.uav();
+  if (team === player.team) banner(by.isPlayer ? 'COUNTER-UAV ONLINE' : `COUNTER-UAV ONLINE · ${by.name.toUpperCase()}`); else banner('ENEMY COUNTER-UAV · MINIMAP JAMMED', true);
+  queue({ t: 'ks', k: 'cuav', tm: team, by: by.nid }); // (online: the host turns it on for everyone)
+}
 export function activateStreak(id) {
   if (KS.selecting || ((id === 'chopper' || id === 'missile') && remote())) return;
   if (id === 'uav') { if (NET.client) send({ t: 'ks', k: 'uav' }); else callUAV(player.team, player); }
+  else if (id === 'cuav') { if (NET.client) send({ t: 'ks', k: 'cuav' }); else callCUAV(player.team, player); }
   else if (id === 'care') { let pos = player.pos.clone().add(new V3(-Math.sin(player.yaw) * 2, 0, -Math.cos(player.yaw) * 2)); if (blocked(new V3(pos.x, 0, pos.z), 1)) pos = player.pos.clone(); dropCrate(pos, player); banner('CARE PACKAGE INBOUND'); }
   else if (PICK[id]) { KS.selecting = id; W.firing = false; document.exitPointerLock?.(); $('airTitle').textContent = `${PICK[id]} · choose the target`; $('airHelp').textContent = { air: 'Click a spot. 3 bombs land in a line along the direction you are facing.', mortar: 'Click a spot. 8 shells land scattered around it.', bomber: 'Click a spot. 10 bombs fall in a line through it, along the direction you are facing.' }[id] + ' Esc cancels.'; $('airmap').classList.remove('hidden'); drawAirMap(); }
   else if (id === 'sentry') { const [pos, yaw] = sentrySpot(); if (NET.client) send({ t: 'ks', k: 'sentry', p: [pos.x, pos.y, pos.z].map(r3), y: r3(yaw) }); else placeSentry(player, pos, yaw); } // (online: the host runs every sentry)
@@ -80,7 +87,7 @@ function airToWorld(e) { const r = $('airCanvas').getBoundingClientRect(); retur
 const ax = x => (x + BOUNDS.w / 2) * 480 / BOUNDS.w, az = z => (z + BOUNDS.d / 2) * 480 / BOUNDS.w; // world → air-map pixels (480 × 360, maps are 4:3)
 function drawAirMap(hover) {
   const x = $('airCanvas').getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(mmBg, 0, 0, 480, 360);
-  for (const c of chars) if (c.alive && (!foe(c, player) || KS.uav[player.team] > match.time)) { x.fillStyle = c.isPlayer ? '#F2F3F5' : foe(c, player) ? '#EF4444' : '#4F9DFF'; x.beginPath(); x.arc(ax(c.pos.x), az(c.pos.z), c.isPlayer ? 6 : 4, 0, 7); x.fill(); }
+  for (const c of chars) if (c.alive && (!foe(c, player) || (KS.uav[player.team] > match.time && !jammed(player.team)))) { x.fillStyle = c.isPlayer ? '#F2F3F5' : foe(c, player) ? '#EF4444' : '#4F9DFF'; x.beginPath(); x.arc(ax(c.pos.x), az(c.pos.z), c.isPlayer ? 6 : 4, 0, 7); x.fill(); }
   if (hover) { x.strokeStyle = '#F5A623'; x.lineWidth = 2; const ring = (p, r) => { x.beginPath(); x.arc(ax(p.x), az(p.z), r * 480 / BOUNDS.w, 0, 7); x.stroke(); };
     for (const b of strikePlan(KS.selecting, hover)) ring(b.pos, KS.selecting === 'mortar' ? .8 : b.r);
     if (KS.selecting === 'mortar') { x.setLineDash([6, 5]); ring(hover, KSR.mortarSpread + KSR.mortarRadius); x.setLineDash([]); } }
@@ -117,6 +124,7 @@ const fin = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFin
 export function ksHost(m, c) { // host: a friend used a streak (their game counted it from the host's kills)
   if (!c || !c.alive) return;
   if (m.k === 'uav') callUAV(c.team, c);
+  else if (m.k === 'cuav') callCUAV(c.team, c);
   else if (m.k === 'strike' && PICK[m.id] && fin(m.p, 2) && fin(m.f, 2)) { const t = new V3(clamp(m.p[0], -BOUNDS.w / 2, BOUNDS.w / 2), 0, clamp(m.p[1], -BOUNDS.d / 2, BOUNDS.d / 2)); strike(m.id, t, new V3(m.f[0], 0, m.f[1]).normalize(), c); strikeBanner(m.id, c); }
   else if (m.k === 'crate' && fin(m.p, 3) && typeof m.id === 'string') dropCrate(new V3(...m.p), c, m.id.slice(0, 16));
   else if (m.k === 'sentry' && fin(m.p, 3) && Number.isFinite(m.y) && c.pos.distanceTo(new V3(...m.p)) < 4) placeSentry(c, new V3(...m.p), m.y);
@@ -127,6 +135,7 @@ export function ksHost(m, c) { // host: a friend used a streak (their game count
 export function ksEvent(ev, byNid) { // a friend: what the host started
   const by = byNid(ev.by);
   if (ev.k === 'uav' && by && (ev.tm === 0 || ev.tm === 1)) callUAV(ev.tm, by);
+  else if (ev.k === 'cuav' && by && (ev.tm === 0 || ev.tm === 1)) callCUAV(ev.tm, by);
   else if (ev.k === 'bombs' && by && PICK[ev.id] && Array.isArray(ev.b)) { // to watch only: the host's bombs do the damage
     for (const b of ev.b) if (fin(b, 3)) KS.bombs.push({ ...strikePlan(ev.id, new V3(b[0], 0, b[1]), undefined, by)[0], pos: new V3(b[0], 0, b[1]), t: b[2], vis: true });
     if (by !== player) strikeBanner(ev.id, by); }

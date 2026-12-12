@@ -99,7 +99,7 @@ function botThink(b, D) {
     b.cover = null; b.path = []; b.pathT = 0; }
   if (match.time > b.pathT || !b.path.length) {
     let goal;
-    const radar = !FFA && KS.uav[b.team] > match.time ? chars.filter(o => o.alive && foe(o, b) && !(o.isPlayer && has('ghost'))) : [], obj = objectiveGoal(b);
+    const radar = !FFA && KS.uav[b.team] > match.time && !(KS.cuav[1 - b.team] > match.time) ? chars.filter(o => o.alive && foe(o, b) && !(o.isPlayer && has('ghost'))) : [], obj = objectiveGoal(b);
     if (b.pingGoal) goal = b.pingGoal.at.setY(b.pos.y); // a teammate's ping: this one bot goes to look, even off a zone
     else if (obj && FLAGS.length && MODE_ID !== 'sd') goal = obj; // Domination, Hardpoint: the zone first (radar and chasing an attacker pulled whole teams off the flags; the few that roam still hunt)
     else if (radar.length) goal = radar.reduce((a, o) => o.pos.distanceTo(b.pos) < a.pos.distanceTo(b.pos) ? o : a).pos;

@@ -10,6 +10,7 @@ export const PERKS = {
 export const PERK_SLOTS = { blue: 'Blue · movement', red: 'Red · combat', green: 'Green · utility' };
 export const STREAKS = {
   uav: { name: 'UAV', kills: 3, desc: 'Enemies on your minimap for 30 s' },
+  cuav: { name: 'Counter-UAV', kills: 4, desc: 'Jams enemy minimaps and UAVs for 20 s' },
   care: { name: 'Care Package', kills: 5, desc: 'Drops a crate with a random streak' },
   mortar: { name: 'Mortar Barrage', kills: 6, desc: '8 shells scattered around a spot you choose' },
   air: { name: 'Precision Airstrike', kills: 7, desc: '3 bombs along a line you choose' },
@@ -18,7 +19,7 @@ export const STREAKS = {
   chopper: { name: 'Chopper Gunner', kills: 10, desc: '12 s on a helicopter minigun' },
   bomber: { name: 'Carpet Bomber', kills: 12, desc: '10 bombs in a line across the map' },
 };
-export const KSR = { uavTime: 30, careDelay: 3, airDelay: 2, airRadius: 5.5, airDamage: 160, chopperTime: 12, chopperRpm: 600, chopperAmmo: 120, chopperDmg: 45, maskFactor: .6, trackerRange: 15, switchTime: .7,
+export const KSR = { uavTime: 30, cuavTime: 20, careDelay: 3, airDelay: 2, airRadius: 5.5, airDamage: 160, chopperTime: 12, chopperRpm: 600, chopperAmmo: 120, chopperDmg: 45, maskFactor: .6, trackerRange: 15, switchTime: .7,
   mortarCount: 8, mortarSpread: 7, mortarRadius: 4.2, mortarDamage: 130, sentryTime: 30, sentryRange: 32, sentryRpm: 480, sentryDmg: 16,
   missileTime: 14, missileSpeed: 26, missileBoost: 70, missileRadius: 6.5, missileDamage: 220, bomberCount: 10, bomberGap: 4.5, bomberRadius: 5, bomberDamage: 160 };
 export const DEF_CLASSES = [

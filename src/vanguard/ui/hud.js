@@ -133,7 +133,7 @@ export function updateHUD(dt) {
   if ((hudTick -= dt) <= 0 && !$('board').classList.contains('hidden')) { hudTick = .25; $('board').innerHTML = boardHTML() + (NET.client ? `<div class="sm mono" style="margin-top:8px;text-align:right">Ping to host: ${NET.ping ?? '–'} ms</div>` : ''); } // (a friend online: the round trip to the host, measured every 2 s)
   // minimap: north-up, team dots, enemies only while they fire
   sizeMinimap(); mm.drawImage(mmBg, 0, 0, 160, 120);
-  const uav = KS.uav[player.team] > match.time;
+  const jam = !FFA && KS.cuav[1 - player.team] > match.time, uav = KS.uav[player.team] > match.time && !jam;
   if (uav) { const a = (match.time * 2) % (Math.PI * 2); mm.strokeStyle = 'rgba(79,157,255,.35)'; mm.lineWidth = 2; mm.beginPath(); mm.moveTo(80, 60); mm.lineTo(80 + Math.cos(a) * 110, 60 + Math.sin(a) * 110); mm.stroke(); }
   for (const c of chars) {
     if (!c.alive || c.isPlayer) continue;
@@ -156,4 +156,5 @@ export function updateHUD(dt) {
   if (P.alive) { const a = -Math.PI / 2 - P.yaw, h = (S.fov || 90) * Math.PI / 360; mm.fillStyle = 'rgba(242,243,245,.13)'; mm.beginPath(); mm.moveTo(mx(P.pos.x), mz(P.pos.z)); mm.arc(mx(P.pos.x), mz(P.pos.z), 24, a - h, a + h); mm.fill(); } // your view: a faint cone as wide as your field of view
   if (P.alive) { mm.save(); mm.translate(mx(P.pos.x), mz(P.pos.z)); mm.rotate(-P.yaw); mm.fillStyle = '#F2F3F5';
     mm.beginPath(); mm.moveTo(0, -6); mm.lineTo(4, 4); mm.lineTo(0, 2); mm.lineTo(-4, 4); mm.fill(); mm.restore(); }
+  if (jam) { mm.fillStyle = 'rgba(11,13,16,.85)'; mm.fillRect(0, 0, 160, 120); for (let i = 0; i < 90; i++) { mm.fillStyle = `rgba(242,243,245,${Math.random() * .35})`; mm.fillRect(Math.random() * 160, Math.random() * 120, 6 + Math.random() * 20, 1); } mm.fillStyle = '#EF4444'; mm.font = '600 10px sans-serif'; mm.textAlign = 'center'; mm.fillText('JAMMED', 80, 63); mm.textAlign = 'start'; } // enemy Counter-UAV: static over the whole minimap
 }
