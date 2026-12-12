@@ -24,7 +24,7 @@ import { DIRS, numPool } from '../render/fx.js';
 import { camera } from '../render/scene.js';
 import { boardHTML } from './screens.js';
 import { NET } from '../net/net.js';
-import { MD, MW } from '../world/maps.js';
+import { MD, MW, foggy } from '../world/maps.js';
 import { boxes } from '../world/builder.js';
 
 const mmCv = $('minimap'), mm = mmCv.getContext('2d');
@@ -93,8 +93,8 @@ export function updateHUD(dt) {
   const spread = currentSpread() * DEG / 2, gap = S.xFixed ? S.xGap : Math.max(S.xGap, Math.tan(spread) / Math.tan(camera.fov * DEG / 2) * innerHeight / 2);
   put('cross', '--gap', gap.toFixed(1) + 'px'); put('cross', 'opacity', op(P.alive && !P.sprinting && W.switchT <= 0 && !(KS.chopper || KS.missile) ? (1 - W.ads) * (S.xOp ?? 100) / 100 : 0)); for (const id of ['ammo', 'streak', 'health']) put(id, 'opacity', (KS.chopper || KS.missile || view.spec) ? '0' : String((S.hudOp ?? 100) / 100)); // (crosshair: Settings → Crosshair → Opacity)
   put('compass', 'display', S.compass && P.alive ? '' : 'none'); if (S.compass && P.alive) { const hd = ((-P.yaw * 180 / Math.PI) % 360 + 360) % 360; put('compassS', 'transform', `translateX(${Math.round(120 - (hd + 180) * 2)}px)`); } // heading: 0 = north (-z, the minimap's top), clockwise
-  { let at = null; if (P.alive) { const e = eye(P), d = fromAngles(P.yaw, P.pitch); // who you're aiming at: the aim line passes within ~0.4 m of a visible soldier's chest or head (up to 120 m)
-    for (const c of chars) { if (at || c === P || !c.alive) continue; for (const pt of [chest(c), eye(c)]) { const to = pt.clone().sub(e), t = to.dot(d); if (t > 0 && t < 120 && to.addScaledVector(d, -t).length() < .4 && seen(e, pt)) { at = c; break; } } } }
+  { let at = null; if (P.alive) { const e = eye(P), d = fromAngles(P.yaw, P.pitch); // who you're aiming at: the aim line passes within ~0.4 m of a visible soldier's chest or head (up to 120 m; 40 m in Fog, or the red crosshair would find enemies hidden in the haze)
+    for (const c of chars) { if (at || c === P || !c.alive) continue; for (const pt of [chest(c), eye(c)]) { const to = pt.clone().sub(e), t = to.dot(d); if (t > 0 && t < (foggy ? 40 : 120) && to.addScaledVector(d, -t).length() < .4 && seen(e, pt)) { at = c; break; } } } }
     put('cross', '--xc', S.xFoe && at && foe(at, P) ? '#FF4040' : ''); // Settings → Crosshair → Red over enemies
     put('aimName', 'text', at ? `${at.name} · ${Math.round(at.pos.distanceTo(P.pos))} m` : ''); put('aimName', 'class', at ? (at.team ? 'tb' : 'ta') : ''); } // ('' falls back to the chosen colour on the page root)
   { const st = view.steps = (view.steps || []).filter(s => match.time - s.t < 1).slice(-4); [...$('stepMarks').children].forEach((el, i) => { const s = st[i]; el.style.opacity = s ? (1 - (match.time - s.t)).toFixed(2) : '0'; if (s) el.style.transform = `rotate(${-angDiff(Math.atan2(-(s.p.x - P.pos.x), -(s.p.z - P.pos.z)), P.yaw)}rad) translateY(-120px)`; }); } // footstep marks: one per heard step, fading over 1 s
