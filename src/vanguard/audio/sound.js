@@ -50,6 +50,7 @@ export function setMuffle(k) { // 0 = clear … 1 = near death: the world's soun
 const ambIn = AC.createGain(), ambLp = AC.createBiquadFilter(), amb = AC.createGain(); amb.gain.value = 0; ambLp.frequency.value = 20000;
 ambIn.connect(ambLp).connect(amb).connect(muffle); // (not sfx: the indoor room reverb would wash it)
 fetch(A['sounds/ambience/city-wind.flac']).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { const s = AC.createBufferSource(); s.buffer = b; s.loop = true; s.connect(ambIn); s.start(); }).catch(() => {});
+export const rainLoop = () => { const b = AC.createBuffer(1, AC.sampleRate * 3, AC.sampleRate), d = b.getChannelData(0), s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; s.buffer = b; s.loop = true; f.type = 'bandpass'; f.frequency.value = 2200; f.Q.value = .5; g.gain.value = .3; s.connect(f).connect(g).connect(ambIn); s.start(); }; // Rain: a steady hiss on the ambience bus (fades with it, dull indoors)
 let ambOn = false; const AMB = .45;
 export function setAmbience(on) { if (on === ambOn) return; ambOn = on; amb.gain.cancelScheduledValues(AC.currentTime); amb.gain.setTargetAtTime(on ? AMB : 0, AC.currentTime, on ? .8 : .25); }
 export function duckAmbience() { if (!ambOn) return; const t = AC.currentTime; amb.gain.cancelScheduledValues(t); amb.gain.setTargetAtTime(AMB * .4, t, .01); amb.gain.setTargetAtTime(AMB, t + .08, .5); }

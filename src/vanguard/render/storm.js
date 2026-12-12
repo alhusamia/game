@@ -1,12 +1,12 @@
 // Rain: now and then a lightning flash (a double flicker of cold light over everything) and the thunder a few seconds later.
 import * as THREE from 'three';
-import { noise } from '../audio/sound.js';
+import { noise, rainLoop } from '../audio/sound.js';
 import { flashK } from '../core/settings.js';
 import { match } from '../core/state.js';
 import { rain } from '../world/maps.js';
 import { scene } from './scene.js';
 
-const bolt = rain ? new THREE.AmbientLight(0xd6e0ff, 0) : null; if (bolt) scene.add(bolt);
+const bolt = rain ? new THREE.AmbientLight(0xd6e0ff, 0) : null; if (bolt) { scene.add(bolt); rainLoop(); }
 let next = 12 + Math.random() * 15, at = -9;
 export function stormStep() {
   if (!bolt) return;
