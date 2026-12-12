@@ -65,7 +65,7 @@ export function botStep(b, h) {
   if (dl <= rate) { b.vel.x = tx; b.vel.z = tz; } else { b.vel.x += dvx / dl * rate; b.vel.z += dvz / dl * rate; }
   b.vy -= MOVE.gravity * h;
   { const bx = b.pos.x, bz = b.pos.z; moveChar(b, b.vel.x * h, b.vy * h, b.vel.z * h); b.steps = (b.steps || 0) + Math.hypot(b.pos.x - bx, b.pos.z - bz); } }
-  if (b.steps > 2.2 && b.onGround) { b.steps = 0; if (foe(b, player) && b.pos.distanceTo(player.pos) < 22) SND.stepAt(b.pos, Math.hypot(b.vel.x, b.vel.z) > 4); } // you can hear enemies moving near you
+  if (b.steps > 2.2 && b.onGround) { b.steps = 0; if (foe(b, player) && b.pos.distanceTo(player.pos) < 22) { SND.stepAt(b.pos, Math.hypot(b.vel.x, b.vel.z) > 4); if (S.stepViz) (view.steps ||= []).push({ p: b.pos.clone(), t: match.time }); } } // Settings → Show footsteps // you can hear enemies moving near you
   if (b.protectT > 0 && b.pos.distanceTo(b.spawnPos) > 2) b.protectT = 0;
   // stuck → new route
   if ((b.stuckT += h) > 1) { if (speed > 3.5 && b.pos.distanceTo(b.lastPos) < .5) { b.path = []; b.pathT = 0; const a = rnd(0, 6.3); b.unstick = new V3(Math.cos(a), 0, Math.sin(a)); b.unstickT = .5; } b.stuckT = 0; b.lastPos.copy(b.pos); }

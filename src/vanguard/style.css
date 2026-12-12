@@ -268,3 +268,4 @@ body.kc #hud{opacity:0;transition:opacity .2s}
 #hud.nohud>*{visibility:hidden}
 .nohit #hitm{display:none}
 #rlBar{display:block;height:2px;width:0;margin:3px 0 1px auto;background:var(--accent);border-radius:1px} /* reload progress under the ammo count */
+#stepMarks{position:absolute;left:50%;top:50%;pointer-events:none}#stepMarks i{position:absolute;left:-10px;top:-2px;width:20px;height:4px;border-radius:2px;background:rgba(242,243,245,.85);box-shadow:0 0 4px rgba(0,0,0,.6);opacity:0} /* Settings → Show footsteps */

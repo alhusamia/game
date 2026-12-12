@@ -88,6 +88,7 @@ export function updateHUD(dt) {
     for (const c of chars) { if (at || c === P || !c.alive) continue; for (const pt of [chest(c), eye(c)]) { const to = pt.clone().sub(e), t = to.dot(d); if (t > 0 && t < 120 && to.addScaledVector(d, -t).length() < .4 && seen(e, pt)) { at = c; break; } } } }
     put('cross', '--xc', S.xFoe && at && foe(at, P) ? '#FF4040' : ''); // Settings → Crosshair → Red over enemies
     put('aimName', 'text', at ? `${at.name} · ${Math.round(at.pos.distanceTo(P.pos))} m` : ''); put('aimName', 'class', at ? (at.team ? 'tb' : 'ta') : ''); } // ('' falls back to the chosen colour on the page root)
+  { const st = view.steps = (view.steps || []).filter(s => match.time - s.t < 1).slice(-4); [...$('stepMarks').children].forEach((el, i) => { const s = st[i]; el.style.opacity = s ? (1 - (match.time - s.t)).toFixed(2) : '0'; if (s) el.style.transform = `rotate(${-angDiff(Math.atan2(-(s.p.x - P.pos.x), -(s.p.z - P.pos.z)), P.yaw)}rad) translateY(-120px)`; }); } // footstep marks: one per heard step, fading over 1 s
   view.hitT -= dt; put('hitm', 'opacity', view.hitT > 0 ? '1' : '0'); put('hitm', 'transform', `scale(${(view.hitT > .06 ? 1.15 : 1) * (S.xHitSize ?? 100) / 100})`); // (Settings → Crosshair → Hitmarker size)
   { let near = null, nd = GRENADE.radius; // grenade warning: the nearest live frag in blast range that isn't a teammate's, shown on a ring around the crosshair
     for (const n of nades) { const d = n.kind === 'frag' && n.by && (n.by === P || foe(n.by, P)) ? n.pos.distanceTo(P.pos) : 99; if (d < nd) { nd = d; near = n; } }
