@@ -5,7 +5,7 @@ import { SND } from '../audio/sound.js';
 import { KSR, STREAKS } from '../config/loadouts.js';
 import { FFA, LADDER, MODE, MODE_ID, foe } from '../config/modes.js';
 import { botSwap } from './bots.js';
-import { LENGTHS, RULES, XP, dailyFor, dayNum } from '../config/tuning.js';
+import { LENGTHS, MOVE, RULES, XP, dailyFor, dayNum } from '../config/tuning.js';
 import { WEAPONS, stats } from '../config/weapons.js';
 import { S, prof } from '../core/settings.js';
 import { match, view } from '../core/state.js';
@@ -25,7 +25,7 @@ import { firstCard, showDeath } from '../ui/screens.js';
 import { NET, clientStarted, hostHurt, hostKill, netHit } from '../net/sync.js';
 const DROP = { geo: new THREE.BoxGeometry(.4, .25, .3), mat: null }; // Scavenger ammo drops share one shape and material
 
-export const hardcore = () => !!S.hc && !NET.on && !MODE.practice, hsOnly = () => !!S.hsOnly && !NET.on && !MODE.practice; // offline only: online the host's rules would differ from the friends'
+export const hardcore = () => !!S.hc && !NET.on && !MODE.practice, hsOnly = () => !!S.hsOnly && !NET.on && !MODE.practice, grav = () => MOVE.gravity * (S.lowGrav && !NET.on && !MODE.practice ? .35 : 1); // (grav: Low gravity, an offline match option) // offline only: online the host's rules would differ from the friends'
 export function startMatch() {
   Object.assign(match, { taken: 0, afterlife: 0, close: 0, blind: 0, buzz: 0, noscope: 0, pblank: 0, ksUsed: {}, ggLv: 0, comeback: 0, avenger: 0, air: 0, hhunt: 0, wbang: 0, bull: 0, arson: 0, sticky: 0, hsRun: 0, dry: 0, avenge: null }); // this match's medals (Records), deaths since your last kill, who just killed a teammate
   match.time = 0; match.timeLeft = MODE.practice ? Infinity : NET.on ? RULES.timeLimit : (LENGTHS[S.len] ?? LENGTHS[1]) * 60; match.score = [0, 0]; match.down = 0; match.overtime = false; match.firstKill = null; match.gunH = {}; match.vic = {}; match.byK = {}; match.bestLife = 0; match.dmg = 0; match.longshots = 0; match.clutches = 0; match.nemesis = null; match.revenge = 0; match.longest = 0; match.multi = 0; match.lastKillT = null; match.bestMulti = 0; match.hsRow = match.bestHsRow = 0; match.aceR = -1; match.deathsLog = []; match.myLog = []; match.gunK = {}; match.dailyShown = false; match.shots = match.hits = 0; match.gunS = {}; view.pings = []; match.paused = false;

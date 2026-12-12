@@ -16,7 +16,7 @@ import { rangeStep } from './targets.js';
 import { startThrow } from './grenades.js';
 import { climb, ladderAt } from '../world/ladders.js';
 import { k, tap, tapped } from '../input/input.js';
-import { CHAT, showChat } from './match.js';
+import { CHAT, grav, showChat } from './match.js';
 import { camera, scene } from '../render/scene.js';
 import { blocked, fromAngles, moveChar, resolveShot, smoked } from '../world/collision.js';
 
@@ -69,7 +69,7 @@ export function playerStep(h) {
   } else {
     P.climbing = false;
     if (live && !still && tap('Space') && P.onGround) { P.vy = MOVE.jump; W.slideT = 0; }
-    P.vy -= MOVE.gravity * h;
+    P.vy -= grav() * h;
     const air = !P.onGround, fall = -P.vy; moveChar(P, P.vel.x * h, P.vy * h, P.vel.z * h);
     if (air && P.onGround && fall > 3.5) SND.land(fall); // boots and gear hitting the ground (not small step-downs)
   }

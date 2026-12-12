@@ -9,7 +9,7 @@ import { DEG, V3, angDiff, clamp, pick, rnd } from '../core/util.js';
 import { chars, chest, eye, player } from './characters.js';
 import { KS } from './killstreaks.js';
 import { G, has } from './loadout.js';
-import { damage } from './match.js';
+import { damage, grav } from './match.js';
 import { FLAGS, TAGS, objectiveGoal, rotating } from './modes.js';
 import { GFX, blood, burst, puff, tracer } from '../render/fx.js';
 import { scene } from '../render/scene.js';
@@ -66,7 +66,7 @@ export function botStep(b, h) {
   for (const f of burns) { const fx = b.pos.x - f.at.x, fz = b.pos.z - f.at.z, fd = Math.hypot(fx, fz); if (fd < FIRE.r + .6) { wish.set(fx / (fd || 1), 0, fz / (fd || 1)); speed = 5.5; break; } } // standing in a fire: get out
   if (b.stunT > 0) speed *= .6; const tx = wish.x * speed, tz = wish.z * speed, rate = 30 * h, dvx = tx - b.vel.x, dvz = tz - b.vel.z, dl = Math.hypot(dvx, dvz);
   if (dl <= rate) { b.vel.x = tx; b.vel.z = tz; } else { b.vel.x += dvx / dl * rate; b.vel.z += dvz / dl * rate; }
-  b.vy -= MOVE.gravity * h;
+  b.vy -= grav() * h;
   { const bx = b.pos.x, bz = b.pos.z; moveChar(b, b.vel.x * h, b.vy * h, b.vel.z * h); b.steps = (b.steps || 0) + Math.hypot(b.pos.x - bx, b.pos.z - bz); } }
   if (b.steps > 2.2 && b.onGround) { b.steps = 0; if (foe(b, player) && b.pos.distanceTo(player.pos) < 22) { SND.stepAt(b.pos, Math.hypot(b.vel.x, b.vel.z) > 4); if (S.stepViz) (view.steps ||= []).push({ p: b.pos.clone(), t: match.time }); } } // Settings → Show footsteps // you can hear enemies moving near you
   if (b.protectT > 0 && b.pos.distanceTo(b.spawnPos) > 2) b.protectT = 0;
