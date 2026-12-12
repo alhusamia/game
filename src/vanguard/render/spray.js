@@ -15,7 +15,7 @@ function tagTex(name, colName) { // a stencilled roundel: ring, initials, the na
   return new THREE.CanvasTexture(c);
 }
 export function spray(point, normal, name, key = 0, colName = S.sprayCol) {
-  let mesh = tags.get(key); if (mesh && mesh.userData.col !== colName + name) { mesh.removeFromParent(); mesh = null; } // (a new colour picked mid-match: a new tag)
+  let mesh = tags.get(key); if (mesh && mesh.userData.col !== colName + name) { mesh.removeFromParent(); mesh.geometry.dispose(); mesh.material.map.dispose(); mesh.material.dispose(); mesh = null; } // (a new colour picked mid-match: a new tag)
   if (!mesh) { mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: tagTex(name, colName), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, roughness: .95 })); mesh.userData.col = colName + name; scene.add(mesh); tags.set(key, mesh); }
   mesh.position.copy(point).addScaledVector(normal, .012); mesh.lookAt(point.clone().add(normal)); mesh.visible = true;
 }
