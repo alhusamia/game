@@ -18,6 +18,7 @@ export const STREAKS = {
   sentry: { name: 'Sentry Gun', kills: 8, desc: 'Auto-turret guards a spot for 30 s' },
   missile: { name: 'Guided Missile', kills: 9, desc: 'Steer a missile down from the sky · click to boost' },
   chopper: { name: 'Chopper Gunner', kills: 10, desc: '12 s on a helicopter minigun' },
+  jugg: { name: 'Juggernaut', kills: 11, desc: 'Armor for the rest of this life: take 35% damage, carry an LMG, move a bit slower' },
   bomber: { name: 'Carpet Bomber', kills: 12, desc: '10 bombs in a line across the map' },
 };
 export const KSR = { uavTime: 30, cuavTime: 20, careDelay: 3, airDelay: 2, airRadius: 5.5, airDamage: 160, chopperTime: 12, chopperRpm: 600, chopperAmmo: 120, chopperDmg: 45, maskFactor: .6, trackerRange: 15, switchTime: .7,

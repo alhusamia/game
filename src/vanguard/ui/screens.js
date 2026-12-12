@@ -50,7 +50,7 @@ export function readBackup(text) { // a backup file -> its { 'vanguard-…': str
 }
 let recTab = 0; // Records: Overview / Weapons / History
 const RANKS = [[0, 'Bronze'], [900, 'Silver'], [1100, 'Gold'], [1300, 'Platinum'], [1500, 'Diamond']], rankOf = sr => RANKS.filter(([at]) => sr >= at).pop()[1]; // skill rating tiers (offline, against bots)
-const wName = id => WEAPONS[id]?.full || STREAKS[id]?.name || { knife: 'Knife', frag: 'Frag grenade', bomb: 'Bomb' }[id] || id; // what a kill was made with (gun, streak or other)
+const wName = id => WEAPONS[id]?.full || STREAKS[id]?.name || { knife: 'Knife', frag: 'Frag grenade', bomb: 'Bomb', tknife: 'Throwing knife', molotov: 'Molotov' }[id] || id; // what a kill was made with (gun, streak or other)
 const ACH = [['First win', 'Win a match', p => p.wins, 1], ['Regular', 'Play 50 matches', p => p.matches, 50], ['Veteran', 'Win 25 matches', p => p.wins, 25], ['Centurion', 'Get 100 kills', p => p.kills, 100], ['Thousand', 'Get 1,000 kills', p => p.kills, 1000],
   ['Sharpshooter', 'Get 50 headshot kills', p => p.trk?.heads || 0, 50], ['On a roll', 'Get a 10-kill streak', p => p.bestStreak || 0, 10], ['Quad', 'Get 4 kills in one multi-kill', p => p.bestMulti || 0, 4], ['Long arm', 'Get a 60 m kill', p => p.longest || 0, 60],
   ['Decorated', 'Earn 25 medals', p => Object.values(p.medals || {}).reduce((a, b) => a + b, 0), 25], ['Rising', 'Reach level 10', p => p.level, 10], ['Daily habit', 'Finish the daily challenge 5 days in a row', p => p.dStreak || 0, 5], ['Air support', 'Call 25 killstreaks', p => Object.values(p.ks || {}).reduce((a, b) => a + b, 0), 25],

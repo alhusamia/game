@@ -8,7 +8,7 @@ import { S, flashK } from '../core/settings.js';
 import { match, view } from '../core/state.js';
 import { $, DEG, V3, clamp, pick, rnd } from '../core/util.js';
 import { chars, chest, player } from './characters.js';
-import { MYSTREAKS, W } from './loadout.js';
+import { MYSTREAKS, W, ggNext } from './loadout.js';
 import { damage } from './match.js';
 import { lock } from '../input/input.js';
 import { burst, decal, explosion, hitmarker, puff, tracer } from '../render/fx.js';
@@ -52,6 +52,7 @@ export function activateStreak(id) {
   if (KS.selecting || ((id === 'chopper' || id === 'missile') && remote())) return;
   if (id === 'uav') { if (NET.client) send({ t: 'ks', k: 'uav' }); else callUAV(player.team, player); }
   else if (id === 'cuav') { if (NET.client) send({ t: 'ks', k: 'cuav' }); else callCUAV(player.team, player); }
+  else if (id === 'jugg') { if (player.jugg) return; player.jugg = true; ggNext('lmg'); banner('JUGGERNAUT'); SND.levelUp?.(); if (NET.client) send({ t: 'ks', k: 'jugg' }); } // (online: the host, which decides damage, marks you armored)
   else if (id === 'care') { let pos = player.pos.clone().add(new V3(-Math.sin(player.yaw) * 2, 0, -Math.cos(player.yaw) * 2)); if (blocked(new V3(pos.x, 0, pos.z), 1)) pos = player.pos.clone(); dropCrate(pos, player); banner('CARE PACKAGE INBOUND'); }
   else if (PICK[id]) { KS.selecting = id; W.firing = false; document.exitPointerLock?.(); $('airTitle').textContent = `${PICK[id]} · choose the target`; $('airHelp').textContent = { air: 'Click a spot. 3 bombs land in a line along the direction you are facing.', mortar: 'Click a spot. 8 shells land scattered around it.', bomber: 'Click a spot. 10 bombs fall in a line through it, along the direction you are facing.' }[id] + ' Esc cancels.'; $('airmap').classList.remove('hidden'); drawAirMap(); }
   else if (id === 'sentry') { const [pos, yaw] = sentrySpot(); if (NET.client) send({ t: 'ks', k: 'sentry', p: [pos.x, pos.y, pos.z].map(r3), y: r3(yaw) }); else placeSentry(player, pos, yaw); } // (online: the host runs every sentry)
@@ -126,6 +127,7 @@ export function ksHost(m, c) { // host: a friend used a streak (their game count
   if (!c || !c.alive) return;
   if (m.k === 'uav') callUAV(c.team, c);
   else if (m.k === 'cuav') callCUAV(c.team, c);
+  else if (m.k === 'jugg') c.jugg = true;
   else if (m.k === 'strike' && PICK[m.id] && fin(m.p, 2) && fin(m.f, 2)) { const t = new V3(clamp(m.p[0], -BOUNDS.w / 2, BOUNDS.w / 2), 0, clamp(m.p[1], -BOUNDS.d / 2, BOUNDS.d / 2)); strike(m.id, t, new V3(m.f[0], 0, m.f[1]).normalize(), c); strikeBanner(m.id, c); }
   else if (m.k === 'crate' && fin(m.p, 3) && typeof m.id === 'string') dropCrate(new V3(...m.p), c, m.id.slice(0, 16));
   else if (m.k === 'sentry' && fin(m.p, 3) && Number.isFinite(m.y) && c.pos.distanceTo(new V3(...m.p)) < 4) placeSentry(c, new V3(...m.p), m.y);

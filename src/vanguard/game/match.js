@@ -51,6 +51,7 @@ export function startMatch() {
 export function damage(t, amount, by, head, src, at, dir, part) { // src: undefined = gun, or a killstreak id; at: blast position (damage arrow points there); dir, part: the hit's direction and body part (flinch, and the ragdoll's push if it kills)
   if (!t.alive || !foe(t, by) || t.protectT > 0) return false;
   if (!src && !head && hsOnly()) return false;
+  if (t.jugg) amount *= .35; // Juggernaut armor
   if (MODE.oitc && !src) amount = 999; // One in the Chamber: any bullet kills // Headshots only (offline): a gun hit anywhere else does nothing
   if (dir) hitReact(t, dir, head ? 'head' : part || 'body', amount / 35);
   if (by.isPlayer) t.spotT = match.time; // (Spotter perk: the minimap shows them for 3 s)

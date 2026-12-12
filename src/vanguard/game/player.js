@@ -56,7 +56,7 @@ export function playerStep(h) {
   if (wantH > P.h) { const old = P.h; P.h = wantH; if (blocked(P.pos, P.h)) P.h = old; } else P.h = wantH;
   let target;
   if (W.slideT > 0) { W.slideT -= h; target = W.slideDir.clone().multiplyScalar(MOVE.crouch + (MOVE.slide - MOVE.crouch) * (W.slideT / MOVE.slideTime)); }
-  else { const speed = (P.h < MOVE.stand ? MOVE.crouch : sprinting ? MOVE.sprint * (W.tacT > 0 ? 1.2 : 1) : walkKey ? MOVE.quiet : W.ads > .5 ? MOVE.ads : MOVE.walk) * G.move * (has('light') ? 1.08 : 1) * (W.stunT > 0 ? .6 : 1); target = wish.multiplyScalar(speed); }
+  else { const speed = (P.h < MOVE.stand ? MOVE.crouch : sprinting ? MOVE.sprint * (W.tacT > 0 ? 1.2 : 1) : walkKey ? MOVE.quiet : W.ads > .5 ? MOVE.ads : MOVE.walk) * G.move * (has('light') ? 1.08 : 1) * (W.stunT > 0 ? .6 : 1) * (P.jugg ? .85 : 1); target = wish.multiplyScalar(speed); }
   const dvx = target.x - P.vel.x, dvz = target.z - P.vel.z, dl = Math.hypot(dvx, dvz), rate = (target.lengthSq() > .01 ? MOVE.accel : MOVE.decel) * h;
   if (W.slideT > 0 || dl <= rate) { P.vel.x = target.x; P.vel.z = target.z; } else { P.vel.x += dvx / dl * rate; P.vel.z += dvz / dl * rate; }
   const L = live && ladderAt(P), before = P.pos.clone();
