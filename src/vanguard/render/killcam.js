@@ -40,11 +40,12 @@ function play(k, { vol = .9, rate = 1, delay = 0 } = {}) {
 
 export const killcamOn = () => view.kc;
 export const killcamReady = () => !view.kc && !NET.on && S.killcam !== false; // a headshot kill now would get the bullet cam
-export function startKillcam(from, to, victim) { // called by the shot that kills with a headshot
+export function startKillcam(from, to, victim, title = 'HEADSHOT', head = true) { // called by the shot that kills with a headshot (or wins the match: title FINAL KILL)
   if (!killcamReady()) return;
   for (const p of [...parts, ...puffs]) if (p.visible && p.position.distanceTo(to) < 1.5) p.visible = false; // the blood waits for the bullet
   KC.from.copy(from); KC.to.copy(to);
-  if (victim) KC.to.copy(headAt(victim)); // the middle of the skull, not the hit point on its surface
+  if (victim && head) KC.to.copy(headAt(victim)); // the middle of the skull, not the hit point on its surface
+  ov.querySelector('b').textContent = title;
   KC.dir.copy(to).sub(from).normalize(); KC.victim = victim; KC.t = 0; KC.hit = false; KC.spin = Math.random() < .5 ? -1 : 1;
   KC.side.crossVectors(KC.dir, new V3(0, 1, 0)).normalize(); KC.up.crossVectors(KC.side, KC.dir);
   view.kc = true; document.body.classList.add('kc'); ov.className = 'on'; play('start', { vol: .6 });

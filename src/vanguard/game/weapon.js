@@ -44,11 +44,11 @@ export function playerFire() {
   }
   if (!MODE.practice) { const h = [...hitsOn.keys()].some(t => t.protectT <= 0) ? 1 : 0, s = match.gunS[G.id] ??= [0, 0]; match.shots++; match.hits += h; s[0]++; s[1] += h; } // your accuracy (Records): trigger pulls that hit someone
   let kcHit = null; // a headshot kill: the bullet cam starts once the muzzle position is known
-  for (const [t, e] of hitsOn) { if (t.protectT > 0) continue; /* spawn-protected: no fake hitmarker */ const dmg = Math.round(e.dmg), k = damage(t, dmg, P, e.head, undefined, undefined, e.dir, e.part), cam = k && e.head && !kcHit && killcamReady();
-    hitmarker(k ? (e.head && !cam ? 'headkill' : 'kill') : e.head ? 'head' : 'body'); SND.flesh(dmg, e.point.distanceTo(o), k); dmgNumber(e.point, dmg, e.head, k); if (cam) kcHit = [e.point, t]; } // (a headshot kill the bullet cam will show gets its HEADSHOT there)
+  for (const [t, e] of hitsOn) { if (t.protectT > 0) continue; /* spawn-protected: no fake hitmarker */ const dmg = Math.round(e.dmg), k = damage(t, dmg, P, e.head, undefined, undefined, e.dir, e.part), cam = k && (e.head || match.state === 'ending') && !kcHit && killcamReady(); // a headshot kill, or the kill that wins the match
+    hitmarker(k ? (e.head && !cam ? 'headkill' : 'kill') : e.head ? 'head' : 'body'); SND.flesh(dmg, e.point.distanceTo(o), k); dmgNumber(e.point, dmg, e.head, k); if (cam) kcHit = [e.point, t, e.head]; } // (a headshot kill the bullet cam will show gets its HEADSHOT there)
   netShot(P, first.point); // online: the others draw this shot
   const mz = muzzleWorld();
-  if (kcHit) startKillcam(mz, kcHit[0], kcHit[1]);
+  if (kcHit) startKillcam(mz, kcHit[0], kcHit[1], match.state === 'ending' ? 'FINAL KILL' : 'HEADSHOT', kcHit[2]);
   if (gf.tracer && W.shots % gf.tracer === 0) tracer(mz, first.point); for (const q of pel) tracer(mz, q); // the shotgun: a few pellets' streaks
   if (gf.trail && !G.quiet) trail(mz.clone().addScaledVector(aimDir, 1.5), first.point); // starts out past the barrel: at the eye it would be a wide smear
   puff(mz.clone().addScaledVector(aimDir, .1), 0xc9c4bb, { size: .05 * gf.flash, grow: 5, life: 1, rise: .3, alpha: G.quiet ? .1 : .16, v: aimDir.clone().multiplyScalar(.8) }); // muzzle smoke
