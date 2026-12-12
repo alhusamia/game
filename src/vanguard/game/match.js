@@ -86,6 +86,7 @@ export function kill(v, k, head, src, aimed) { // aimed: the victim's model alre
   }
   hostKill(v, k, head, src); // (after the model has the hit: the event carries it)
   k.kills++; if (head) k.headshots++;
+  if (MODE.gg && src === 'knife' && v !== k && v.kills > 0) { v.kills--; if (v.isPlayer) { match.ggLv = v.kills; banner(`SET BACK · ${WEAPONS[LADDER[v.kills]].name.toUpperCase()}`, true); } else if (!v.remote) v.wid = LADDER[v.kills]; feedNote(v, 'was knifed back a gun'); } // Gun Game: a knife kill costs the victim a gun
   if (MODE.gg && k !== v && LADDER[k.kills]) { if (k.isPlayer) { match.ggLv = k.kills; ggNext(LADDER[k.kills]); banner(`GUN ${k.kills + 1} OF ${LADDER.length} · ${WEAPONS[LADDER[k.kills]].name.toUpperCase()}`); } else if (!k.remote) { k.wid = LADDER[k.kills]; botSwap(k, k.wid); } } // Gun Game: on to the next gun
   if (k.isPlayer && !v.isPlayer) { const id = src || G.id; match.gunK[id] = (match.gunK[id] || 0) + 1; if (head) match.gunH[id] = (match.gunH[id] || 0) + 1; match.vic[v.name] = (match.vic[v.name] || 0) + 1; } // your kills by gun (knife, frag, streak), for Records
   if (!match.firstKill) { match.firstKill = k; if (k.isPlayer && v !== k && !MODE.practice) banner('FIRST BLOOD'); } // (a streak banner on the same kill would replace it)

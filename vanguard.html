@@ -28,7 +28,7 @@
     <div class="cap"><span id="capClass" class="cap-class">Assault</span><span id="capGun" class="cap-gun"></span></div>
     <div class="classes" id="classes" role="group" aria-label="Choose a class"></div>
   </section>
-  <footer class="m-foot"><button class="m-link" data-go="pInfo">Controls &amp; credits</button><span class="m-hint"><kbd>Esc</kbd> back</span></footer>
+  <footer class="m-foot"><button class="m-link" data-go="pInfo">Controls &amp; credits</button><button class="m-link" data-go="pNew" id="newLink">What's new</button><span class="m-hint"><kbd>Esc</kbd> back</span></footer>
 
   <section id="pPlay" class="m-panel" hidden aria-label="Play">
     <h2 class="m-h">Mode</h2><div class="tiles modes" id="modeSel" role="group" aria-label="Game mode"></div>
@@ -40,6 +40,15 @@
   <section id="pOnline" class="m-panel" hidden aria-label="Play with friends"><div class="online" id="online"></div></section>
   <section id="pRec" class="m-panel" hidden aria-label="Your records"><h2 class="m-h">Your records</h2><div class="seg" id="recTabs" role="tablist" aria-label="Records"></div><table class="recs" id="recs"></table><div class="row" style="gap:8px"><button class="btn secondary" id="recSave">Download backup</button><button class="btn secondary" id="recPick">Load backup</button><input type="file" id="recLoad" accept=".json,application/json" hidden><button class="btn secondary" id="recReset" style="margin-left:auto">Reset records</button></div>
     <p class="sm" id="recMsg" role="status"></p></section>
+  <section id="pNew" class="m-panel" hidden aria-label="What's new"><h2 class="m-h">What's new</h2>
+    <ul class="news">
+      <li><b>Gun Game</b> mode: a new gun every kill, 9 to get through; a knife kill sets the victim back one</li>
+      <li><b>Counter-UAV</b> killstreak (4 kills): jams the enemy minimap for 20 s</li>
+      <li>New perks: <b>Steady Aim</b>, <b>Quick Fix</b>, <b>Spotter</b></li>
+      <li><b>Tactical sprint</b>: double-tap sprint · <b>Headshots only</b> switch on the Play screen</li>
+      <li><b>Achievements</b> in Records, new medals (Airborne, Headhunter and more)</li>
+      <li>Weekly challenge · crosshair presets · "Show footsteps" for playing without sound</li>
+    </ul></section>
   <section id="pInfo" class="m-panel" hidden aria-label="Controls and credits"><h2 class="m-h">Controls</h2>
     <p class="keys" id="ctrlKeys"></p>
     <h2 class="m-h">Credits</h2>

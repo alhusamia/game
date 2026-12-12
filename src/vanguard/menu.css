@@ -207,3 +207,5 @@ body:has(#loadout:not(.hidden)) #deploy .classes{visibility:hidden} /* the drawe
 /* skin picker: a colour swatch before each finish name */
 .seg .sw{display:inline-block;width:.85em;height:.85em;border-radius:50%;margin-right:.45em;vertical-align:-.12em;box-shadow:inset 0 0 0 1px rgb(255 255 255 / .25)}
 .seg.skins button{display:inline-flex;align-items:center;text-align:left}.seg .sw{flex:none}
+.news{margin:0;padding-left:18px;line-height:1.7}.m-link .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--m-red);margin-left:6px;vertical-align:middle} /* What's new: an unseen update */
+#newLink{margin-left:18px}
