@@ -22,9 +22,10 @@ export let PK = new Set(), MYSTREAKS = ['uav', 'care', 'air'];
 export const has = id => PK.has(id);
 export const streakCost = id => STREAKS[id].kills - (has('hard') ? 1 : 0);
 export const unlocked = wid => S.allGuns || prof.level >= WEAPONS[wid].unlock; // (Settings › Free weapons: no level needed)
-export const ONLY = { sr: 'Snipers', sg: 'Shotguns', pistol: 'Pistols' }; // Play → Weapons: everyone on one kind of gun (offline)
+export const ONLY = { sr: 'Snipers', sg: 'Shotguns', pistol: 'Pistols', knife: 'Knives' }; // Play → Weapons: everyone on one kind of gun (offline)
 export const lethal = () => (CLASSES[S.cls] || CLASSES[0]).lethal || 'frag'; // the class's lethal grenade (key 4)
-export const onlyGun = () => ONLY[S.only] && !NET.on && !MODE.practice && !MODE.gg && !MODE.oitc && !MODE.sharp ? S.only : null;
+export const onlyGun = () => ONLY[S.only] && S.only !== 'knife' && !NET.on && !MODE.practice && !MODE.gg && !MODE.oitc && !MODE.sharp ? S.only : null;
+export const knives = () => S.only === 'knife' && !NET.on && !MODE.practice && !MODE.gg && !MODE.oitc && !MODE.sharp && !MODE.inf && !MODE.surv; // Weapons: Knives (no guns for anyone)
 export const classWeapon = c => unlocked(c.primary) ? c.primary : 'ar'; // a class whose gun is still locked plays with the AR-15
 export let rifle = new THREE.Group(), POSE = { hip: [0, 0, 0], ads: [0, 0, 0], sprint: [0, 0, 0] }; vm.add(rifle);
 const BUILT = new Map();
@@ -47,7 +48,7 @@ export function resetWeapon() {
   if (has('double')) for (const g of [p, s2]) g.sprintToFire *= .6;
   SLOT[0] = { G: p, mag: p.mag, reserve: p.reserve }; SLOT[1] = { G: s2, mag: s2.mag, reserve: s2.reserve }; cur = 0;
   Object.assign(W, { gren: GRENADE.count, smoke: SMOKE.count, stunT: 0, grenT: 0, meleeT: 0, pull: false, firing: false, adsHeld: false, reloadT: 0, switchT: 0, swapped: true, inspectT: 0, idleT: 0, bloom: 0, shots: 0, burstPitch: 0, returnLeft: 0, kick: 0, slideT: 0 });
-  if (MODE.inf && match.infMe) for (const s of SLOT) s.mag = s.reserve = 0; // infected: the knife only
+  if (MODE.inf && match.infMe || knives()) for (const s of SLOT) s.mag = s.reserve = 0; // infected (or Knives): the knife only
   if (MODE.oitc) { SLOT[0].mag = 1; SLOT[0].reserve = 0; SLOT[1].mag = SLOT[1].reserve = 0; } // One in the Chamber: one bullet, no spare pistol
   if (lethal() === 'tknife' || lethal() === 'claymore') W.gren = 1;
   W.trophy = 1; // Trophy System: one shot a life

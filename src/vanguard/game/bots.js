@@ -8,7 +8,7 @@ import { match, view } from '../core/state.js';
 import { DEG, V3, angDiff, clamp, pick, rnd } from '../core/util.js';
 import { chars, chest, eye, player } from './characters.js';
 import { KS } from './killstreaks.js';
-import { G, has } from './loadout.js';
+import { G, has, knives } from './loadout.js';
 import { damage, grav } from './match.js';
 import { CTF, FLAGS, TAGS, objectiveGoal, rotating } from './modes.js';
 import { GFX, blood, burst, puff, tracer } from '../render/fx.js';
@@ -139,7 +139,7 @@ function botSmoke(b, t) { // a low lob that lands about 4 m toward the enemy: th
   b.smoke--; const d = new V3(t.pos.x - b.pos.x, 0, t.pos.z - b.pos.z).normalize(), o = eye(b).addScaledVector(d, .4), vel = d.multiplyScalar(5.5).setY(3);
   addNade(o, vel, b, false, 'smoke'); netNade(o, vel, 'smoke', b);
 }
-const knifeOnly = b => MODE.oitc ? b.mag <= 0 && !(b.ammo > 0) : MODE.inf && b.team === 1; // OITC out of bullets, or infected: the knife
+const knifeOnly = b => MODE.oitc ? b.mag <= 0 && !(b.ammo > 0) : MODE.inf && b.team === 1 || knives(); // OITC out of bullets, or infected: the knife
 function botFire(b) { // (bots only run on the host when online; netShot shows their fire to the friends)
   const G2 = b.G || WEAPONS.ar;
   if (knifeOnly(b)) { const t = b.target; if (t?.alive && match.time > (b.stabT || 0) && Math.hypot(t.pos.x - b.pos.x, t.pos.z - b.pos.z) < 2.2) { b.stabT = match.time + 1; damage(t, 200, b, false, 'knife'); } return; } // out of bullets: the knife, up close

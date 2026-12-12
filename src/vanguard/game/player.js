@@ -100,7 +100,7 @@ export function playerStep(h) {
   if (live && W.firing && W.mag === 0 && W.reserve === 0 && cur === 0 && SLOT[1].mag + SLOT[1].reserve > 0) startSwitch(1); // primary completely empty → pistol
   if (W.switchT > 0) { W.switchT -= h; if (!W.swapped && W.switchT <= W.switchDur / 2) { W.swapped = true; equip(W.switchTo); SND.handle(G.id, 'in'); } if (W.switchT < 0) W.switchT = 0; }
   rangeStep(tap); // firing range controls (B / N)
-  if (live && tap('Digit3')) startMelee(); // knife
+  if (live && (tap('Digit3') || W.firing && SLOT.every(s => !s.mag && !s.reserve))) startMelee(); // knife (or fire with nothing left in any gun: Infected, Knives)
   if (live && tap('KeyE')) throwBack(); // (an enemy frag at your feet)
   if (live && tap('Digit4')) startThrow(lethal()); // lethal grenade (the class's: frag or semtex)
   if (live && tap('Digit5') && has('tacins')) dropFlare(); else if (live && tap('Digit5')) startThrow(has('stun') ? 'stun' : has('decoy') ? 'decoy' : 'smoke'); // smoke grenade (or the Stun Grenade perk's)
