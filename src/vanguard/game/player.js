@@ -92,7 +92,7 @@ export function playerStep(h) {
   if (live && tap('Digit3')) startMelee(); // knife
   if (live && tap('KeyE')) throwBack(); // (an enemy frag at your feet)
   if (live && tap('Digit4')) startThrow(lethal()); // lethal grenade (the class's: frag or semtex)
-  if (live && tap('Digit5')) startThrow(has('stun') ? 'stun' : 'smoke'); // smoke grenade (or the Stun Grenade perk's)
+  if (live && tap('Digit5')) startThrow(has('stun') ? 'stun' : has('decoy') ? 'decoy' : 'smoke'); // smoke grenade (or the Stun Grenade perk's)
   meleeStep(h);
   const busy = W.switchT > 0 || W.meleeT > 0 || W.grenT > 0 || P.climbing || still; // (both hands on the ladder)
   // inspect: T, or by itself after 12 s standing still; firing, aiming, reloading, swapping, sprinting or moving off cancels it

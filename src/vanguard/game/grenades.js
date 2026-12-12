@@ -24,7 +24,7 @@ import { nadeBody, nadeGone, nadeRead } from '../world/props.js';
 export const nades = [];
 const nv = new V3();
 const R = .06; // collision radius of the grenade body
-const STOCK = { frag: 'gren', semtex: 'gren', tknife: 'gren', molotov: 'gren', claymore: 'gren', smoke: 'smoke', stun: 'smoke' }; const FUSE = { claymore: 90, tknife: 5, molotov: 5, semtex: 2.5, smoke: SMOKE.fuse, stun: SMOKE.fuse }; // W field holding each kind's count
+const STOCK = { frag: 'gren', semtex: 'gren', tknife: 'gren', molotov: 'gren', claymore: 'gren', smoke: 'smoke', stun: 'smoke', decoy: 'smoke' }; const FUSE = { claymore: 90, tknife: 5, molotov: 5, semtex: 2.5, smoke: SMOKE.fuse, stun: SMOKE.fuse, decoy: SMOKE.fuse }; // W field holding each kind's count
 export function throwBack() { // E next to an enemy frag at your feet: pick it up and throw it back on what's left of its fuse
   const P = player, feet = P.pos.clone().setY(P.pos.y + .3), n = W.grenT > 0 || !P.alive ? null : nades.find(n => n.kind === 'frag' && !n.visual && n.by !== P && n.fuse > .5 && n.pos.distanceTo(feet) < 2.2);
   if (!n) return; if (n.body) nadeGone(n.body); scene.remove(n.mesh); nades.splice(nades.indexOf(n), 1);
@@ -82,6 +82,11 @@ export function grenadeStep(h) {
     n.mesh.position.copy(n.pos); if (n.kind !== 'tknife') { n.mesh.rotation.x += n.spin.x * h; n.mesh.rotation.y += n.spin.y * h; n.mesh.rotation.z += n.spin.z * h; }
     if (n.fuse <= 0) { pop(n); nades.splice(i, 1); }
   }
+  for (let i = decoys.length - 1; i >= 0; i--) { // decoys: bursts of fake rifle fire for 10 s; enemy bots that hear it go and look
+    const d = decoys[i]; d.t += h; if (d.t >= 10) { scene.remove(d.mesh); decoys.splice(i, 1); continue; }
+    if ((d.next -= h) > 0) continue; SND.farShot(d.at, 'ar'); if (d.left-- > 0) d.next = rnd(.08, .13); else { d.next = rnd(.7, 1.6); d.left = Math.floor(rnd(3, 8)); }
+    for (const b of chars) if (!b.isPlayer && !b.remote && b.alive && foe(b, d.by) && !b.target && b.pos.distanceTo(d.at) < 45) { b.lastSeen = d.at.clone(); b.lastSeenT = match.time; }
+  }
   for (let i = burns.length - 1; i >= 0; i--) { // molotov fires: flames for FIRE.life s; anyone inside takes 10 every quarter second (the thrower's game decides it)
     const f = burns[i]; f.t += h; if (f.t >= FIRE.life) { burns.splice(i, 1); continue; }
     const fade = Math.min(1, (FIRE.life - f.t) / 1.5); for (let j = 0; j < 7; j++) { const a = rnd(0, 6.28), r = FIRE.r * Math.sqrt(Math.random()); puff(f.at.clone().add(new V3(Math.cos(a) * r, .05, Math.sin(a) * r)), j % 3 ? 0xff6a10 : 0xffd060, { size: rnd(.5, .9) * fade, grow: .8, life: rnd(.35, .6), rise: rnd(1, 2), alpha: .95 }); }
@@ -100,11 +105,12 @@ function pop(n) { // the fuse runs out: a frag goes off; a smoke canister stays 
   if (n.kind === 'tknife') { scene.remove(n.mesh); return; }
   if (n.kind === 'molotov') { scene.remove(n.mesh); const at = n.pos.clone().setY(Math.max(0, n.pos.y - .1)); explosion(at, .2); SND.grenade?.('bounce', at, 6); burns.push({ at, t: 0, by: n.by, visual: n.visual, tick: 0 }); return; } // (a knife stuck in a wall just goes)
   if (n.kind === 'stun') { stun(n); scene.remove(n.mesh); return; }
+  if (n.kind === 'decoy') { decoys.push({ at: n.pos.clone(), t: 0, by: n.by, mesh: n.mesh, next: .3, left: 4 }); return; } // (it stays where it lies)
   if (n.kind !== 'smoke') { blast(n); scene.remove(n.mesh); return; }
   const at = n.pos.clone().setY(Math.max(0, n.pos.y - .05)); SND.grenade?.('hiss', at);
   smokes.push({ at, t: 0, r: 0, mesh: n.mesh, sprites: !smokeCloud(at), puffT: 0 });
 }
-export const burns = [], FIRE = { r: 2.5, life: 7 };
+export const burns = [], FIRE = { r: 2.5, life: 7 }, decoys = [];
 const segDist = (a, b, p) => { const ab = b.clone().sub(a), t = clamp(p.clone().sub(a).dot(ab) / (ab.lengthSq() || 1), 0, 1); return a.clone().addScaledVector(ab, t).distanceTo(p); };
 let CGEO, CMAT; const clayMesh = () => new THREE.Mesh(CGEO ??= new THREE.BoxGeometry(.22, .14, .05), CMAT ??= new THREE.MeshStandardMaterial({ color: 0x4a5236, roughness: .8 })); // a small olive slab on its legs
 let KGEO, KMAT; const knifeMesh = () => new THREE.Mesh(KGEO ??= new THREE.BoxGeometry(.03, .012, .26), KMAT ??= new THREE.MeshStandardMaterial({ color: 0x2b2d30, metalness: .7, roughness: .35 })); // a small dark blade, lookAt lines it up with its flight
@@ -127,4 +133,4 @@ function blast(n) {
   const d = camera.position.distanceTo(at); if (S.shake && d < 30) view.shake = Math.max(view.shake, clamp(1.4 - d / 18, .15, 1.2)); // the blast shakes you
 }
 const smokeWarm = makeGrenade(false, true); smokeWarm.visible = false; // hidden in the scene so the match-start shader warm-up (loop.js) compiles a thrown smoke's program: a bot's first smoke hitched 84 ms
-export function clearNades() { scene.add(smokeWarm); for (const n of nades) { scene.remove(n.mesh); if (n.body) nadeGone(n.body); } nades.length = 0; burns.length = 0; for (const s of smokes) scene.remove(s.mesh); smokes.length = 0; }
+export function clearNades() { scene.add(smokeWarm); for (const n of nades) { scene.remove(n.mesh); if (n.body) nadeGone(n.body); } nades.length = 0; burns.length = 0; for (const d of decoys) scene.remove(d.mesh); decoys.length = 0; for (const s of smokes) scene.remove(s.mesh); smokes.length = 0; }
