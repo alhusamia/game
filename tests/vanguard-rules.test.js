@@ -132,3 +132,12 @@ test('daily challenge: one per local day, cycles through every goal', async () =
   assert.equal(new Set(Array.from({ length: DAILY.length }, (_, i) => dailyFor(d + i))).size, DAILY.length);
   for (const c of DAILY) assert.ok(c.goal >= 1 && Number.isFinite(c.n({ kills: 3, heads: 1, win: true, best: 5, knife: 1, frag: 0, gk: { pistol: 2, smg: 1, sr: 1 } })), c.text);
 });
+
+test('every medal the game awards is reset each match, shown on results, and saved to the profile', async () => {
+  const { readFileSync } = await import('node:fs');
+  const m = readFileSync('src/vanguard/game/match.js', 'utf8'), s = readFileSync('src/vanguard/ui/screens.js', 'utf8');
+  const awarded = [...m.matchAll(/medal\('(\w+)'/g)].map(x => x[1]), reset = m.split('\n').find(l => l.includes('Object.assign(match, { taken: 0'));
+  const lists = [...s.matchAll(/\[(\['\w+', '[^']+'\](?:, \['\w+', '[^']+'\])*)\]\.(?:map|filter)/g)].map(x => x[1]), saved = s.match(/prof\.medals = \[([^\]]*)\]\.reduce/)?.[1] ?? '';
+  assert.ok(awarded.length > 10 && lists.length === 2, 'found the medals and both results lists');
+  for (const k of awarded) { assert.ok(reset.includes(` ${k}: 0`), `${k} is reset`); for (const l of lists) assert.ok(l.includes(`['${k}', '`), `${k} is listed`); assert.ok(saved.includes(`'${k}'`), `${k} is saved`); }
+});
