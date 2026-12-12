@@ -15,7 +15,7 @@ import { GFX, blood, burst, puff, tracer } from '../render/fx.js';
 import { scene } from '../render/scene.js';
 import { botRifle } from '../render/soldiers.js';
 import { coneDir, fromAngles, los, moveChar, resolveShot, seen } from '../world/collision.js';
-import { FIRE, addNade, burns } from './grenades.js';
+import { FIRE, addNade, burns, nades, takeNade } from './grenades.js';
 import { netNade } from '../net/sync.js';
 import { shotProp } from '../world/props.js';
 import { climbTops, findPath, freeAt, walkable } from '../world/nav.js';
@@ -63,6 +63,9 @@ export function botStep(b, h) {
   if (b.swapT > 0) b.swapT -= h;
   if (b.reloadT > 0 && (b.reloadT -= h) <= 0) { if (MODE.oitc) { b.mag = Math.min(1, b.ammo || 0); b.ammo -= b.mag; } else b.mag = (b.G || WEAPONS.ar).mag; }
   if (b.climb) { if (climb(b, LADDERS[b.climb.ladder], b.climb.dir, h)) b.climb = null; } else {
+  for (const n of nades) { if ((n.kind !== 'frag' && n.kind !== 'semtex') || n.on || n.visual) continue; const nx = b.pos.x - n.pos.x, nz = b.pos.z - n.pos.z, nd = Math.hypot(nx, nz); if (nd > 5 || n.fuse > 3) continue; // a live grenade close by
+    if (D.stun && n.kind === 'frag' && nd < 2.2 && n.fuse > 1 && n.by?.alive && n.by !== b && !n.tried && (n.tried = true) && Math.random() < .4) { botThrowBack(b, n); break; } // Hard / Veteran: sometimes throw it back
+    wish.set(nx / (nd || 1), 0, nz / (nd || 1)); speed = 5.5; break; } // otherwise: run from it
   for (const f of burns) { const fx = b.pos.x - f.at.x, fz = b.pos.z - f.at.z, fd = Math.hypot(fx, fz); if (fd < FIRE.r + .6) { wish.set(fx / (fd || 1), 0, fz / (fd || 1)); speed = 5.5; break; } } // standing in a fire: get out
   if (b.stunT > 0) speed *= .6; const tx = wish.x * speed, tz = wish.z * speed, rate = 30 * h, dvx = tx - b.vel.x, dvz = tz - b.vel.z, dl = Math.hypot(dvx, dvz);
   if (dl <= rate) { b.vel.x = tx; b.vel.z = tz; } else { b.vel.x += dvx / dl * rate; b.vel.z += dvz / dl * rate; }
@@ -117,6 +120,10 @@ function botThink(b, D) {
 
     b.objRun = goal === obj && !!FLAGS.length; b.path = findPath(b.pos, goal); if (!b.path.length && goal !== obj && !(b.path = findPath(b.pos, roam(b))).length) b.wander = null; b.pathT = match.time + rnd(1.2, 2.4); // there already, or no way to it (a spot last seen on a roof): roam on, not stand there re-asking; a roam spot with no way to it is dropped (whole squads stood at a teammate's last sighting)
   }
+}
+function botThrowBack(b, n) { // a frag at its feet, back at whoever threw it, on what's left of the fuse
+  takeNade(n); const at = n.by.pos, d = new V3(at.x - b.pos.x, 0, at.z - b.pos.z), dd = d.length(), T = clamp(dd / 13, .5, Math.max(.5, n.fuse - .4)), o = eye(b);
+  const vel = d.normalize().multiplyScalar(dd / T).setY((at.y + .2 - o.y + 4.9 * T * T) / T); addNade(o, vel, b, false, 'frag', n.fuse); netNade(o, vel, 'frag', b, n.fuse);
 }
 function botLethal(b, at, dd) { // a lob that lands on the spot the enemy was last seen (each bot carries one lethal a life: frag, semtex or molotov)
   b.lethals--; const kind = b.lethalKind ||= pick(['frag', 'frag', 'semtex', 'molotov']), T = clamp(dd / 13, .7, 1.5), d = new V3(at.x - b.pos.x, 0, at.z - b.pos.z).normalize(), o = eye(b).addScaledVector(d, .4);

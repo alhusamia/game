@@ -31,9 +31,10 @@ export function dropFlare() { // Tactical Insertion: a red flare at your feet ma
   const mesh = new THREE.Mesh(FGEO ??= new THREE.CylinderGeometry(.03, .03, .22, 8).translate(0, .11, 0), FMAT ??= new THREE.MeshStandardMaterial({ color: 0xff3020, emissive: 0xff2010, emissiveIntensity: 3 }));
   mesh.position.copy(P.pos); scene.add(mesh); P.tacIns = { pos: P.pos.clone(), mesh }; SND.grenade?.('pin', P.pos); banner('INSERTION SET');
 }
+export function takeNade(n) { if (n.body) nadeGone(n.body); scene.remove(n.mesh); nades.splice(nades.indexOf(n), 1); } // (picked up: gone from the ground)
 export function throwBack() { // E next to an enemy frag at your feet: pick it up and throw it back on what's left of its fuse
   const P = player, feet = P.pos.clone().setY(P.pos.y + .3), n = W.grenT > 0 || !P.alive ? null : nades.find(n => n.kind === 'frag' && !n.visual && n.by !== P && n.fuse > .5 && n.pos.distanceTo(feet) < 2.2);
-  if (!n) return; if (n.body) nadeGone(n.body); scene.remove(n.mesh); nades.splice(nades.indexOf(n), 1);
+  if (!n) return; takeNade(n);
   const d = fromAngles(P.yaw, P.pitch), o = eye(P).addScaledVector(d, .45), vel = d.clone().multiplyScalar(GRENADE.speed).add(new V3(0, GRENADE.up, 0));
   addNade(o, vel, P, false, 'frag', n.fuse); netNade(o, vel, 'frag', P, n.fuse); SND.grenade?.('spoon'); banner('THROWN BACK');
 }
