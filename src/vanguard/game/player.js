@@ -132,7 +132,7 @@ export function playerStep(h) {
     W.reloadT -= h; const pr = 1 - W.reloadT / W.reloadDur;
     if (!W.magOutDone && pr > .15) { W.magOutDone = true; SND.reload(G.id, 'out'); }
     if (G.id === 'sg') while (W.shellsDone < W.shells && pr > .1 + (W.shellsDone + 1) * (G.magInAt - .1) / W.shells) { W.shellsDone++; SND.reload('sg', 'shell'); } // one shell at a time
-    if (!W.magInDone && pr > G.magInAt) { W.magInDone = true; SND.reload(G.id, 'in'); const n = Math.min(G.mag - W.mag, W.reserve); W.mag += n; W.reserve -= n; }
+    if (!W.magInDone && pr > G.magInAt) { W.magInDone = true; SND.reload(G.id, 'in'); const n = Math.min(G.mag - W.mag, W.reserve); W.mag += n; if (!match.infAmmo) W.reserve -= n; }
     if (W.reloadEmpty && !W.chDone && pr > .88) { W.chDone = true; SND.reload(G.id, 'charge'); }
     if (W.reloadT <= 0) W.reloadT = 0;
   }
