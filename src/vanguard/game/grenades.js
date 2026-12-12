@@ -135,7 +135,7 @@ function blast(n) {
   for (const c of n.visual ? [] : chars) {
     if (!c.alive) continue; const d = chest(c).distanceTo(at); if (d > GRENADE.radius) continue;
     if (!los(at.clone().setY(at.y + .3), chest(c)) && !los(at.clone().setY(at.y + .3), eye(c))) continue; // a wall between you and the grenade saves you
-    damage(c, Math.round(GRENADE.damage * Math.pow(1 - Math.max(0, d - GRENADE.kill) / (GRENADE.radius - GRENADE.kill), 1.2)), n.by, false, n.kind === 'claymore' ? 'claymore' : 'frag', at); // lethal close in, wounding out to the radius
+    damage(c, Math.round(GRENADE.damage * Math.pow(1 - Math.max(0, d - GRENADE.kill) / (GRENADE.radius - GRENADE.kill), 1.2)), n.by, false, n.kind === 'claymore' || n.kind === 'semtex' ? n.kind : 'frag', at); // lethal close in, wounding out to the radius
   }
   const d = camera.position.distanceTo(at); if (S.shake && d < 30) view.shake = Math.max(view.shake, clamp(1.4 - d / 18, .15, 1.2)); // the blast shakes you
 }

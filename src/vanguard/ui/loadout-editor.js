@@ -82,7 +82,7 @@ $('loCopy').onclick = async () => { const t = classCode(CLASSES[editI]); try { a
 $('loLoad').onclick = () => { const r = readClassCode($('loCode').value, PRIMARIES, validAtt); SND.click();
   if (!r) return codeMsg('That code isn\'t a Vanguard class.');
   if (!unlocked(r.primary)) return codeMsg(`${WEAPONS[r.primary].full} unlocks at level ${stats(r.primary).unlock}.`);
-  const c = CLASSES[editI]; Object.assign(c, r); if (!SKINS[c.skin]) delete c.skin; saveC(); $('loCode').value = ''; renderEditor(); codeMsg(`Loaded into ${c.name}.`); };
+  const c = CLASSES[editI]; Object.assign(c, r); if (!SKINS[c.skin] || (SKINS[c.skin].lv && !S.allGuns && gunLv(prof.gunK?.[c.primary] || 0) < SKINS[c.skin].lv)) delete c.skin; saveC(); $('loCode').value = ''; renderEditor(); codeMsg(`Loaded into ${c.name}.`); };
 $('loReset').onclick = () => { const b = $('loReset'); if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Click again to reset'; SND.click(); return; } CLASSES[editI] = structuredClone(DEF_CLASSES[editI % 3]); saveC(); SND.click(); renderEditor(); renderClasses(); }; // back to the starting gun, attachments, perks and streaks (two clicks)
 $('loDone').onclick = () => { SND.back(); $('loadout').classList.add('hidden'); S.cls = editI; saveS(); toDeploy(); $('editBtn').focus(); };
 addEventListener('keydown', e => { if (e.code === 'Escape' && !$('loadout').classList.contains('hidden')) $('loDone').onclick(); });
