@@ -5,7 +5,7 @@
 export const PERKS = {
   blue: [{ id: 'light', name: 'Lightweight', desc: '+8% movement speed' }, { id: 'scav', name: 'Scavenger', desc: 'Enemies you kill drop ammo' }, { id: 'double', name: 'Double Time', desc: 'Longer slides, fire sooner after sprinting' }, { id: 'steady', name: 'Steady Aim', desc: '25% tighter hip fire' }],
   red: [{ id: 'fast', name: 'Fast Hands', desc: '30% faster reloads and weapon swaps' }, { id: 'tough', name: 'Toughness', desc: 'Much less flinch when you are shot' }, { id: 'hard', name: 'Hardline', desc: 'Killstreaks cost 1 fewer kill' }, { id: 'quick', name: 'Quick Fix', desc: 'Health starts coming back after 1.5 s instead of 3' }],
-  green: [{ id: 'ghost', name: 'Ghost', desc: 'Hidden from enemy UAVs' }, { id: 'mask', name: 'Tactical Mask', desc: '40% less damage from explosives' }, { id: 'tracker', name: 'Tracker', desc: 'Nearby enemy footsteps show on your minimap' }, { id: 'spotter', name: 'Spotter', desc: 'Enemies you hit show on your minimap for 3 s' }],
+  green: [{ id: 'ghost', name: 'Ghost', desc: 'Hidden from enemy UAVs' }, { id: 'mask', name: 'Tactical Mask', desc: '40% less damage from explosives' }, { id: 'tracker', name: 'Tracker', desc: 'Nearby enemy footsteps show on your minimap' }, { id: 'spotter', name: 'Spotter', desc: 'Enemies you hit show on your minimap for 3 s' }, { id: 'stun', name: 'Stun Grenade', desc: 'Your smoke becomes a stun: enemies near it aim and move slowly for up to 3 s' }],
 };
 export const PERK_SLOTS = { blue: 'Blue · movement', red: 'Red · combat', green: 'Green · utility' };
 export const STREAKS = {

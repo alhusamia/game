@@ -47,6 +47,7 @@ export function playerStep(h) {
   const crouchKey = live && (S.crouchToggle ? crouchOn : k('KeyC')) || still;
   const walkKey = live && k('ShiftLeft', 'ShiftRight'); // keys as in CS:GO: Shift walks slow and quiet, Alt sprints (CS has no sprint)
   if (!live || iz <= 0 || W.adsHeld || W.firing) sprintOn = false; else if (S.sprintToggle && (tap('AltLeft') || tap('AltRight'))) sprintOn = !sprintOn; // stopping, aiming or firing ends a toggled sprint
+  W.stunT = Math.max(0, (W.stunT || 0) - h);
   if (tap('AltLeft') || tap('AltRight')) { if (match.time - (W.sprTap ?? -9) < .3 && match.time >= (W.tacCd ?? 0)) { W.tacT = 2.5; W.tacCd = match.time + 8.5; } W.sprTap = match.time; } W.tacT = Math.max(0, (W.tacT || 0) - h); // tactical sprint: double-tap sprint for 2.5 s faster (then 6 s to recharge)
   const sprinting = live && (S.autoSprint || (S.sprintToggle ? sprintOn : k('AltLeft', 'AltRight'))) && iz > 0 && !W.adsHeld && !W.firing && !crouchKey && W.slideT <= 0; // firing or ADS cancels sprint
   if (live && tap('KeyC') && P.onGround && Math.hypot(P.vel.x, P.vel.z) > 6.5) { W.slideT = MOVE.slideTime * (has('double') ? 1.3 : 1); W.slideDir.set(P.vel.x, 0, P.vel.z).normalize(); noise(.6, { freq: 2400, to: 500, type: 'bandpass', vol: .1 }); }
@@ -55,7 +56,7 @@ export function playerStep(h) {
   if (wantH > P.h) { const old = P.h; P.h = wantH; if (blocked(P.pos, P.h)) P.h = old; } else P.h = wantH;
   let target;
   if (W.slideT > 0) { W.slideT -= h; target = W.slideDir.clone().multiplyScalar(MOVE.crouch + (MOVE.slide - MOVE.crouch) * (W.slideT / MOVE.slideTime)); }
-  else { const speed = (P.h < MOVE.stand ? MOVE.crouch : sprinting ? MOVE.sprint * (W.tacT > 0 ? 1.2 : 1) : walkKey ? MOVE.quiet : W.ads > .5 ? MOVE.ads : MOVE.walk) * G.move * (has('light') ? 1.08 : 1); target = wish.multiplyScalar(speed); }
+  else { const speed = (P.h < MOVE.stand ? MOVE.crouch : sprinting ? MOVE.sprint * (W.tacT > 0 ? 1.2 : 1) : walkKey ? MOVE.quiet : W.ads > .5 ? MOVE.ads : MOVE.walk) * G.move * (has('light') ? 1.08 : 1) * (W.stunT > 0 ? .6 : 1); target = wish.multiplyScalar(speed); }
   const dvx = target.x - P.vel.x, dvz = target.z - P.vel.z, dl = Math.hypot(dvx, dvz), rate = (target.lengthSq() > .01 ? MOVE.accel : MOVE.decel) * h;
   if (W.slideT > 0 || dl <= rate) { P.vel.x = target.x; P.vel.z = target.z; } else { P.vel.x += dvx / dl * rate; P.vel.z += dvz / dl * rate; }
   const L = live && ladderAt(P), before = P.pos.clone();
@@ -90,7 +91,7 @@ export function playerStep(h) {
   rangeStep(tap); // firing range controls (B / N)
   if (live && tap('Digit3')) startMelee(); // knife
   if (live && tap('Digit4')) startThrow(); // frag grenade
-  if (live && tap('Digit5')) startThrow('smoke'); // smoke grenade
+  if (live && tap('Digit5')) startThrow(has('stun') ? 'stun' : 'smoke'); // smoke grenade (or the Stun Grenade perk's)
   meleeStep(h);
   const busy = W.switchT > 0 || W.meleeT > 0 || W.grenT > 0 || P.climbing || still; // (both hands on the ladder)
   // inspect: T, or by itself after 12 s standing still; firing, aiming, reloading, swapping, sprinting or moving off cancels it

@@ -24,6 +24,7 @@ import { BOUNDS } from '../world/builder.js';
 import { netShot } from '../net/sync.js';
 
 export function botStep(b, h) {
+  if (b.stunT > 0) b.stunT -= h;
   const D = DIFF[S.diff], live = match.state === 'live';
   for (const p of view.pings) if (p.bot === undefined) { // a ping: the nearest teammate bot within 60 m goes to look (one per ping)
     const at = new V3(p.x, 0, p.z), d = c => Math.hypot(c.pos.x - p.x, c.pos.z - p.z), near = FFA ? null : chars.filter(c => c.bot && !c.remote && c.alive && c.team === p.by.team && c !== p.by).sort((a, c) => d(a) - d(c))[0];
@@ -37,8 +38,8 @@ export function botStep(b, h) {
   if (t && t.alive && live) {
     const tp = b.aimHead ? eye(t) : chest(t), e = eye(b), dx = tp.x - e.x, dz = tp.z - e.z;
     const wantYaw = Math.atan2(-dx, -dz) + b.errY, wantPitch = Math.atan2(tp.y - e.y, Math.hypot(dx, dz)) + b.errP;
-    const turn = 7 * h; b.yaw += clamp(angDiff(wantYaw, b.yaw), -turn, turn); b.pitch += clamp(wantPitch - b.pitch, -turn, turn);
-    b.track += h; b.react -= h;
+    const turn = 7 * h * (b.stunT > 0 ? .25 : 1); b.yaw += clamp(angDiff(wantYaw, b.yaw), -turn, turn); b.pitch += clamp(wantPitch - b.pitch, -turn, turn);
+    b.track += h; b.react -= h * (b.stunT > 0 ? .3 : 1);
     if ((b.strafeT -= h) <= 0) { b.strafe = pick([-1, 0, 1]); b.strafeT = rnd(.5, 1.3); }
     wish.set(Math.cos(b.yaw), 0, -Math.sin(b.yaw)).multiplyScalar(b.strafe); speed = 3;
     const dist = Math.hypot(dx, dz), sgEnd = WEAPONS.sg.falloffEnd;
@@ -61,7 +62,7 @@ export function botStep(b, h) {
   if (b.swapT > 0) b.swapT -= h;
   if (b.reloadT > 0 && (b.reloadT -= h) <= 0) b.mag = (b.G || WEAPONS.ar).mag;
   if (b.climb) { if (climb(b, LADDERS[b.climb.ladder], b.climb.dir, h)) b.climb = null; } else {
-  const tx = wish.x * speed, tz = wish.z * speed, rate = 30 * h, dvx = tx - b.vel.x, dvz = tz - b.vel.z, dl = Math.hypot(dvx, dvz);
+  if (b.stunT > 0) speed *= .6; const tx = wish.x * speed, tz = wish.z * speed, rate = 30 * h, dvx = tx - b.vel.x, dvz = tz - b.vel.z, dl = Math.hypot(dvx, dvz);
   if (dl <= rate) { b.vel.x = tx; b.vel.z = tz; } else { b.vel.x += dvx / dl * rate; b.vel.z += dvz / dl * rate; }
   b.vy -= MOVE.gravity * h;
   { const bx = b.pos.x, bz = b.pos.z; moveChar(b, b.vel.x * h, b.vy * h, b.vel.z * h); b.steps = (b.steps || 0) + Math.hypot(b.pos.x - bx, b.pos.z - bz); } }

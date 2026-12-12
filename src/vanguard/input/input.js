@@ -47,7 +47,7 @@ addEventListener('mousemove', e => {
   if (!locked() || !player.alive || match.paused) return;
   if (KS.missile) { const k = .0016 * S.sens, m = KS.missile; m.yaw -= e.movementX * k; m.pitch = clamp(m.pitch - e.movementY * k * (S.invert ? -1 : 1), -1.55, -.35); return; }
   if (KS.chopper) { const k = .0018 * S.sens; KS.chopper.yaw -= e.movementX * k; KS.chopper.pitch = clamp(KS.chopper.pitch - e.movementY * k * (S.invert ? -1 : 1), -1.45, -.12); return; }
-  const s = .0022 * S.sens * lerp(1, G.scope ? S.scopeSens : S.ads, W.ads);
+  const s = .0022 * S.sens * lerp(1, G.scope ? S.scopeSens : S.ads, W.ads) * (W.stunT > 0 ? .35 : 1); // stunned: heavy aim
   player.yaw -= e.movementX * s; player.pitch = clamp(player.pitch - e.movementY * s * (S.sensY ?? 1) * (S.invert ? -1 : 1), -1.5, 1.5); // (Settings → Vertical sensitivity)
   view.swayX = clamp(view.swayX - e.movementX * .0004, -.035, .035); view.swayY = clamp(view.swayY + e.movementY * .0004, -.035, .035);
 });

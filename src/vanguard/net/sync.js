@@ -135,7 +135,7 @@ export function netShot(c, end) { // a shot was fired here: everyone else draws 
 }
 export function netPing(at, en) { if (!NET.on || !LOBBY.started) return; const m = { t: 'ping', p: [r3(at.x), r3(at.z)], by: player.nid, e: en ? 1 : 0 }; if (NET.client) send(m); else queue(m); } // your team sees it on their minimaps
 export function netChat(i) { if (!NET.on || !LOBBY.started) return; if (NET.client) send({ t: 'chat', i }); else queue({ t: 'chat', i, by: player.nid }); } // quick chat: your team sees it
-const nadeFuse = m => m.k === 'smoke' ? SMOKE.fuse : clamp(Number.isFinite(m.f) ? m.f : GRENADE.fuse, 0, GRENADE.fuse); // (a sender's number: clamp it)
+const nadeFuse = m => m.k === 'smoke' || m.k === 'stun' ? SMOKE.fuse : clamp(Number.isFinite(m.f) ? m.f : GRENADE.fuse, 0, GRENADE.fuse); // (a sender's number: clamp it)
 export function netNade(o, v, k = 'frag', by = player, f) { if (!NET.on || !LOBBY.started) return; const m = { t: 'nade', o: o.toArray().map(r3), v: v.toArray().map(r3), by: by.nid, k, f: f == null ? undefined : r3(f) }; if (NET.client) send(m); else queue(m); } // f: fuse left (a cooked frag)
 function shotFx(c, end) { // someone else's shot, drawn here (like a bot's: render only)
   if (!c || !c.alive) return; const u = c.mesh?.userData, G2 = c.G || WEAPONS.ar, gf = GFX[G2.id] || GFX.ar;

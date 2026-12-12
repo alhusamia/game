@@ -6,7 +6,7 @@ import { FFA, foe } from '../config/modes.js';
 import { GRENADE, RULES } from '../config/tuning.js';
 import { keyOf } from '../config/keys.js';
 import { match, view } from '../core/state.js';
-import { S } from '../core/settings.js';
+import { S, flashK } from '../core/settings.js';
 import { k as held } from '../input/input.js';
 import { $, DEG, V3, angDiff, clamp } from '../core/util.js';
 import { fromAngles, seen } from '../world/collision.js';
@@ -75,7 +75,7 @@ export function updateHUD(dt) {
   put('myKD', 'text', S.myKD ? `${P.kills} K · ${P.deaths} D` : ''); // Settings → Your kills · deaths
   put('mag', 'text', W.mag); put('reserve', 'text', W.reserve); { const crit = Math.max(1, Math.round(G.mag * .1)), low = Math.max(crit, Math.floor(G.mag * .25)); put('mag', 'class', W.mag <= crit ? 'crit' : W.mag <= low ? 'low' : ''); } // amber at a quarter of this gun's magazine, red at a tenth (AR 7 / 3, sniper 1, LMG 18 / 7)
   put('vignette', 'opacity', op(P.alive && S.lowFx ? clamp((60 - hp) / 60, 0, 1) * .9 : 0)); // Settings → Low-health effects
-  view.hurtT = Math.max(0, view.hurtT - dt * 2.5); put('dmgFlash', 'opacity', op(P.alive ? view.hurtT : 0));
+  view.hurtT = Math.max(0, view.hurtT - dt * 2.5); put('dmgFlash', 'opacity', op(P.alive ? view.hurtT : 0)); put('stunFx', 'opacity', op(P.alive ? Math.min(1, (W.stunT || 0) / 2) * flashK() : 0));
   const low = P.alive && S.lowFx ? clamp((55 - hp) / 55, 0, 1) : 0; put('blood', 'opacity', op(low * .85));
   setMuffle(low); if (low > .35 && (heartT -= dt) <= 0) { heartT = 1.05 - low * .4; SND.heart(Math.min(1, (low - .35) / .4 + .3)); } // ~35 HP and under: a heartbeat, faster as it drops
   const filt = (low > .02 ? `saturate(${(1 - low * .7).toFixed(2)}) contrast(${(1 + low * .12).toFixed(2)}) ` : '') + ((S.bright ?? 100) !== 100 ? `brightness(${S.bright / 100})` : ''); // colour drains as you get hurt; Settings → Brightness

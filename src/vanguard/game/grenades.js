@@ -16,17 +16,18 @@ import { makeGrenade } from '../render/viewmodel.js';
 import { boxes } from '../world/builder.js';
 import { fromAngles, los, smokes } from '../world/collision.js';
 import { netNade } from '../net/sync.js';
+import { FFA } from '../config/modes.js';
 import { nadeBody, nadeGone, nadeRead } from '../world/props.js';
 
 export const nades = [];
 const nv = new V3();
 const R = .06; // collision radius of the grenade body
-const STOCK = { frag: 'gren', smoke: 'smoke' }; // W field holding each kind's count
+const STOCK = { frag: 'gren', smoke: 'smoke', stun: 'smoke' }; // W field holding each kind's count
 export function startThrow(kind = 'frag') {
   if (W[STOCK[kind]] <= 0 || W.grenT > 0 || W.switchT > 0 || W.meleeT > 0 || !player.alive) return;
   W.grenKind = kind; W.grenT = GRENADE.time; W.grenPin = W.grenOut = false; W.cook = 0; W.reloadT = 0; W.firing = false;
 }
-export function addNade(o, vel, by, visual = false, kind = 'frag', fuse = kind === 'smoke' ? SMOKE.fuse : GRENADE.fuse) { // visual: someone else's throw shown here; its damage is decided by the thrower's game and the host
+export function addNade(o, vel, by, visual = false, kind = 'frag', fuse = kind !== 'frag' ? SMOKE.fuse : GRENADE.fuse) { // visual: someone else's throw shown here; its damage is decided by the thrower's game and the host
   const mesh = makeGrenade(false, kind === 'smoke'); mesh.position.copy(o); mesh.castShadow = true; scene.add(mesh);
   const spin = new V3(rnd(-12, 12), rnd(-6, 6), rnd(-12, 12)), body = visual ? null : nadeBody(o, vel, spin); // offline: a Jolt body (null online / before Jolt is in)
   nades.push({ pos: o.clone(), vel: vel.clone(), spin, fuse, by, mesh, quiet: 0, visual, body, kind });
@@ -40,7 +41,7 @@ export function grenadeStep(h) {
     if (!W.grenOut && (pr >= GRENADE.releaseAt || cooked)) {
       W.grenOut = true; W[STOCK[W.grenKind]]--; const P = player, d = fromAngles(P.yaw, P.pitch), right = new V3(Math.cos(P.yaw), 0, -Math.sin(P.yaw)), o = eye(P).addScaledVector(d, .45).addScaledVector(right, .18).add(new V3(0, .05, 0));
       const vel = cooked ? new V3() : d.clone().multiplyScalar(GRENADE.speed).add(new V3(0, GRENADE.up, 0)).add(P.vel.clone().multiplyScalar(.5)); // cooked too long: it goes off in your hand
-      const fuse = W.grenKind === 'smoke' ? SMOKE.fuse : Math.max(0, GRENADE.fuse - W.cook); if (cooked) W.grenT = 0;
+      const fuse = W.grenKind !== 'frag' ? SMOKE.fuse : Math.max(0, GRENADE.fuse - W.cook); if (cooked) W.grenT = 0;
       addNade(o, vel, P, false, W.grenKind, fuse); netNade(o, vel, W.grenKind, P, fuse); // online: the others see the same throw
       SND.grenade?.('spoon');
     }
@@ -72,9 +73,18 @@ export function grenadeStep(h) {
   const el = $('gcount'); if (el) { const t = (`● `.repeat(W.gren) + (W.smoke > 0 ? '◌' : '')).trim(); if (el.textContent !== t) el.textContent = t; }
 }
 function pop(n) { // the fuse runs out: a frag goes off; a smoke canister stays where it lies and pours out its cloud
+  if (n.kind === 'stun') { stun(n); scene.remove(n.mesh); return; }
   if (n.kind !== 'smoke') { blast(n); scene.remove(n.mesh); return; }
   const at = n.pos.clone().setY(Math.max(0, n.pos.y - .05)); SND.grenade?.('hiss', at);
   smokes.push({ at, t: 0, r: 0, mesh: n.mesh, sprites: !smokeCloud(at), puffT: 0 });
+}
+function stun(n) { // a bang and a flash, no damage: enemies in sight of it within 10 m are slowed (you're stunned by what you see here; bots only by the thrower's own copy)
+  const at = n.pos.clone().setY(Math.max(.08, n.pos.y)); explosion(at, .25); SND.grenade?.('boom', at);
+  for (const c of chars) {
+    if (!c.alive || c === n.by || (!FFA && c.team === n.by?.team) || !(c === player || (!n.visual && c.bot && !c.remote))) continue;
+    const d = chest(c).distanceTo(at); if (d > 10 || (!los(at.clone().setY(at.y + .3), eye(c)) && !los(at.clone().setY(at.y + .3), chest(c)))) continue;
+    const t = 3 * (1 - d / 14); if (c === player) W.stunT = Math.max(W.stunT || 0, t); else c.stunT = Math.max(c.stunT || 0, t);
+  }
 }
 function blast(n) {
   const at = n.pos.clone().setY(Math.max(.08, n.pos.y)); explosion(at, .8); SND.grenade?.('boom', at);
