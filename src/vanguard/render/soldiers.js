@@ -109,7 +109,7 @@ export function poseSoldier(c, dt) {
   u.gun.visible = true; u.gun.quaternion.setFromUnitVectors(new V3(0, 0, -1), aim);
   u.gun.position.copy(_va).addScaledVector(aim, .02 - u.kick * .05).addScaledVector(up, .06);
   u.flashT -= dt; u.muzzle.visible = u.flashT > 0;
-  if (torch && !c.isPlayer) { u.lamp ??= scene.add(new THREE.Sprite(LAMP)).children.at(-1); u.lamp.visible = true; u.lamp.scale.setScalar(.6); u.lamp.position.copy(u.gun.position).addScaledVector(aim, u.gun.userData.len); } // Night: their flashlights glow too (they see yours)
+  if (torch && c.name && !c.isPlayer) { u.lamp ??= scene.add(new THREE.Sprite(LAMP)).children.at(-1); u.lamp.visible = true; u.lamp.scale.setScalar(.6); u.lamp.position.copy(u.gun.position).addScaledVector(aim, u.gun.userData.len); } // Night: their flashlights glow too (they see yours); c.name: only real soldiers, not the menu operator or the podium poses
   if (u.muzzle.visible) { u.muzzle.position.copy(u.gun.position).addScaledVector(aim, u.gun.userData.len - .08); u.muzzle.quaternion.copy(u.gun.quaternion); popFlash(u.muzzle, u.flashK, u.flashQ); }
   // support hand on the handguard, elbow down and out
   reach(B.LeftArm, B.LeftForeArm, B.LeftHand, new V3().copy(u.gun.position).addScaledVector(aim, u.gun.userData.len * .42).addScaledVector(up, -.035), new V3().addScaledVector(up, -1).addScaledVector(right, -.7));
