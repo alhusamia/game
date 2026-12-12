@@ -7,7 +7,7 @@ import { S, saveS } from '../core/settings.js';
 import { V3, clamp } from '../core/util.js';
 import { player } from './characters.js';
 import { KS, activateStreak, openCrate, remote } from './killstreaks.js';
-import { CLASSES, G, MYSTREAKS, SLOT, W, cur, equip, has, resetWeapon, startSwitch } from './loadout.js';
+import { CLASSES, G, MYSTREAKS, SLOT, W, cur, equip, has, lethal, resetWeapon, startSwitch } from './loadout.js';
 import { MODE_ID, foe } from '../config/modes.js';
 import { playerFire, startReload } from './weapon.js';
 import { INSPECT, inspectKind } from '../render/reload-anim.js';
@@ -90,7 +90,7 @@ export function playerStep(h) {
   if (W.switchT > 0) { W.switchT -= h; if (!W.swapped && W.switchT <= W.switchDur / 2) { W.swapped = true; equip(W.switchTo); SND.handle(G.id, 'in'); } if (W.switchT < 0) W.switchT = 0; }
   rangeStep(tap); // firing range controls (B / N)
   if (live && tap('Digit3')) startMelee(); // knife
-  if (live && tap('Digit4')) startThrow(); // frag grenade
+  if (live && tap('Digit4')) startThrow(lethal()); // lethal grenade (the class's: frag or semtex)
   if (live && tap('Digit5')) startThrow(has('stun') ? 'stun' : 'smoke'); // smoke grenade (or the Stun Grenade perk's)
   meleeStep(h);
   const busy = W.switchT > 0 || W.meleeT > 0 || W.grenT > 0 || P.climbing || still; // (both hands on the ladder)

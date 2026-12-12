@@ -1,6 +1,6 @@
 // Class picker and loadout editor.
 import { SND } from '../audio/sound.js';
-import { DEF_CLASSES, PERKS, PERK_SLOTS, STREAKS, classCode, readClassCode } from '../config/loadouts.js';
+import { DEF_CLASSES, LETHALS, PERKS, PERK_SLOTS, STREAKS, classCode, readClassCode } from '../config/loadouts.js';
 import { ATT_SLOTS, PRIMARIES, WEAPONS, allowedAtt, gunLv, statBars, stats, validAtt } from '../config/weapons.js';
 import { S, prof, saveS } from '../core/settings.js';
 import { $, pick } from '../core/util.js';
@@ -69,8 +69,8 @@ function renderEditor() {
     for (const b of $('loAtt').querySelectorAll('[data-skin]')) { b.onclick = () => { c.skin = b.dataset.skin; SND.click(); saveC(); renderEditor(); $('loAtt').querySelector(`[data-skin="${c.skin}"]`)?.focus(); };
       b.onmouseenter = b.onfocus = () => showGun(c.primary, c.att, b.dataset.skin); b.onmouseleave = b.onblur = () => showGun(c.primary, c.att, c.skin); } }
   renderStats(c); showGun(c.primary, c.att, c.skin);
-  $('loPerks').innerHTML = Object.entries(PERK_SLOTS).map(([sl, label]) => `<div class="perkrow"><span class="sm">${label}</span><div><div class="seg">${PERKS[sl].map(p => `<button aria-pressed="${c.perks[sl] === p.id}" data-ps="${sl}" data-p="${p.id}" title="${p.desc}">${p.name}</button>`).join('')}</div><div class="sm muted" style="margin-top:4px">${PERKS[sl].find(p => p.id === c.perks[sl]).desc}</div></div></div>`).join('');
-  for (const b of $('loPerks').querySelectorAll('button')) b.onclick = () => { c.perks[b.dataset.ps] = b.dataset.p; SND.click(); saveC(); renderEditor(); };
+  $('loPerks').innerHTML = Object.entries(PERK_SLOTS).map(([sl, label]) => `<div class="perkrow"><span class="sm">${label}</span><div><div class="seg">${PERKS[sl].map(p => `<button aria-pressed="${c.perks[sl] === p.id}" data-ps="${sl}" data-p="${p.id}" title="${p.desc}">${p.name}</button>`).join('')}</div><div class="sm muted" style="margin-top:4px">${PERKS[sl].find(p => p.id === c.perks[sl]).desc}</div></div></div>`).join('') + `<div class="perkrow"><span class="sm">Lethal · key 4</span><div><div class="seg">${LETHALS.map(l => `<button aria-pressed="${(c.lethal || 'frag') === l.id}" data-l="${l.id}" title="${l.desc}">${l.name}</button>`).join('')}</div><div class="sm muted" style="margin-top:4px">${LETHALS.find(l => l.id === (c.lethal || 'frag')).desc}</div></div></div>`;
+  for (const b of $('loPerks').querySelectorAll('button')) b.onclick = () => { if (b.dataset.l) c.lethal = b.dataset.l; else c.perks[b.dataset.ps] = b.dataset.p; SND.click(); saveC(); renderEditor(); };
   $('loStreaks').innerHTML = Object.entries(STREAKS).map(([id, k]) => `<button class="kschip" aria-pressed="${c.streaks.includes(id)}" data-k="${id}"><b>${k.name} · ${k.kills} kills</b><span>${k.desc}</span></button>`).join('');
   for (const b of $('loStreaks').children) b.onclick = () => { const id = b.dataset.k; if (c.streaks.includes(id)) return; c.streaks.push(id); if (c.streaks.length > 3) c.streaks.shift(); SND.click(); saveC(); renderEditor(); }; // always exactly 3: a new pick replaces the oldest
   renderClasses(); setHero(c.primary, c.skin); $('capClass').textContent = c.name; $('capGun').textContent = `${WEAPONS[c.primary].full} · ${attLabel(c)}`; wireSounds(); // (the caption under the gunsmith: the class being edited)
