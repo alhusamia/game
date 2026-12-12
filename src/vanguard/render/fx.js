@@ -131,39 +131,42 @@ export const decals = Array.from({ length: 64 }, () => { const m = new THREE.Mes
 let decalI = 0;
 export function decal(p, n) { const m = decals[decalI++ % 64]; m.position.copy(p).addScaledVector(n, .01); m.lookAt(p.clone().add(n)); m.rotation.z = rnd(0, 6); m.visible = true; m.material.opacity = 1; m.userData.born = match.time; }
 // blood: an irregular splat (spray on walls, a pool under a body)
-const splatTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+const blotTex = rgb => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
   for (let i = 0; i < 22; i++) { const r = i < 5 ? rnd(8, 14) : rnd(1.5, 5), a = rnd(0, 6.3), d = i < 5 ? rnd(0, 8) : rnd(10, 28), px = 32 + Math.cos(a) * d, py = 32 + Math.sin(a) * d;
-    x.fillStyle = `rgba(${rnd(70, 105) | 0},6,6,${rnd(.75, .95)})`; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); }
-  return new THREE.CanvasTexture(c); })();
+    x.fillStyle = `rgba(${rgb()},${rnd(.75, .95)})`; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); }
+  return new THREE.CanvasTexture(c); };
+const splatTex = blotTex(() => `${rnd(70, 105) | 0},6,6`), paintTex = blotTex(() => '255,255,255'); // (paint: white, tinted per splat)
+const PAINT = [0xff2d95, 0x29e04a, 0x2db7ff, 0xffd21f, 0xa64dff, 0xff7a1a], paintMats = PAINT.map(c => new THREE.MeshBasicMaterial({ color: c })); // Paintball (Play option)
+const paintI = () => match.paint ? Math.floor(rnd(0, PAINT.length)) : -1;
 export const splats = Array.from({ length: 24 }, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: splatTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
   m.visible = false; scene.add(m); m.userData = { born: 0, keep: 18, size: 1, k: 1, grow: false }; return m; });
 let splatI = 0;
-export function splat(p, n, size, { grow = false, keep = 18 } = {}) { if (S.blood === false) return; // Settings → Blood off
-  const m = splats[splatI++ % splats.length], u = m.userData; m.position.copy(p).addScaledVector(n, .012); m.lookAt(_tmp.copy(p).add(n)); m.rotation.z = rnd(0, 6.3);
+export function splat(p, n, size, { grow = false, keep = 18, pi = paintI() } = {}) { if (S.blood === false) return; // Settings → Blood off
+  const m = splats[splatI++ % splats.length], u = m.userData; m.material.map = pi < 0 ? splatTex : paintTex; m.material.color.setHex(pi < 0 ? 0xffffff : PAINT[pi]); m.position.copy(p).addScaledVector(n, .012); m.lookAt(_tmp.copy(p).add(n)); m.rotation.z = rnd(0, 6.3);
   Object.assign(u, { born: match.time, keep, size, k: grow ? 0 : 1, grow }); m.scale.setScalar(grow ? size * .25 : size); m.material.opacity = .9; m.visible = true; }
 const _tmp = new V3(), bloodMat = new THREE.MeshBasicMaterial({ color: 0x5e0b0b });
 export function blood(p, d, k = 1, head = false) { // a hit: mist and droplets thrown on along the shot, a little spatter back toward the shooter, a splash on the wall behind
   if (S.blood === false) return; // Settings → Blood off
-  const m = head ? 1.35 : 1; if (head) spark(_tmp.copy(p).addScaledVector(d, -.05), .34, .08); // a head hit glances off the helmet: a hot spark with the dink (audio/sound.js hit)
-  for (let i = 0; i < 2 + Math.round(k * 1.5); i++) puff(_tmp.copy(p).addScaledVector(d, rnd(.04, .3)), i % 2 ? 0x7c1010 : 0x4c0707, { size: rnd(.13, .22) * k * m, grow: 2.8, life: rnd(.5, .9), rise: -.1, alpha: .72, v: d.clone().multiplyScalar(rnd(1, 2.6) * k) });
-  for (let i = 0; i < 2; i++) puff(_tmp.copy(p).addScaledVector(d, -.06), i ? 0x6e0c0c : 0x8a1414, { size: rnd(.12, .18) * k * m, grow: 2.6, life: rnd(.45, .75), rise: -.05, alpha: .85, v: d.clone().multiplyScalar(-rnd(.4, .9)).add(new V3(rnd(-.3, .3), rnd(0, .3), rnd(-.3, .3))) }); // the side you see
-  for (let i = 0; i < Math.round(6 * k * m); i++) { const q = parts[partI++ % parts.length], u = q.userData; q.material = bloodMat; q.position.copy(p); q.scale.setScalar(rnd(.2, .38)); q.visible = true;
+  const m = head ? 1.35 : 1, pi = paintI(), pc = c => pi < 0 ? c : PAINT[pi]; if (head) spark(_tmp.copy(p).addScaledVector(d, -.05), .34, .08); // a head hit glances off the helmet: a hot spark with the dink (audio/sound.js hit)
+  for (let i = 0; i < 2 + Math.round(k * 1.5); i++) puff(_tmp.copy(p).addScaledVector(d, rnd(.04, .3)), pc(i % 2 ? 0x7c1010 : 0x4c0707), { size: rnd(.13, .22) * k * m, grow: 2.8, life: rnd(.5, .9), rise: -.1, alpha: .72, v: d.clone().multiplyScalar(rnd(1, 2.6) * k) });
+  for (let i = 0; i < 2; i++) puff(_tmp.copy(p).addScaledVector(d, -.06), pc(i ? 0x6e0c0c : 0x8a1414), { size: rnd(.12, .18) * k * m, grow: 2.6, life: rnd(.45, .75), rise: -.05, alpha: .85, v: d.clone().multiplyScalar(-rnd(.4, .9)).add(new V3(rnd(-.3, .3), rnd(0, .3), rnd(-.3, .3))) }); // the side you see
+  for (let i = 0; i < Math.round(6 * k * m); i++) { const q = parts[partI++ % parts.length], u = q.userData; q.material = pi < 0 ? bloodMat : paintMats[pi]; q.position.copy(p); q.scale.setScalar(rnd(.2, .38)); q.visible = true;
     u.v.copy(d).multiplyScalar(rnd(1.2, 3.8) * k).add(new V3(rnd(-.9, .9), rnd(-.3, 1.1), rnd(-.9, .9))); u.life = u.max = rnd(.35, .7); u.shrink = .985; }
-  const w = worldHit(p, d, 2.4); if (w?.normal) splat(_tmp.copy(p).addScaledVector(d, w.t), w.normal, rnd(.25, .42) * k * m);
+  const w = worldHit(p, d, 2.4); if (w?.normal) splat(_tmp.copy(p).addScaledVector(d, w.t), w.normal, rnd(.25, .42) * k * m, { pi });
 }
 const partGeo = new THREE.BoxGeometry(.05, .05, .05), partMats = {};
 export const parts = Array.from({ length: 256 }, () => { const m = new THREE.Mesh(partGeo); m.visible = false; scene.add(m); m.userData = { v: new V3(), life: 0, max: 1 }; return m; });
 let partI = 0;
 const FXC = { concrete: [0xb8b4aa, 8, 2.5], metal: [0xffc860, 9, 5], wood: [0x8a6440, 7, 3], flesh: [0xa01822, 10, 2] };
 export function burst(p, n, surf, d) { // d: the bullet's direction (ricochet sparks fly off along its reflection)
-  const [col, count, speed] = FXC[surf] || FXC.concrete, mat = partMats[col] ||= new THREE.MeshBasicMaterial({ color: col });
+  const pi = surf === 'flesh' ? paintI() : -1, [col, count, speed] = pi < 0 ? FXC[surf] || FXC.concrete : [PAINT[pi], ...FXC.flesh.slice(1)], mat = partMats[col] ||= new THREE.MeshBasicMaterial({ color: col });
   for (let i = 0; i < count; i++) {
     const m = parts[partI++ % 256]; m.material = mat; m.position.copy(p); m.visible = true; m.scale.setScalar(surf === 'flesh' ? 1.6 : 1);
     m.userData.v.set(rnd(-1, 1), rnd(-.2, 1.2), rnd(-1, 1)).multiplyScalar(speed); if (n) m.userData.v.addScaledVector(n, speed * .8);
     m.userData.life = m.userData.max = rnd(.25, .5); m.userData.shrink = .97;
   }
   const out = n ? n.clone().multiplyScalar(.7) : new V3();
-  if (surf === 'flesh') { puff(p, 0x5a0808, { size: .22, grow: 2, life: .35, rise: .1, alpha: .75 }); return; }
+  if (surf === 'flesh') { puff(p, pi < 0 ? 0x5a0808 : PAINT[pi], { size: .22, grow: 2, life: .35, rise: .1, alpha: .75 }); return; }
   if (d && n && surf !== 'wood' && surf !== 'glass') ricochet(p, n, d, surf === 'metal' ? 7 : Math.random() < .6 ? 3 : 0, surf === 'metal' ? 15 : 10);
   if (efkPlay(surf === 'metal' ? 'impactMetal' : surf === 'wood' ? 'impactWood' : 'impactConcrete', p, 1, n || _up)) return; // Effekseer: flash, dust / sparks / splinters (the sprite puffs below are the fallback)
   if (surf === 'metal') { spark(p, .35); puff(p, 0x55524e, { size: .12, grow: 2.5, life: .6, rise: .35, alpha: .35, v: out }); return; }
