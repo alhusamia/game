@@ -27,6 +27,7 @@ const SET_ROWS = [
   ['bgMute', 'Mute in background', 'No sound while the game\'s tab is hidden or the window is minimised'],
   ['hitSnd', 'Hit sound', 'The sound when your shot lands', { classic: 'Classic', tick: 'Sharp tick', pop: 'Soft pop', off: 'Off' }],
   ['hitVol', 'Hit sound volume', 'How loud the hit and kill sounds are (%)', 0, 200, 10],
+  ['sprayCol', 'Spray colour', 'The colour of your tag when you spray (T)', { red: 'Red', yellow: 'Yellow', green: 'Green', blue: 'Blue', white: 'White', black: 'Black' }],
   ['tracerCol', 'Your tracers', 'The colour of the tracer rounds from your own gun (everyone else\'s stay orange)', { orange: 'Orange', red: 'Red', green: 'Green', blue: 'Blue', violet: 'Violet' }],
   ['lowTick', 'Low ammo tick', 'A quiet tick with each shot from the last tenth of a magazine'],
   'Movement & weapons', // (a heading)

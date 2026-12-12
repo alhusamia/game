@@ -1,10 +1,11 @@
 // Spray (T): your tag painted on the wall in front of you, one at a time (your own view only).
 import * as THREE from 'three';
+import { S } from '../core/settings.js';
 import { scene } from './scene.js';
 
 let mesh = null;
 function tagTex(name) { // a stencilled roundel: ring, initials, the name under it, with overspray specks
-  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), col = '#e5482e';
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), col = { red: '#b8200f', yellow: '#d89a00', green: '#13852c', blue: '#1748b8', white: '#e6e8ea', black: '#0d0e10' }[S.sprayCol] || '#b8200f';
   x.strokeStyle = col; x.lineWidth = 14; x.beginPath(); x.arc(128, 116, 84, 0, 7); x.stroke();
   const ini = name.split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'V';
   x.fillStyle = col; x.font = '900 92px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ini, 128, 120);
@@ -13,7 +14,8 @@ function tagTex(name) { // a stencilled roundel: ring, initials, the name under 
   return new THREE.CanvasTexture(c);
 }
 export function spray(point, normal, name) {
-  if (!mesh) { mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: tagTex(name), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, roughness: .95 })); scene.add(mesh); }
+  if (mesh?.userData.col !== S.sprayCol) { mesh?.removeFromParent(); mesh = null; } // (a new colour picked mid-match: a new tag)
+  if (!mesh) { mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: tagTex(name), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, roughness: .95 })); mesh.userData.col = S.sprayCol; scene.add(mesh); }
   mesh.position.copy(point).addScaledVector(normal, .012); mesh.lookAt(point.clone().add(normal)); mesh.visible = true;
 }
 export const clearSpray = () => { if (mesh) mesh.visible = false; };
