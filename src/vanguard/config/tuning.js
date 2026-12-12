@@ -23,5 +23,6 @@ export const DIFF = [
   { name: 'Easy', react: 1.1, err: 15, pause: [1.1, 1.7], head: .03 }, // was .85 / 11 / .8-1.3 / .05: over a long fight it dealt nearly Medium's damage
   { name: 'Medium', react: .55, err: 8, pause: [.6, 1], head: .1 },
   { name: 'Hard', react: .32, err: 4.5, pause: [.35, .6], head: .22 },
+  { name: 'Veteran', react: .24, err: 3.2, pause: [.25, .45], head: .3 }, // above Hard: quicker, steadier, more headshots
 ];
 export const xpToNext = lv => 1000 + (lv - 1) * 500;
