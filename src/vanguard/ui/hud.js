@@ -141,6 +141,8 @@ export function updateHUD(dt) {
     mm.globalAlpha = hostile && !uav && match.time - c.firedT > 1.5 ? .55 : 1;
     mm.fillStyle = hostile ? '#EF4444' : '#4F9DFF'; mm.beginPath(); mm.arc(mx(c.pos.x), mz(c.pos.z), 2.5, 0, 7); mm.fill(); mm.globalAlpha = 1;
   }
+  if (P.alive && !view.wasAlive) view.nemT = match.time; view.wasAlive = P.alive; const nm = match.nemesis; // for 5 s after you respawn, a ring marks whoever killed you last
+  if (nm?.alive && foe(nm, P) && match.time - view.nemT < 5) { const x = mx(nm.pos.x), z = mz(nm.pos.z); mm.strokeStyle = mm.fillStyle = '#EF4444'; mm.lineWidth = 1.5; mm.beginPath(); mm.arc(x, z, 5 + Math.sin(match.time * 8), 0, 7); mm.stroke(); mm.beginPath(); mm.arc(x, z, 2.5, 0, 7); mm.fill(); }
   for (const b of KS.bombs) { mm.strokeStyle = '#EF4444'; mm.beginPath(); mm.arc(mx(b.pos.x), mz(b.pos.z), KSR.airRadius * MMS, 0, 7); mm.stroke(); }
   for (const f of FLAGS) { const fx = mx(f.pos.x), fz = mz(f.pos.z); mm.fillStyle = f.owner < 0 ? '#F2F3F5' : TEAMCOL[f.owner]; mm.font = '700 10px Inter, system-ui, sans-serif'; mm.textAlign = 'center'; mm.textBaseline = 'middle';
     mm.globalAlpha = .35; mm.beginPath(); mm.arc(fx, fz, 7, 0, 7); mm.fill(); mm.globalAlpha = 1; mm.fillText(f.n, fx, fz + .5); }

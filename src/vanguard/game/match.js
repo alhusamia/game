@@ -93,7 +93,7 @@ export function kill(v, k, head, src, aimed) { // aimed: the victim's model alre
   if (MODE_ID === 'sd' && k.isPlayer && foe(v, k)) { if (match.aceR !== SD.round) { match.aceR = SD.round; match.aceN = 0; } if (++match.aceN === chars.filter(c => foe(c, k)).length) { banner('ACE'); SND.ready(); } } // S&D: you alone took out the whole enemy team this round
   if (k.isPlayer || v.isPlayer) match.myLog.push([match.time, k.isPlayer && !v.isPlayer]); // your kills and deaths over time (results timeline)
   if ((!src || src === 'knife' || src === 'frag') && MODE_ID !== 'sd') { // killstreak kills don't build streaks (knife kills do)
-    k.streak++; k.best = Math.max(k.best, k.streak);
+    k.streak++; k.best = Math.max(k.best, k.streak); if (!k.isPlayer && (k.streak === 5 || k.streak === 10) && !MODE.practice) feedNote(k, `is on a ${k.streak} kill streak`); // (yours has its own banners)
     if (k.isPlayer) { /* (online too: a friend's game counts its kills from the host's kill events) */ for (const id of MYSTREAKS) if (k.streak === streakCost(id)) { KS.inv[id] = (KS.inv[id] || 0) + 1; banner(`${STREAKS[id].name.toUpperCase()} READY · PRESS ${4 + MYSTREAKS.indexOf(id)}`); SND.ready(); } }
     else if (!FFA && !NET.client && !k.remote) { if (k.streak === 3) callUAV(k.team, k); else if (k.streak === 5) botAirstrike(k, 'mortar'); else if (k.streak === 7) botAirstrike(k); } // no shared radar in FFA
   }
@@ -112,9 +112,10 @@ export function kill(v, k, head, src, aimed) { // aimed: the victim's model alre
 }
 const HS_ICON = '<svg class="hs" viewBox="0 0 16 16" role="img" aria-label="headshot"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="8" r="1.7" fill="currentColor"/><path d="M8 0v4.2M8 11.8V16M0 8h4.2M11.8 8H16" stroke="currentColor" stroke-width="1.7"/></svg>'; // a scope reticle on the target: the kill was a headshot
 export const CHAT = ['Need help', 'Enemy here', 'On my way', 'Nice shot']; // quick chat lines (index sent online)
-export function leftNote(c) { // online: a friend left mid-match; their soldier is now a bot (kill feed line, for 5 s)
-  const el = document.createElement('div'); el.className = 'kf'; el.innerHTML = `<span class="${c.team ? 'tb' : 'ta'}">${esc(c.name)}</span><span class="w">left · a bot takes over</span>`;
-  $('feed').prepend(el); while ($('feed').children.length > 4) $('feed').lastChild.remove(); setTimeout(() => el.style.opacity = '0', 4600); setTimeout(() => el.remove(), 5000); c.name += ' (bot)'; }
+function feedNote(c, text) { // a line about someone in the kill feed, for 5 s
+  const el = document.createElement('div'); el.className = 'kf'; el.innerHTML = `<span class="${c.team ? 'tb' : 'ta'}">${esc(c.name)}</span><span class="w">${text}</span>`;
+  $('feed').prepend(el); while ($('feed').children.length > 4) $('feed').lastChild.remove(); setTimeout(() => el.style.opacity = '0', 4600); setTimeout(() => el.remove(), 5000); }
+export function leftNote(c) { feedNote(c, 'left · a bot takes over'); c.name += ' (bot)'; } // online: a friend left mid-match; their soldier is now a bot
 export function showChat(by, i) { // a teammate's (or your) quick chat line, in the kill feed
   if (!by.isPlayer && view.muted.has(by.name)) return; // muted (pause menu)
   const el = document.createElement('div'); el.className = 'kf'; el.innerHTML = `<span class="${by.team ? 'tb' : 'ta'} ${by.isPlayer ? 'me' : ''}">${esc(by.name)}</span><span class="w">${esc(CHAT[i])}</span>`;

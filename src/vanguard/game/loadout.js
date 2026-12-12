@@ -5,7 +5,8 @@ import { DEF_CLASSES, KSR, PERKS, STREAKS } from '../config/loadouts.js';
 import { GRENADE, SMOKE } from '../config/tuning.js';
 import { WEAPONS, stats } from '../config/weapons.js';
 import { S, prof } from '../core/settings.js';
-import { $, V3 } from '../core/util.js';
+import { $, V3, esc } from '../core/util.js';
+import { match } from '../core/state.js';
 import { attachFlash, buildViewmodel, vm } from '../render/viewmodel.js';
 
 export let G = stats('ar'); // the player's equipped weapon (composited stats)
@@ -39,7 +40,7 @@ export function resetWeapon() {
   Object.assign(W, { gren: GRENADE.count, smoke: SMOKE.count, grenT: 0, meleeT: 0, pull: false, firing: false, adsHeld: false, reloadT: 0, switchT: 0, swapped: true, inspectT: 0, idleT: 0, bloom: 0, shots: 0, burstPitch: 0, returnLeft: 0, kick: 0, slideT: 0 });
   W.mag = p.mag; W.reserve = p.reserve; equip(0);
   W.switchDur = KSR.switchTime; W.switchT = W.switchDur / 2; SND.handle(G.id, 'in'); // spawn: the gun comes up (the draw half of a swap)
-  const card = $('spawnCard'); card.innerHTML = `<div class="label">${c.name}</div><div style="font-weight:600">${p.full}</div><div class="sm">${s2.full}</div><div class="sm" style="color:var(--amber)">${Object.entries(c.perks).map(([sl, id]) => PERKS[sl].find(x => x.id === id).name).join(' · ')}</div>`;
+  const card = $('spawnCard'); card.innerHTML = `<div class="label">${c.name}</div><div style="font-weight:600">${p.full}</div><div class="sm">${s2.full}</div><div class="sm" style="color:var(--amber)">${Object.entries(c.perks).map(([sl, id]) => PERKS[sl].find(x => x.id === id).name).join(' · ')}</div><div class="sm">${MYSTREAKS.map(id => `${STREAKS[id].name} ${streakCost(id)}`).join(' · ')}</div>${match.nemesis?.alive ? `<div class="sm" style="color:var(--danger)">${esc(match.nemesis.name)} killed you · marked on the map</div>` : ''}`; // your streaks (kills each), and who to look for
   card.classList.remove('show'); void card.offsetWidth; card.classList.add('show');
 }
 export function startSwitch(to) { if (to === cur || W.switchT > 0) return; W.switchDur = KSR.switchTime * (has('fast') ? .8 : 1); W.switchT = W.switchDur; W.switchTo = to; W.swapped = false; W.reloadT = 0; SND.handle(G.id, 'out'); }
