@@ -27,7 +27,8 @@ import { MAP, MAPS, MAP_ID } from '../world/maps.js';
 // =====================================================================
 // SCREENS
 // =====================================================================
-function setScreen(id) { for (const s of ['deploy', 'loading', 'results']) $(s).classList.toggle('hidden', s !== id); $('hud').classList.toggle('hidden', id !== 'hud'); }
+function setScreen(id) { for (const s of ['deploy', 'loading', 'results']) $(s).classList.toggle('hidden', s !== id); $('hud').classList.toggle('hidden', id !== 'hud'); if (document.hidden) document.title = '● Vanguard'; } // a screen changed in a background tab (the host deployed everyone, a match ended): flag the tab
+document.addEventListener('visibilitychange', () => { if (!document.hidden) document.title = 'Vanguard'; });
 // menu panels (Play, Online, Controls & credits): one open at a time beside the action stack; Esc closes it
 let panel = null;
 const dStreak = () => prof.dStreakDay >= dayNum() - 1 ? prof.dStreak || 0 : 0; // (still alive until a whole day is missed)
