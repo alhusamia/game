@@ -83,7 +83,7 @@ export function kill(v, k, head, src, aimed) { // aimed: the victim's model alre
   if (v.isPlayer && v.lifeAt != null) match.bestLife = Math.max(match.bestLife, match.time - v.lifeAt); // your longest life, for the results and Records
   if (v.isPlayer && has('mart') && !NET.on && !MODE.practice) addNade(v.pos.clone().setY(v.pos.y + .6), new THREE.Vector3(0, 1.5, 0), v, false, 'frag', 2.5); // Martyrdom: a live frag drops where you fall
   if (v.jugg && MODE.juggm && k !== v) match.juggNext = k;
-  if (S.diff === 4 && !MODE.practice && (k.isPlayer && !v.isPlayer || v.isPlayer && !k.isPlayer && k !== v)) { const r0 = Math.round(match.adapt); match.adapt = clamp(match.adapt + (k.isPlayer ? .2 : -.3), 0, 3); const r1 = Math.round(match.adapt); if (r1 !== r0) banner(`BOTS · ${DIFF[r1].name.toUpperCase()}`, r1 > r0); } // Adaptive bots: harder as you win fights, easier as you lose them // Juggernaut mode: the killer takes over
+  if (S.diff === 4 && !MODE.practice && !NET.on && (k.isPlayer && !v.isPlayer || v.isPlayer && !k.isPlayer && k !== v)) { const r0 = Math.round(match.adapt); match.adapt = clamp(match.adapt + (k.isPlayer ? .2 : -.3), 0, 3); const r1 = Math.round(match.adapt); if (r1 !== r0) banner(`BOTS · ${DIFF[r1].name.toUpperCase()}`, r1 > r0); } // Adaptive bots: harder as you win fights, easier as you lose them // Juggernaut mode: the killer takes over
   v.alive = false; v.deaths++; v.respawnT = RULES.respawn; const ended = v.streak; v.streak = 0; match.deathsLog.push({ p: v.pos.clone(), t: match.time, team: v.team, me: v.isPlayer }); // (team / me: the minimap's death marks)
   if (v.mesh) { // the fall (and the ragdoll's push) go along the killing hit; without one, away from the killer
     const u = v.mesh.userData;
