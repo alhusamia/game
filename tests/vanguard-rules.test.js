@@ -156,3 +156,10 @@ test('Night is lit after Rain and Snow, so their bright haze cannot turn the nig
   assert.ok(at('night') > 0 && at('rain') > 0 && at('snow') > 0, 'found the weather lines');
   assert.ok(at('night') > at('rain') && at('night') > at('snow'), 'Night comes after Rain and Snow');
 });
+
+test('bots reuse their gun per weapon each match (a new one every match piled up on the GPU)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const m = readFileSync('src/vanguard/game/match.js', 'utf8');
+  assert.ok(!/u\.gun = botRifle\(/.test(m), 'match start does not build a fresh bot gun');
+  assert.ok(m.includes('g[c.wid] ||= botRifle(c.wid)'), 'it takes the cached one for that weapon');
+});
