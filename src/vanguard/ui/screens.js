@@ -280,7 +280,7 @@ export function showResults() {
 $('again').onclick = () => { if (NET.client) return; SND.click(); $('deployBtn').onclick(); }; // (online, only the host starts the next match)
 $('toMenu').onclick = () => { SND.click(); toDeploy(); };
 $('rCopy').onclick = async () => { const x = prof.recent?.[0]; if (!x) return; SND.click(); // the match you just finished, as one line to paste to friends
-  const t = `Vanguard · ${x.r} · ${x.m} · ${x.map}${x.s ? ' · ' + x.s : ''} · ${x.k} kill${x.k === 1 ? '' : 's'}, ${x.d} death${x.d === 1 ? '' : 's'}`;
+  const t = `Vanguard · ${x.r} · ${x.m} · ${x.map}${x.wx || ''}${x.s ? ' · ' + x.s : ''} · ${x.k} kill${x.k === 1 ? '' : 's'}, ${x.d} death${x.d === 1 ? '' : 's'}`;
   try { await navigator.clipboard.writeText(t); $('rCopy').textContent = 'COPIED'; } catch { $('rCopy').textContent = 'COPY FAILED'; } setTimeout(() => { $('rCopy').textContent = 'COPY RESULT'; }, 1500); };
 let cardAt = 0, cardTimer = 0;
 function cardIn() { if (cardAt || match.state !== 'results') return; clearTimeout(cardTimer); cardAt = performance.now(); $('results').classList.remove('podium'); }
