@@ -130,5 +130,5 @@ test('daily challenge: one per local day, cycles through every goal', async () =
   const d = dayNum(new Date(2026, 11, 10, 23, 59)), next = dayNum(new Date(2026, 11, 11, 0, 1));
   assert.equal(next - d, 1); assert.equal(dayNum(new Date(2026, 11, 10, 0, 1)), d);
   assert.equal(new Set(Array.from({ length: DAILY.length }, (_, i) => dailyFor(d + i))).size, DAILY.length);
-  for (const c of DAILY) assert.ok(c.goal >= 1 && Number.isFinite(c.n({ kills: 3, heads: 1, win: true, best: 5, knife: 1, frag: 0 })), c.text);
+  for (const c of DAILY) assert.ok(c.goal >= 1 && Number.isFinite(c.n({ kills: 3, heads: 1, win: true, best: 5, knife: 1, frag: 0, gk: { pistol: 2, smg: 1, sr: 1 } })), c.text);
 });
