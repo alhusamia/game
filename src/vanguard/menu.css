@@ -196,7 +196,7 @@ kbd{font:700 10px/1 var(--m-display);border:1px solid var(--m-line-2);border-rad
 .pick-go:hover{background:var(--m-red-hi)}.pick-go:disabled{background:rgba(232,230,225,.1);color:var(--m-text-3);cursor:default}
 .pick-keys{font:600 11px/1.3 var(--m-display);letter-spacing:.1em;text-transform:uppercase;color:var(--m-text-3);text-align:center}
 #deploy:has(.m-panel:not([hidden])) .m-op{opacity:0;visibility:hidden;transition:opacity var(--m-dur) var(--m-ease),visibility 0s var(--m-dur)} /* the open panel carries the choice; the class strip steps aside */
-@media (max-width:1150px){#deploy:has(.m-panel:not([hidden])) .m-daily{visibility:hidden}} /* narrow screens: the open panel would cover the daily lines' left edge */
+@media (max-width:1150px){#deploy:has(.m-panel:not([hidden])) .m-daily,#deploy:not(:has(.m-panel:not([hidden]))) .m-hint{visibility:hidden}} /* narrow screens: an open panel would cover the daily lines' left edge; with none open, the class cards cover the Esc hint (nothing to go back to there) */
 .m-panel td.mono{white-space:nowrap} /* "27 / 1,000" on one line */
 /* weapon cards: a picture of each gun (render/gunsmith.js), locked ones dimmed */
 .sleeve .wcard{display:flex;flex-direction:column;gap:3px;padding:0 0 9px;overflow:hidden}
