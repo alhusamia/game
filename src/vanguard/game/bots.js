@@ -95,7 +95,7 @@ function botThink(b, D) {
     const rank = b.hurtBy === o && match.time - b.hurtT < 2.5 ? dist * .35 : dist; // whoever is shooting at it comes first, unless another is much closer (at 30 m an attacker ranks as one at 10 m)
     if (aware && rank < bd && seen(e, c)) { best = o; bd = rank; }
   }
-  if (best !== b.target) { b.target = best; if (best) { b.react = D.react * rnd(.8, 1.25); b.track = 0; b.burst = 0; b.pauseT = 0; if (D.stun && b.smoke > 0 && Math.random() < D.stun) { const dd = Math.hypot(best.pos.x - b.pos.x, best.pos.z - b.pos.z); if (dd > 7 && dd < 22) botStun(b, best, dd); } } } // Hard / Veteran: sometimes open with a stun
+  if (best !== b.target) { b.target = best; if (best) { b.react = D.react * rnd(.8, 1.25) * (best.isPlayer && has('cold') ? 1.4 : 1); b.track = 0; b.burst = 0; b.pauseT = 0; if (D.stun && b.smoke > 0 && Math.random() < D.stun) { const dd = Math.hypot(best.pos.x - b.pos.x, best.pos.z - b.pos.z); if (dd > 7 && dd < 22) botStun(b, best, dd); } } } // Hard / Veteran: sometimes open with a stun
   if (best) { b.lastSeen = best.pos.clone(); b.lastSeenT = match.time;
     const G2 = b.G || WEAPONS.ar; // hurt or reloading in the open → break line of sight
     if (!b.cover && match.time > (b.coverCd || 0) && (b.hp < 55 || (b.reloadT > 0 && b.mag === 0)) && b.pos.y < 1.5) {

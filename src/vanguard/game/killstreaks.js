@@ -8,7 +8,7 @@ import { S, flashK } from '../core/settings.js';
 import { match, view } from '../core/state.js';
 import { $, DEG, V3, clamp, pick, rnd } from '../core/util.js';
 import { chars, chest, player } from './characters.js';
-import { MYSTREAKS, W, ggNext } from './loadout.js';
+import { MYSTREAKS, W, ggNext, has } from './loadout.js';
 import { damage, endMatch } from './match.js';
 import { lock } from '../input/input.js';
 import { burst, decal, explosion, hitmarker, puff, tracer } from '../render/fx.js';
@@ -179,7 +179,7 @@ function placeSentry(by, pos, yaw, vis = false) { // vis: a friend's copy of the
 function sentryStep(tr, h) {
   tr.t -= h; tr.cd -= h; tr.fl.visible = tr.cd > 60 / KSR.sentryRpm - .04;
   const o = tr.mesh.position.clone().setY(tr.mesh.position.y + 1); let best = null, bd = KSR.sentryRange;
-  for (const c of chars) { if (!c.alive || !foe(c, tr.by)) continue; const d = c.pos.distanceTo(tr.mesh.position); if (d < bd && los(o, chest(c))) { bd = d; best = c; } }
+  for (const c of chars) { if (!c.alive || !foe(c, tr.by) || (c.isPlayer && has('cold'))) continue; const d = c.pos.distanceTo(tr.mesh.position); if (d < bd && los(o, chest(c))) { bd = d; best = c; } }
   const want = best ? Math.atan2(-(best.pos.x - o.x), -(best.pos.z - o.z)) : tr.aim + Math.sin(match.time * .8) * .02; // idle: slow sweep
   let d = want - tr.head.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); tr.head.rotation.y += clamp(d, -4 * h, 4 * h);
   if (!best || Math.abs(d) > .12 || tr.cd > 0 || match.state !== 'live') return;
