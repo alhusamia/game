@@ -69,11 +69,13 @@ function showHills() {
 }
 if (HILLS.length) setHill(0);
 // --- Kill Confirmed: glowing tags dropped by the fallen ---
+export const BANKS = MODE_ID === 'grind' ? [SPOTS[0], SPOTS[2]].map(([x, z], i) => zone(x, z, 'AC'[i])) : []; // Grind: where carried tags score
 export const TAGS = [], tagGeo = new THREE.BoxGeometry(.16, .22, .03), tagMat = TEAMCOL.map(c => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.4, metalness: .6, roughness: .3 }));
 let tagN = 0; // (online: tags are named by the host's count, so a friend's game knows which one was taken)
 export function dropTag(v, id = ++tagN, pos = v.pos) { const mesh = new THREE.Mesh(tagGeo, tagMat[v.team & 1]); mesh.position.copy(pos).setY(.8); scene.add(mesh); TAGS.push({ id, pos: pos.clone(), team: v.team & 1, mesh, t: match.time }); queue({ t: 'kc', k: 'drop', id, p: pos.toArray().map(r3), tm: v.team & 1 }); }
 function takeTag(tg, c) { // c: who grabbed it (null: it timed out)
-  if (c && c.team !== tg.team) { if (!NET.client) { match.score[c.team]++; c.tags++; } if (c.isPlayer) { banner('KILL CONFIRMED'); SND.ready(); } }
+  if (c && c.team !== tg.team && BANKS.length) { c.carry = (c.carry || 0) + 1; if (c.isPlayer) { banner(`TAG · CARRYING ${c.carry}`); SND.ready(); } } // Grind: it counts once banked
+  else if (c && c.team !== tg.team) { if (!NET.client) { match.score[c.team]++; c.tags++; } if (c.isPlayer) { banner('KILL CONFIRMED'); SND.ready(); } }
   else if (c) { if (!NET.client) c.denies++; if (c.isPlayer) { banner('KILL DENIED'); SND.click(); } }
   scene.remove(tg.mesh); TAGS.splice(TAGS.indexOf(tg), 1); queue({ t: 'kc', k: 'take', id: tg.id, by: c ? c.nid : -1 });
 }
@@ -137,6 +139,7 @@ export function modeStep(h) {
   }
   if (FLAGS.length && (DOM.acc = (DOM.acc || 0) + h) >= DOM.tick) { DOM.acc -= DOM.tick; for (const f of FLAGS) if (f.owner >= 0) match.score[f.owner]++; checkEnd(); }
   spinTags(h);
+  for (const c of chars) if (c.carry > 0 && BANKS.some(f => inZone(c, f))) { match.score[c.team] += c.carry; c.tags += c.carry; if (c.isPlayer) { banner(`BANKED ${c.carry}`); SND.ready(); } c.carry = 0; checkEnd(); } // Grind: tags carried into a bank zone score
   for (const tg of [...TAGS]) {
     const c = chars.find(o => o.alive && Math.hypot(o.pos.x - tg.pos.x, o.pos.z - tg.pos.z) < 1.4 && Math.abs(o.pos.y - tg.pos.y) < 1.5);
     if (!c && match.time - tg.t < 30) continue;
@@ -150,6 +153,7 @@ export function rotating(b) { // Hardpoint: in the live zone's last 15 s, each t
 // where a bot without a visible enemy should head for the objective (null = hunt as usual)
 export function objectiveGoal(b) {
   const spot = (c, r) => { if (r >= 2 && Math.hypot(b.pos.x - c.x, b.pos.z - c.z) < 4) return b.pos.clone(); /* already on it: hold, unless it must reach the spot (a defuse) (a fresh spot each re-plan walked bots round Harbor's B container and out of the zone) */ for (let k = 0; k < 8; k++) { const p = c.clone().add(new V3(rnd(-r, r), 0, rnd(-r, r))); if (!blocked(p, 1.8)) return p; } return c.clone(); }; // a spot near c that a body fits (about half of Harbor's B is its container: a route to a point in it ran round the box and out of the zone again)
+  if (BANKS.length && b.carry >= 2) return spot(BANKS.reduce((a, o) => o.pos.distanceTo(b.pos) < a.pos.distanceTo(b.pos) ? o : a).pos, 2); // Grind: two or more tags: go bank them
   if (SDM) { const att = b.team === SD.att; // attackers stack one site (chosen per round) and guard the bomb once it's down; defenders split, then go defuse
     if (SD.bomb) return spot(SD.bomb.pos, att ? 6 : .5);
     if (att && match.timeLeft > SDR.round - SD.wait) { const t = FLAGS[SD.target].pos; SD.stage ??= new V3(...siteSpot(t.x + (SD.att ? 25 : -25), t.z, (px, pz) => !los(new V3(px, 1.6, pz), new V3(t.x, 1.2, t.z))), 0); return spot(SD.stage, 4); } // first gather out of the site's sight near 25 m short of it, then go in together (Plaza's sites sit at street mouths: 25 m up the street they were in view, and the round was fought there) (they sprinted straight on: rounds lasted 12-30 s of 120 and ended in wipes)

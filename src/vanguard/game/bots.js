@@ -102,7 +102,7 @@ function botThink(b, D) {
       if (b.smoke > 0 && Math.random() < .25) botSmoke(b, best); // sometimes: smoke the gap first, then fall back
       const p = findCover(b, best); b.coverCd = match.time + 6; if (p) { b.cover = p; b.coverUntil = match.time + rnd(3, 5) + G2.reloadTac * .5; b.path = findPath(b.pos, p); } }
     if (knifeOnly(b) && match.time > b.pathT) { b.pathT = match.time + .8; b.cover = null; b.path = findPath(b.pos, best.pos); } // One in the Chamber, empty: run at them with the knife
-    if ((FLAGS.length || TAGS.length) && !b.cover && match.time > b.pathT) { const obj = objectiveGoal(b); b.pathT = match.time + rnd(1.2, 2.4); if (obj && obj.distanceTo(b.pos) < (FLAGS.length ? 40 : 15)) { b.path = findPath(b.pos, obj); b.objRun = !!b.path.length; } } // a zone close by (or a Kill Confirmed tag within 15 m): fight your way onto it (mid-fight a bot kept its old route, often a chase, so it never pushed the zone)
+    if ((FLAGS.length || TAGS.length || b.carry >= 2) && !b.cover && match.time > b.pathT) { const obj = objectiveGoal(b); b.pathT = match.time + rnd(1.2, 2.4); if (obj && obj.distanceTo(b.pos) < (FLAGS.length || b.carry >= 2 ? 40 : 15)) { b.path = findPath(b.pos, obj); b.objRun = !!b.path.length; } } // a zone close by (or a Kill Confirmed tag within 15 m): fight your way onto it (mid-fight a bot kept its old route, often a chase, so it never pushed the zone)
     return; }
   if (b.cover) { // stay hidden until healed and reloaded (or the timer runs out), then push back out
     if (match.time < b.coverUntil && (b.hp < 90 || b.reloadT > 0)) return;
