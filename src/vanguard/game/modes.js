@@ -110,6 +110,7 @@ export function resetMode() {
   for (const f of CTF) ctfHome(f);
   if (HILLS.length) { setHill(0); HILL.acc = HILL.dz = 0; }
   if (MODE.sharp) { match.sharpGun = pick(SHARP); match.sharpT = 45; }
+  if (MODE_ID === 'vip') { for (const c of chars) c.vip = false; match.vipT = [2, 2]; } // the first VIPs 2 s in
   if (MODE.juggm) { for (const c of chars) { c.jugg = false; c.wid0 = null; } Object.assign(match, { juggC: null, juggNext: null, juggT: 3 }); } // the first Juggernaut 3 s in
   for (const c of chars) c.bench = !!MODE.surv && !c.isPlayer; if (MODE.surv) { match.wave = 0; match.waveT = 3; match.overT = 2.5; } // Survival: everyone sits out until their wave
   if (MODE.inf) { match.infMe = false; for (const c of chars) { c.team = 0; if (c.mesh) retint(c.mesh, 0); } const bots = chars.filter(c => !c.isPlayer); for (let i = 0; i < Math.max(1, Math.round(chars.length / 6)); i++) infect(bots.splice(Math.floor(rnd(0, bots.length)), 1)[0], true); } // (2 of 12 start infected)
@@ -137,6 +138,12 @@ function hillStep(h) {
   if (t >= 0) { match.score[t]++; for (const c of chars) if (c.team === t && inZone(c, f)) c.caps++; checkEnd(); } // (caps: seconds on the hill)
 }
 const juggIcon = MODE.juggm ? (() => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: letterTex('J'), color: 0xff4d4d, depthTest: false, transparent: true, sizeAttenuation: false })); s.scale.setScalar(.045); s.renderOrder = 10; s.visible = false; scene.add(s); return s; })() : null; // seen through walls
+const vipIcon = MODE_ID === 'vip' ? [0, 1].map(t => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: letterTex('V'), color: TEAMCOL[t], depthTest: false, transparent: true, sizeAttenuation: false })); s.scale.setScalar(.065); s.renderOrder = 10; s.visible = false; scene.add(s); return s; }) : null; // seen through walls, in the team's colour
+function vipStep() { // VIP: one marked soldier per team; a dead VIP hands over to a random living teammate 3 s later
+  for (const t of [0, 1]) { const v = chars.find(c => c.vip && c.team === t), ic = vipIcon[t];
+    if (v?.alive) { ic.visible = v !== player; ic.position.copy(v.pos).setY(v.pos.y + 3); continue; }
+    ic.visible = false; if (v) { v.vip = false; match.vipT[t] = match.time + 3; }
+    const a = chars.filter(c => c.alive && c.team === t); if (match.time >= match.vipT[t] && a.length) { const n = pick(a); n.vip = true; if (n === player) banner('YOU ARE THE VIP'); else if (n.team === player.team) banner(`${n.name.toUpperCase()} IS YOUR VIP`); } } }
 export function makeJugg(c) { // Juggernaut mode: c takes the armour (35% damage) and the LMG, at full health
   for (const o of chars) if (o.jugg && o !== c) { o.jugg = false; if (!o.isPlayer && o.wid0) o.wid = o.wid0; }
   c.jugg = true; c.hp = 100; match.juggC = c;
@@ -165,6 +172,7 @@ export function modeStep(h) {
     for (const c of chars) if (c.isPlayer) { if (c.alive) ggNext(g); } else { c.wid = g; if (c.alive) { botSwap(c, g); c.mag = c.G.mag; } } }
   if (SDM) return sdStep(h);
   if (MODE.juggm) juggStep();
+  if (vipIcon) vipStep();
   if (CTF.length) ctfStep();
   if (HILLS.length) hillStep(h);
   else for (const f of FLAGS) {
