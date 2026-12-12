@@ -15,7 +15,7 @@ import { explosion, puff, smokeCloud } from '../render/fx.js';
 import { camera, scene } from '../render/scene.js';
 import { makeGrenade } from '../render/viewmodel.js';
 import { boxes } from '../world/builder.js';
-import { fromAngles, los, smokes } from '../world/collision.js';
+import { fromAngles, los, smokes, worldHit } from '../world/collision.js';
 import { NET, netNade } from '../net/sync.js';
 import { FFA, foe } from '../config/modes.js';
 import { banner } from './killstreaks.js';
@@ -47,10 +47,20 @@ export function addNade(o, vel, by, visual = false, kind = 'frag', fuse = FUSE[k
   const spin = new V3(rnd(-12, 12), rnd(-6, 6), rnd(-12, 12)), body = visual || ['semtex', 'tknife', 'molotov', 'claymore'].includes(kind) ? null : nadeBody(o, vel, spin); // offline: a Jolt body (null online / before Jolt is in)
   nades.push({ pos: o.clone(), vel: vel.clone(), spin, fuse, by, mesh, quiet: 0, visual, body, kind, face: vel.clone().setY(0).normalize(), armT: 1.5 }); // (face, armT: a claymore's facing and arming time)
 }
+// cooking a frag: dots along where it will fly (from your throwing hand, no bounces) and a ring where it lands
+const ARC = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(90 * 3), 3)), new THREE.PointsMaterial({ color: 0xffffff, size: 4, sizeAttenuation: false, transparent: true, opacity: .9, depthTest: false, fog: false })); ARC.frustumCulled = false; ARC.renderOrder = 9; ARC.visible = false;
+const LAND = new THREE.Mesh(new THREE.RingGeometry(.8, 1.05, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff5a3c, transparent: true, opacity: .9, depthTest: false, fog: false })); LAND.renderOrder = 9; LAND.visible = false; scene.add(ARC, LAND);
+function arcStep(on) {
+  ARC.visible = LAND.visible = on; if (!on) return; const P = player, d = fromAngles(P.yaw, P.pitch), right = new V3(Math.cos(P.yaw), 0, -Math.sin(P.yaw)), p = eye(P).addScaledVector(d, .45).addScaledVector(right, .18).add(new V3(0, .05, 0)), v = d.multiplyScalar(GRENADE.speed).add(new V3(0, GRENADE.up, 0)).add(P.vel.clone().multiplyScalar(.5)), a = ARC.geometry.attributes.position, g = NET.on ? 16 : 9.81, dt = 1 / 30; let n = 0, hit = null; // (offline the grenade flies in the physics engine: Earth gravity; online the game's own 16)
+  for (; n < 90 && !hit; n++) { a.setXYZ(n, p.x, p.y, p.z); const s = v.clone().multiplyScalar(dt), l = s.length(); hit = worldHit(p, s.clone().divideScalar(l), l); p.addScaledVector(s, hit ? hit.t / l : 1); v.y -= g * dt; }
+  ARC.geometry.setDrawRange(1, n - 1); a.needsUpdate = true; LAND.visible = !!hit; if (hit) { LAND.position.copy(p).addScaledVector(hit.normal, .03); LAND.quaternion.setFromUnitVectors(new V3(0, 1, 0), hit.normal); }
+}
 const inside = p => p.y < R || boxes.some(b => p.x > b.min.x - R && p.x < b.max.x + R && p.y > b.min.y - R && p.y < b.max.y + R && p.z > b.min.z - R && p.z < b.max.z + R);
 export function grenadeStep(h) {
+  if (!(W.grenT > 0 && player.alive)) ARC.visible = LAND.visible = false;
   if (W.grenT > 0 && player.alive) { // the throw: pin out at 25 %, released at the hitAt share (killed mid-throw: it never leaves the hand)
     const cooking = W.grenPin && !W.grenOut && W.grenKind === 'frag' && k('Digit4'); // holding the frag key with the pin out: the throw waits, the fuse runs
+    arcStep(cooking);
     if (cooking) { const c0 = W.cook; W.cook += h; const r = GRENADE.fuse - W.cook < 1 ? 4 : 2; if (Math.floor(W.cook * r) !== Math.floor(c0 * r)) SND.cook?.(r > 2); } else W.grenT = Math.max(0, W.grenT - h); const pr = 1 - W.grenT / GRENADE.time, cooked = W.cook >= GRENADE.fuse; // (cooking: a tick twice a second, four times in the last second)
     if (!W.grenPin && pr >= .22) { W.grenPin = true; SND.grenade?.('pin'); }
     if (!W.grenOut && (pr >= GRENADE.releaseAt || cooked)) {
