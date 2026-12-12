@@ -19,6 +19,7 @@ import { k, tap, tapped } from '../input/input.js';
 import { CHAT, grav, showChat } from './match.js';
 import { camera, scene } from '../render/scene.js';
 import { blocked, fromAngles, moveChar, resolveShot, smoked } from '../world/collision.js';
+import { boxes } from '../world/builder.js';
 
 export function commsStep(h) { // quick chat and pings: alive, dead or spectating (game/sim.js runs it every step)
   const P = player, live = match.state === 'live';
@@ -72,10 +73,16 @@ export function playerStep(h) {
     if (iz) { W.steps += 3 * h; if (W.steps > .9) { W.steps = 0; SND.step(false); } }
   } else {
     P.climbing = false;
+    if (P.mantle) { const m = P.mantle; m.t = Math.min(1, m.t + h / .3); P.pos.lerpVectors(m.a, m.b, m.t); if (m.t < .5) P.pos.y = m.a.y + (m.b.y - m.a.y) * m.t * 2; P.vy = 0; P.vel.set(0, 0, 0); if (m.t >= 1) { P.mantle = null; P.onGround = true; } } // mantling: up first, then over the edge
+    else {
     if (live && !still && tap('Space') && P.onGround) { P.vy = MOVE.jump; W.slideT = 0; }
     P.vy -= grav() * h;
     const air = !P.onGround, fall = -P.vy; moveChar(P, P.vel.x * h, P.vy * h, P.vel.z * h);
     if (air && P.onGround && fall > 3.5) SND.land(fall); // boots and gear hitting the ground (not small step-downs)
+    if (live && iz > 0 && !P.onGround && k('Space')) { const d = MOVE.r + .35, x = P.pos.x - Math.sin(P.yaw) * d, z = P.pos.z - Math.cos(P.yaw) * d; // jump held into a ledge up to 1.7 m above your feet: climb onto it
+      const top = Math.max(-1, ...boxes.filter(b => x > b.min.x && x < b.max.x && z > b.min.z && z < b.max.z && b.min.y < P.pos.y + 1.7 && b.max.y - P.pos.y > .3 && b.max.y - P.pos.y <= 1.7).map(b => b.max.y)), to = new V3(x, top + .01, z);
+      if (top > 0 && !blocked(to, P.h)) { P.mantle = { a: P.pos.clone(), b: to, t: 0 }; SND.step(false); } }
+    }
   }
   const moved = Math.hypot(P.pos.x - before.x, P.pos.z - before.z);
   if (P.onGround && !P.climbing) { // one step phase drives the bob and the footsteps: 1.28 rad per metre, a footfall at each low point (bobT = π/2 + kπ)
