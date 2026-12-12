@@ -83,6 +83,11 @@ $('loLoad').onclick = () => { const r = readClassCode($('loCode').value, PRIMARI
   if (!r) return codeMsg('That code isn\'t a Vanguard class.');
   if (!unlocked(r.primary)) return codeMsg(`${WEAPONS[r.primary].full} unlocks at level ${stats(r.primary).unlock}.`);
   const c = CLASSES[editI]; Object.assign(c, r); if (!SKINS[c.skin] || (SKINS[c.skin].lv && !S.allGuns && gunLv(prof.gunK?.[c.primary] || 0) < SKINS[c.skin].lv)) delete c.skin; saveC(); $('loCode').value = ''; renderEditor(); codeMsg(`Loaded into ${c.name}.`); };
+$('loRand').onclick = () => { const c = CLASSES[editI], w = pick(PRIMARIES.filter(unlocked)); // a random class from what you have unlocked (the name and skin stay; the gun's own skin falls back if it isn't earned)
+  c.primary = w; c.att = {}; for (const sl of Object.keys(ATT_SLOTS)) { const o = allowedAtt(w, sl); if (o.length) c.att[sl] = pick(o).id; }
+  for (const sl of Object.keys(PERK_SLOTS)) c.perks[sl] = pick(PERKS[sl]).id; c.lethal = pick(LETHALS).id;
+  const ks = Object.keys(STREAKS); c.streaks = []; while (c.streaks.length < 3) { const k = pick(ks); if (!c.streaks.includes(k)) c.streaks.push(k); }
+  if (c.skin && SKINS[c.skin]?.lv && !S.allGuns && gunLv(prof.gunK?.[w] || 0) < SKINS[c.skin].lv) delete c.skin; saveC(); SND.click(); renderEditor(); };
 $('loReset').onclick = () => { const b = $('loReset'); if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Click again to reset'; SND.click(); return; } CLASSES[editI] = structuredClone(DEF_CLASSES[editI % 3]); saveC(); SND.click(); renderEditor(); renderClasses(); }; // back to the starting gun, attachments, perks and streaks (two clicks)
 $('loDone').onclick = () => { SND.back(); $('loadout').classList.add('hidden'); S.cls = editI; saveS(); toDeploy(); $('editBtn').focus(); };
 addEventListener('keydown', e => { if (e.code === 'Escape' && !$('loadout').classList.contains('hidden')) $('loDone').onclick(); });
