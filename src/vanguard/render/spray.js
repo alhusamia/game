@@ -1,0 +1,19 @@
+// Spray (T): your tag painted on the wall in front of you, one at a time (your own view only).
+import * as THREE from 'three';
+import { scene } from './scene.js';
+
+let mesh = null;
+function tagTex(name) { // a stencilled roundel: ring, initials, the name under it, with overspray specks
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), col = '#e5482e';
+  x.strokeStyle = col; x.lineWidth = 14; x.beginPath(); x.arc(128, 116, 84, 0, 7); x.stroke();
+  const ini = name.split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'V';
+  x.fillStyle = col; x.font = '900 92px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ini, 128, 120);
+  x.font = '800 26px system-ui, sans-serif'; x.fillText(name.toUpperCase().slice(0, 14), 128, 228);
+  for (let i = 0; i < 260; i++) { const a = Math.random() * 6.3, d = 70 + Math.random() * 50; x.globalAlpha = Math.random() * .5; x.fillRect(128 + Math.cos(a) * d, 116 + Math.sin(a) * d, 2, 2); }
+  return new THREE.CanvasTexture(c);
+}
+export function spray(point, normal, name) {
+  if (!mesh) { mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: tagTex(name), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, roughness: .95 })); scene.add(mesh); }
+  mesh.position.copy(point).addScaledVector(normal, .012); mesh.lookAt(point.clone().add(normal)); mesh.visible = true;
+}
+export const clearSpray = () => { if (mesh) mesh.visible = false; };
