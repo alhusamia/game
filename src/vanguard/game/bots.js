@@ -113,7 +113,7 @@ function botThink(b, D) {
     const radar = !FFA && KS.uav[b.team] > match.time && !(KS.cuav[1 - b.team] > match.time) ? chars.filter(o => o.alive && foe(o, b) && !(o.isPlayer && has('ghost'))) : [], obj = objectiveGoal(b);
     if (b.pingGoal) goal = b.pingGoal.at.setY(b.pos.y); // a teammate's ping: this one bot goes to look, even off a zone
     else if (obj && FLAGS.length && MODE_ID !== 'sd') goal = obj; // Domination, Hardpoint: the zone first (radar and chasing an attacker pulled whole teams off the flags; the few that roam still hunt)
-    else if (knifeOnly(b)) { const near = chars.filter(o => o.alive && foe(o, b)).sort((x, y) => x.pos.distanceTo(b.pos) - y.pos.distanceTo(b.pos))[0]; if (near) goal = near.pos; } // empty: hunt down the closest one to knife
+    else if (knifeOnly(b)) { const near = chars.filter(o => o.alive && foe(o, b)).sort((x, y) => x.pos.distanceTo(b.pos) - y.pos.distanceTo(b.pos))[0]; goal = near ? near.pos : intel(b); } // empty: hunt down the closest one to knife (none alive right now: search as usual)
     else if (radar.length) goal = radar.reduce((a, o) => o.pos.distanceTo(b.pos) < a.pos.distanceTo(b.pos) ? o : a).pos;
     else if (b.hurtBy && b.hurtBy.alive && match.time - b.hurtT < 4 && !rotating(b)) goal = b.hurtBy.pos; // (rotating to the next zone: keep going)
     else if (obj) goal = obj;
