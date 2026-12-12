@@ -6,7 +6,7 @@ import { botStep } from './bots.js';
 import { chars, player } from './characters.js';
 import { banner, streakStep } from './killstreaks.js';
 import { endMatch } from './match.js';
-import { clientModeStep, modeStep, tied } from './modes.js';
+import { clientModeStep, hqWait, modeStep, tied } from './modes.js';
 import { timeUp } from '../config/match-rules.js';
 import { G } from './loadout.js';
 import { MAP } from '../world/maps.js';
@@ -46,7 +46,7 @@ export function step(h) {
   commsStep(h);
   for (const c of chars) {
     if (NET.client) { if (c.isPlayer) { if (c.alive) { c.protectT -= h; playerStep(h); } } else netFollow(c, h); continue; } // a friend runs only their own soldier
-    if (!c.alive) { if (match.state === 'live' && MODE_ID !== 'sd' && !c.bench && !(MODE.surv && c.isPlayer) && (c.respawnT -= h) <= 0) spawn(c); continue; }
+    if (!c.alive) { if (match.state === 'live' && MODE_ID !== 'sd' && !c.bench && !(MODE.surv && c.isPlayer) && (c.respawnT -= h) <= 0 && !hqWait(c)) spawn(c); continue; }
     c.protectT -= h;
     c.isPlayer ? playerStep(h) : c.remote ? netRemote(c, h) : botStep(c, h);
   }

@@ -53,7 +53,7 @@ export const FLAGS = MODE_ID === 'dom' ? SPOTS.map(([x, z], i) => zone(x, z, 'AB
 const owned = k => FLAGS.filter(g => g.owner === k).length;
 export const catchUp = t => MODE_ID === 'dom' && owned(t) < owned(1 - t), CATCH_UP = DOM.catchUp; // Domination: this team holds fewer flags, so it captures faster (the HUD shows it)
 // --- Hardpoint: one zone at a time, moving centre → A → C every minute; the team alone in it scores each second ---
-export const HP = { move: 60, tick: 1, warn: 15 }, HILLS = MODE_ID === 'hp' || MODE_ID === 'dz' ? HILL_ORDER.map(i => zone(...SPOTS[i], 'ABC'[i])) : [], HILL = { i: 0, t: HP.move, acc: 0, dz: 0 };
+export const HP = { move: 60, tick: 1, warn: 15 }, HILLS = MODE_ID === 'hp' || MODE_ID === 'dz' || MODE_ID === 'hq' ? HILL_ORDER.map(i => zone(...SPOTS[i], 'ABC'[i])) : [], HILL = { i: 0, t: HP.move, acc: 0, dz: 0 };
 export const nextHill = () => HILLS[(HILL.i + 1) % HILLS.length], hillSoon = () => HILL.t < HP.warn; // the zone after this one, shown (faint) for the live one's last 15 s
 export function setHill(i, t = HP.move) { // (online: the host's zone)
   if (HILL.i !== i || !FLAGS.length) {
@@ -117,7 +117,17 @@ export function resetMode() {
 export function setFlag(f, owner, capTeam, prog) { const re = f.owner !== owner; Object.assign(f, { owner, capTeam, prog }); if (re) flagColor(f); } // online: the host's flag state
 function flagColor(f) { const c = f.owner < 0 ? 0xffffff : new THREE.Color(TEAMCOL[f.owner]).getHex(); f.ring.material.color.setHex(c); f.disc.material.color.setHex(c); f.icon.material.color.setHex(c); }
 const inZone = (c, f) => c.alive && Math.hypot(c.pos.x - f.pos.x, c.pos.z - f.pos.z) < DOM.radius && c.pos.y < 3;
+export const hqWait = c => MODE_ID === 'hq' && FLAGS[0]?.owner === c.team; // Headquarters: no respawns while your team holds it
+function hqStep(h) { // capture in 10 s alone; held: 1 a second; the other side alone in it for 10 s destroys it and it moves on
+  const f = FLAGS[0], n = [0, 0]; for (const c of chars) if (inZone(c, f)) n[c.team]++; const t = holder(n);
+  if (f.owner < 0) { if (t >= 0) { if (f.capTeam !== t) setFlag(f, -1, t, 0); else if ((f.prog += h / 10) >= 1) { setFlag(f, t, t, 1); for (const c of chars) if (c.team === t && inZone(c, f)) c.caps++; banner(t === player.team ? 'HQ CAPTURED · NO RESPAWNS WHILE YOU HOLD IT' : 'ENEMY HQ · DESTROY IT', t !== player.team); t === player.team ? SND.ready() : SND.click(); } }
+    else if (!n[0] && !n[1] && f.prog > 0) f.prog = Math.max(0, f.prog - h * .2); return; }
+  const e = 1 - f.owner; if (t === e) { if (f.capTeam !== e) f.capTeam = e, f.prog = 0; if ((f.prog += h / 10) >= 1) { const was = f.owner; for (const c of chars) if (c.team === e && inZone(c, f)) c.caps++; banner(was === player.team ? 'HQ LOST' : 'HQ DESTROYED', was === player.team); setHill((HILL.i + 1) % HILLS.length); for (const c of chars) if (c.team === was && !c.alive) c.respawnT = Math.min(c.respawnT, 2); return; } }
+  else if (f.capTeam !== f.owner) { f.capTeam = f.owner; f.prog = 1; }
+  if ((HILL.acc += h) >= HP.tick) { HILL.acc -= HP.tick; match.score[f.owner]++; checkEnd(); }
+}
 function hillStep(h) {
+  if (MODE_ID === 'hq') return hqStep(h);
   if ((HILL.t -= h) <= 0) setHill((HILL.i + 1) % HILLS.length); else showHills();
   const f = FLAGS[0], n = [0, 0]; for (const c of chars) if (inZone(c, f)) n[c.team]++;
   const t = holder(n); if (t !== f.owner) setFlag(f, t, t, t >= 0 ? 1 : 0); // contested or empty: white
@@ -141,8 +151,8 @@ export function modeStep(h) {
   if (MODE.sharp && !NET.client && (match.sharpT -= h) <= 0) { match.sharpT = 45; const g = match.sharpGun = pick(SHARP.filter(x => x !== match.sharpGun)); banner(`NEW GUN · ${WEAPONS[g].name.toUpperCase()}`); SND.click(); // everyone at once, full ammo
     for (const c of chars) if (c.isPlayer) { if (c.alive) ggNext(g); } else { c.wid = g; if (c.alive) { botSwap(c, g); c.mag = c.G.mag; } } }
   if (SDM) return sdStep(h);
-  if (HILLS.length) hillStep(h);
   if (CTF.length) ctfStep();
+  if (HILLS.length) hillStep(h);
   else for (const f of FLAGS) {
     const n = [0, 0]; for (const c of chars) if (c.alive && Math.hypot(c.pos.x - f.pos.x, c.pos.z - f.pos.z) < DOM.radius && c.pos.y < 3) n[c.team]++;
     const t = n[0] && !n[1] ? 0 : n[1] && !n[0] ? 1 : -1;
@@ -158,7 +168,7 @@ export function modeStep(h) {
       if ((f.prog -= h * .2) <= 0) { f.capTeam = f.owner; f.prog = f.owner >= 0 ? 1 : 0; }
     }
   }
-  if (FLAGS.length && (DOM.acc = (DOM.acc || 0) + h) >= DOM.tick) { DOM.acc -= DOM.tick; for (const f of FLAGS) if (f.owner >= 0) match.score[f.owner]++; checkEnd(); }
+  if (MODE_ID === 'dom' && (DOM.acc = (DOM.acc || 0) + h) >= DOM.tick) { DOM.acc -= DOM.tick; for (const f of FLAGS) if (f.owner >= 0) match.score[f.owner]++; checkEnd(); }
   spinTags(h);
   for (const c of chars) if (c.carry > 0 && BANKS.some(f => inZone(c, f))) { match.score[c.team] += c.carry; c.tags += c.carry; if (c.isPlayer) { banner(`BANKED ${c.carry}`); SND.ready(); } c.carry = 0; checkEnd(); } // Grind: tags carried into a bank zone score
   for (const tg of [...TAGS]) {
