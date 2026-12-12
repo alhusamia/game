@@ -1,0 +1,17 @@
+// Rain: now and then a lightning flash (a double flicker of cold light over everything) and the thunder a few seconds later.
+import * as THREE from 'three';
+import { noise } from '../audio/sound.js';
+import { flashK } from '../core/settings.js';
+import { match } from '../core/state.js';
+import { rain } from '../world/maps.js';
+import { scene } from './scene.js';
+
+const bolt = rain ? new THREE.AmbientLight(0xd6e0ff, 0) : null; if (bolt) scene.add(bolt);
+let next = 12 + Math.random() * 15, at = -9;
+export function stormStep() {
+  if (!bolt) return;
+  const t = match.time; if (t >= next) { at = t; next = t + 20 + Math.random() * 25; const far = 1 + Math.random() * 3; noise(3.5, { freq: 160, to: 35, vol: .55 / far, delay: far, attack: .25 }); noise(.6, { freq: 400, to: 90, vol: .25 / far, delay: far }); } // thunder: further = later and softer
+  const s = t - at, k = (s < .09 ? 1 : s > .16 && s < .26 ? .75 : 0) * flashK(); // flash, gap, second flicker
+  if (k && !bolt.bg) bolt.bg = scene.backgroundIntensity; if (bolt.bg) scene.backgroundIntensity = bolt.bg * (1 + k * 2.5); if (!k) bolt.bg = 0; // the sky lights up too
+  bolt.intensity = k * 3.2;
+}

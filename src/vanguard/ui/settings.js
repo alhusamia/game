@@ -43,7 +43,7 @@ const SET_ROWS = [
   ['night', 'Night', 'Play the outdoor maps at night: moonlight, a flashlight on your gun, and H for night-vision goggles (from the next match)'],
   ['snow', 'Snow', 'Play the outdoor maps in falling snow: white haze, drifting flakes (from the next match)'],
   ['fog', 'Fog', 'Thick fog on the outdoor maps: you see about 40 m, and so do the bots (from the next match)'],
-  ['rain', 'Rain', 'Play the outdoor maps in the rain: overcast sky, shorter haze, falling streaks (from the next match)'],
+  ['rain', 'Rain', 'Play the outdoor maps in the rain: overcast sky, shorter haze, falling streaks, now and then lightning and thunder (from the next match)'],
   ['dusk', 'Dusk lighting', 'Play the outdoor maps at sunset: low warm sun, dimmer sky, warmer haze (from the next match)'],
   ['bright', 'Brightness', 'How bright the game looks; raise it if dark corners are hard to read (%)', 70, 140, 5],
   ['blood', 'Blood', 'Blood mist, spatter and pools when someone is hit'],
