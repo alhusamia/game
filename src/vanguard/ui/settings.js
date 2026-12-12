@@ -31,6 +31,7 @@ const SET_ROWS = [
   'Movement & weapons', // (a heading)
   ['boardToggle', 'Toggle scoreboard', 'Press the scoreboard key once to show it and again to hide it, instead of holding it'],
   ['sprintToggle', 'Toggle sprint', 'Press sprint once while moving forward to run until you stop, aim or fire, instead of holding it'],
+  ['tp', 'Third person', 'Offline: the camera sits over your shoulder; aiming goes back to first person'],
   ['autoSprint', 'Auto sprint', 'Moving forward always sprints (aiming, firing or crouching still stops it)'],
   ['crouchToggle', 'Toggle crouch', 'Press crouch once to stay down and again to stand, instead of holding it'],
   ['autoReload', 'Auto reload', 'Reload by itself when the magazine runs empty, instead of waiting for the reload key'],

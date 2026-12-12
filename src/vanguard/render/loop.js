@@ -110,6 +110,8 @@ const frame = () => {
     const eyeP = new V3(P.pos.x, P.pos.y + camY + bobY + view.dip * mo, P.pos.z), shx = view.shake ? rnd(-1, 1) * view.shake * .003 : 0, shy = view.shake ? rnd(-1, 1) * view.shake * .003 : 0;
     const rc = reloadCam(G, W); // the head follows the reload
     camera.position.copy(eyeP); camera.rotation.set(P.pitch + (view.dy || 0) + shx + view.kickP + rc[0] * mo, P.yaw + (view.dx || 0) + shy + view.kickY + rc[1] * mo, roll + rc[2] * mo);
+    view.tp = S.tp && !NET.on && W.ads < .5 && !G.scope; // Settings → Third person (offline): over the shoulder, first person again while aiming
+    if (view.tp) { camera.updateMatrixWorld(); const off = new V3(.55, .25, 2.6).applyQuaternion(camera.quaternion), len = off.length(); off.divideScalar(len); const hit = worldHit(eyeP, off, len); camera.position.addScaledVector(off, Math.max(.2, (hit ? hit.t - .25 : len))); } // pulled in when a wall is behind you
     if (W.slideT > 0 && P.onGround && (view.slideDustT -= dt) <= 0) { view.slideDustT = .045; puff(new V3(P.pos.x, P.pos.y + .08, P.pos.z), 0xa59e92, { size: .25, grow: 2.2, life: .8, rise: .18, alpha: .4, v: new V3(-P.vel.x * .12, 0, -P.vel.z * .12) }); }
     if (view.land > .55 && view.land < .62) for (let i = 0; i < 3; i++) puff(new V3(P.pos.x + rnd(-.3, .3), P.pos.y + .05, P.pos.z + rnd(-.3, .3)), 0xa59e92, { size: .3, grow: 2, life: .7, rise: .1, alpha: .35 });
   } else if (mate) { // over the shoulder
@@ -163,7 +165,8 @@ const frame = () => {
   const body = view.playerBody;
   if (body && P.alive && !KS.chopper && !KS.missile) {
     const bu = body.userData;
-    if (P.mesh === body) { P.mesh = null; body.visible = bu.gun.visible = bu.muzzle.visible = false; }
+    if (view.tp) { P.mesh = body; body.visible = bu.gun.visible = true; bu.deadT = 0; } // third person: your own soldier, posed like the bots
+    else if (P.mesh === body) { P.mesh = null; body.visible = bu.gun.visible = bu.muzzle.visible = false; }
     P.aimHold = !P.sprinting && W.slideT <= 0; P.slideK = view.slideK;
   }
   // soldiers
@@ -199,7 +202,7 @@ const frame = () => {
   renderer.autoClear = true;
   if (S.gfx) composer.render(dt); else { renderer.render(scene, camera); efkDraw(null); }
   renderer.toneMappingExposure = MAP.light.vmExp ?? MAP.light.exp;
-  if (P.alive && !kcCam && !view.photo && match.state !== 'results' && !scoped && !KS.chopper && !KS.missile) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, vmCam); }
+  if (P.alive && !kcCam && !view.photo && match.state !== 'results' && !scoped && !view.tp && !KS.chopper && !KS.missile) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, vmCam); }
   if (shotWanted) { shotWanted = false; renderer.domElement.toBlob(b => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `vanguard-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); banner('SCREENSHOT SAVED'); }); } // (read straight after drawing, while the frame is still in the buffer)
   updateHUD(dt);
 };
