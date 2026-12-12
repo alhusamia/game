@@ -69,7 +69,7 @@ export function botStep(b, h) {
     if (D.stun && n.kind === 'frag' && nd < 2.2 && n.fuse > 1 && n.by?.alive && n.by !== b && !n.tried && (n.tried = true) && Math.random() < .4) { botThrowBack(b, n); break; } // Hard / Veteran: sometimes throw it back
     wish.set(nx / (nd || 1), 0, nz / (nd || 1)); speed = 5.5; break; } // otherwise: run from it
   for (const f of burns) { const fx = b.pos.x - f.at.x, fz = b.pos.z - f.at.z, fd = Math.hypot(fx, fz); if (fd < FIRE.r + .6) { wish.set(fx / (fd || 1), 0, fz / (fd || 1)); speed = 5.5; break; } } // standing in a fire: get out
-  if (b.stunT > 0) speed *= .6; const tx = wish.x * speed, tz = wish.z * speed, rate = 30 * h, dvx = tx - b.vel.x, dvz = tz - b.vel.z, dl = Math.hypot(dvx, dvz);
+  if (b.stunT > 0) speed *= .6; if (match.turbo) speed *= 1.3; const tx = wish.x * speed, tz = wish.z * speed, rate = 30 * h, dvx = tx - b.vel.x, dvz = tz - b.vel.z, dl = Math.hypot(dvx, dvz);
   if (dl <= rate) { b.vel.x = tx; b.vel.z = tz; } else { b.vel.x += dvx / dl * rate; b.vel.z += dvz / dl * rate; }
   b.vy -= grav() * h;
   { const bx = b.pos.x, bz = b.pos.z; moveChar(b, b.vel.x * h, b.vy * h, b.vel.z * h); b.steps = (b.steps || 0) + Math.hypot(b.pos.x - bx, b.pos.z - bz); } }
