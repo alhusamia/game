@@ -160,6 +160,10 @@ if (MW > 80) { const e = MW * .65; Object.assign(sun.shadow.camera, { left: -e, 
 // vmExp: the exposure everything else is drawn at (gun in hand, menu operator, gunsmith): the old per-map value, so they look as before.
 // render/loop.js switches to exp for the world pass only.
 if (S.dusk && !MAP.indoor) { const L = MAP.light; Object.assign(L, { exp: L.exp * .78, vmExp: (L.vmExp ?? L.exp) * .9, bg: (L.bg ?? .85) * .5, env: (L.env ?? .7) * .6, fog: 0x9a7466, sun: 0xff9550, si: L.si * .8, hemi: .32 }); } // Settings → Dusk lighting
+if (S.rain && !MAP.indoor) { const L = MAP.light; Object.assign(L, { exp: L.exp * .82, bg: (L.bg ?? .85) * .45, env: (L.env ?? .7) * .7, fog: 0x8c939b, si: L.si * .35, fogNear: 15, fogFar: 140 }); } // Settings → Rain: overcast, shorter haze
+// rain streaks in a 36 m box that follows the camera (render/loop.js moves them)
+export const rain = S.rain && !MAP.indoor ? new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(5000 * 6), 3)), new THREE.LineBasicMaterial({ color: 0xdfe6ee, transparent: true, opacity: .6, depthWrite: false })) : null;
+if (rain) { const p = rain.geometry.attributes.position.array; for (let i = 0; i < p.length; i += 6) { const x = rnd(-18, 18), z = rnd(-18, 18); p[i] = p[i + 3] = x; p[i + 2] = z; p[i + 5] = z + .06; p[i + 1] = rnd(0, 18); } rain.frustumCulled = false; scene.add(rain); }
 { const L = MAP.light; renderer.toneMappingExposure = L.vmExp ?? L.exp; if (L.hemi) scene.children.find(o => o.isHemisphereLight).intensity = L.hemi; scene.fog.color.set(L.fog); sun.color.set(L.sun); sun.intensity = L.si;
   if (L.fogNear) [scene.fog.near, scene.fog.far] = [L.fogNear, L.fogFar]; if (L.bg != null) scene.backgroundIntensity = L.bg; if (L.env != null) scene.environmentIntensity = L.env; }
 $('mapTitle').textContent = MAP.name.toUpperCase(); $('loadMode').textContent = MODE.name; $('limitLbl').textContent = MODE.practice ? 'No enemies · no time limit' : `First to ${MODE.limit}`;
