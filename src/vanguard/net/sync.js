@@ -135,6 +135,7 @@ export function netShot(c, end) { // a shot was fired here: everyone else draws 
   if (NET.client) send({ t: 'fx', e }); else queue({ t: 'shot', c: c.nid, e });
 }
 export function netSpray(at, n) { if (!NET.on || !LOBBY.started) return; const m = { t: 'spray', p: [r3(at.x), r3(at.y), r3(at.z), r3(n.x), r3(n.y), r3(n.z)], c: S.sprayCol, by: player.nid }; if (NET.client) send(m); else queue(m); } // everyone sees your tag
+const tooSoon = (c, k, s) => { const g = match.time - (c[k] ?? -9); if (g >= 0 && g < s) return true; c[k] = match.time; }; // a guest's chat / spray / ping at most every s seconds (g < 0: the stamp is from an earlier match)
 const sprayIn = (m, c) => { const v = m.p.map(x => clamp(+x || 0, -500, 500)), n = new V3(v[3], v[4], v[5]); if (n.lengthSq() > .5) spray(new V3(v[0], v[1], v[2]), n.normalize(), c.name, c.nid, SPRAY_COLS[m.c] ? m.c : 'red'); }; // (numbers clamped, the colour from the list, the name the room knows)
 export function netPing(at, en) { if (!NET.on || !LOBBY.started) return; const m = { t: 'ping', p: [r3(at.x), r3(at.z)], by: player.nid, e: en ? 1 : 0 }; if (NET.client) send(m); else queue(m); } // your team sees it on their minimaps
 export function netChat(i) { if (!NET.on || !LOBBY.started) return; if (NET.client) send({ t: 'chat', i }); else queue({ t: 'chat', i, by: player.nid }); } // quick chat: your team sees it
@@ -176,9 +177,9 @@ function hostMsg(m, pid) {
     if (m.wid && WEAPONS[m.wid] && (m.wid !== c.wid || (m.sk || '') !== (c.sk || ''))) setGun(c, m.wid, m.sk);
   } else if (m.t === 'fx' && c) { shotFx(c, m.e); queue({ t: 'shot', c: c.nid, e: m.e }); }
   else if (m.t === 'ks' && c) ksHost(m, c); // a friend used a killstreak
-  else if (m.t === 'chat' && c && CHAT[m.i] && Number.isInteger(m.i)) { if (match.time - (c.chatAt ?? -9) < 2) return; c.chatAt = match.time; if (c.team === player.team) showChat(c, m.i); queue({ t: 'chat', i: m.i, by: c.nid }); }
-  else if (m.t === 'spray' && c && Array.isArray(m.p) && m.p.length === 6) { sprayIn(m, c); queue({ t: 'spray', p: m.p, c: m.c, by: c.nid }); }
-  else if (m.t === 'ping' && c && Array.isArray(m.p)) { const p = [clamp(+m.p[0] || 0, -500, 500), clamp(+m.p[1] || 0, -500, 500)]; if (c.team === player.team) { addPing(...p, c, m.e === 1); SND.click(); } queue({ t: 'ping', p, by: c.nid, e: m.e === 1 ? 1 : 0 }); }
+  else if (m.t === 'chat' && c && CHAT[m.i] && Number.isInteger(m.i)) { if (tooSoon(c, 'chatAt', 2)) return; if (c.team === player.team) showChat(c, m.i); queue({ t: 'chat', i: m.i, by: c.nid }); }
+  else if (m.t === 'spray' && c && Array.isArray(m.p) && m.p.length === 6) { if (tooSoon(c, 'sprayAt', 1)) return; const e = { t: 'spray', p: m.p.map(x => clamp(+x || 0, -500, 500)), c: SPRAY_COLS[m.c] ? m.c : 'red', by: c.nid }; sprayIn(e, c); queue(e); } // (passed on cleaned)
+  else if (m.t === 'ping' && c && Array.isArray(m.p)) { if (tooSoon(c, 'pingAt', 1)) return; const p = [clamp(+m.p[0] || 0, -500, 500), clamp(+m.p[1] || 0, -500, 500)]; if (c.team === player.team) { addPing(...p, c, m.e === 1); SND.click(); } queue({ t: 'ping', p, by: c.nid, e: m.e === 1 ? 1 : 0 }); }
   else if (m.t === 'nade' && c) { addNade(new V3(...m.o), new V3(...m.v), c, true, m.k, nadeFuse(m)); queue({ ...m, by: c.nid }); }
   else if (m.t === 'hit' && c) { // a friend says they hit someone: check it makes sense, then it counts
     const t = byNid(m.v), dmg = clamp(+m.a || 0, 0, 300);
