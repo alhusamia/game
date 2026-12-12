@@ -41,6 +41,7 @@ export function callUAV(team, by) {
   if (team === player.team) banner(by.isPlayer ? 'UAV ONLINE' : `UAV ONLINE · ${by.name.toUpperCase()}`); else banner('ENEMY UAV ONLINE', true);
   queue({ t: 'ks', k: 'uav', tm: team, by: by.nid }); // (online: the host turns it on for everyone)
 }
+const used = id => { (match.ksUsed ||= {})[id] = (match.ksUsed[id] || 0) + 1; }; // the streaks you called this match (results, Records)
 export const jammed = team => KS.cuav[1 - team] > match.time; // an enemy Counter-UAV: no minimap, no UAV
 export function callCUAV(team, by) {
   KS.cuav[team] = match.time + KSR.cuavTime; SND.uav();
@@ -55,7 +56,7 @@ export function activateStreak(id) {
   else if (PICK[id]) { KS.selecting = id; W.firing = false; document.exitPointerLock?.(); $('airTitle').textContent = `${PICK[id]} · choose the target`; $('airHelp').textContent = { air: 'Click a spot. 3 bombs land in a line along the direction you are facing.', mortar: 'Click a spot. 8 shells land scattered around it.', bomber: 'Click a spot. 10 bombs fall in a line through it, along the direction you are facing.' }[id] + ' Esc cancels.'; $('airmap').classList.remove('hidden'); drawAirMap(); }
   else if (id === 'sentry') { const [pos, yaw] = sentrySpot(); if (NET.client) send({ t: 'ks', k: 'sentry', p: [pos.x, pos.y, pos.z].map(r3), y: r3(yaw) }); else placeSentry(player, pos, yaw); } // (online: the host runs every sentry)
   else if (id === 'missile' || id === 'chopper') { id === 'missile' ? startMissile() : startChopper(); if (NET.client) send({ t: 'ks', k: 'call', id }); else queue({ t: 'ks', k: 'call', id, by: player.nid }); } // flown on your own game; everyone else gets the warning
-  if (!PICK[id]) KS.inv[id]--; // map-aimed streaks are spent only once a target is chosen
+  if (!PICK[id]) { KS.inv[id]--; used(id); } // map-aimed streaks are spent only once a target is chosen
 }
 const crateGeo = { box: new THREE.BoxGeometry(1.1, .8, 1.1), strap: new THREE.BoxGeometry(1.14, .82, .08) }; const crateMat = { wood: new THREE.MeshStandardMaterial({ ...TEX.wood, color: 0x9a8a6a, roughness: 1 }), strap: std(0xc9a227, { emissive: 0x3a2a00 }) }; // shared by every crate (one per drop leaked GPU memory)
 function crateMesh() {
@@ -104,7 +105,7 @@ function strikePlan(id, t, f = new V3(-Math.sin(player.yaw), 0, -Math.cos(player
 $('airCanvas').addEventListener('click', e => {
   const id = KS.selecting, at = airToWorld(e), f = new V3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
   if (NET.client) send({ t: 'ks', k: 'strike', id, p: [r3(at.x), r3(at.z)], f: [r3(f.x), r3(f.z)] }); else strike(id, at, f, player); // (a friend's strike: the host drops it, and does the damage)
-  KS.inv[id]--; KS.selecting = false; $('airmap').classList.add('hidden'); banner({ air: 'AIRSTRIKE INBOUND', mortar: 'MORTARS INBOUND', bomber: 'CARPET BOMBER INBOUND' }[id]); id === 'mortar' ? tone(300, .5, { to: 200, type: 'square', vol: .05 }) : SND.jets(); lock();
+  KS.inv[id]--; used(id); KS.selecting = false; $('airmap').classList.add('hidden'); banner({ air: 'AIRSTRIKE INBOUND', mortar: 'MORTARS INBOUND', bomber: 'CARPET BOMBER INBOUND' }[id]); id === 'mortar' ? tone(300, .5, { to: 200, type: 'square', vol: .05 }) : SND.jets(); lock();
 });
 addEventListener('keydown', e => { if (e.code === 'Escape' && KS.selecting) { closePicker(); lock(); } }); // Esc only cancels the strike (the streak is kept), no pause
 export function botAirstrike(by, id = 'air') {
