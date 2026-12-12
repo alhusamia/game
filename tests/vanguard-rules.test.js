@@ -149,3 +149,10 @@ test('every setting that applies "from the next match" is in the weather check t
   assert.ok(keys.length >= 5 && wx, 'found the settings and wx()');
   for (const k of keys) assert.ok(wx.includes(`S.${k} &&`), `${k} is in wx()`);
 });
+
+test('Night is lit after Rain and Snow, so their bright haze cannot turn the night into day', async () => {
+  const { readFileSync } = await import('node:fs');
+  const lines = readFileSync('src/vanguard/world/maps.js', 'utf8').split('\n'), at = k => lines.findIndex(l => l.startsWith(`if (S.${k} && !MAP.indoor)`));
+  assert.ok(at('night') > 0 && at('rain') > 0 && at('snow') > 0, 'found the weather lines');
+  assert.ok(at('night') > at('rain') && at('night') > at('snow'), 'Night comes after Rain and Snow');
+});
