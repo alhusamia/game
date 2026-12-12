@@ -14,7 +14,7 @@ import { nades } from '../game/grenades.js';
 import { chars, chest, eye, player } from '../game/characters.js';
 import { KS } from '../game/killstreaks.js';
 import { G, MYSTREAKS, W, has, streakCost } from '../game/loadout.js';
-import { CATCH_UP, FLAGS, HILL, HILLS, SD, TAGS, TEAMCOL, catchUp, hillSoon, nextHill, sdAct, sdAlive, sdPrompt } from '../game/modes.js';
+import { CATCH_UP, CTF, FLAGS, HILL, HILLS, SD, TAGS, TEAMCOL, catchUp, hillSoon, nextHill, sdAct, sdAlive, sdPrompt } from '../game/modes.js';
 import { MODE, MODE_ID } from '../config/modes.js';
 import { currentSpread } from '../game/weapon.js';
 import { CHAT } from '../game/match.js';
@@ -148,6 +148,7 @@ export function updateHUD(dt) {
   for (const b of KS.bombs) { mm.strokeStyle = '#EF4444'; mm.beginPath(); mm.arc(mx(b.pos.x), mz(b.pos.z), KSR.airRadius * MMS, 0, 7); mm.stroke(); }
   for (const f of FLAGS) { const fx = mx(f.pos.x), fz = mz(f.pos.z); mm.fillStyle = f.owner < 0 ? '#F2F3F5' : TEAMCOL[f.owner]; mm.font = '700 10px Inter, system-ui, sans-serif'; mm.textAlign = 'center'; mm.textBaseline = 'middle';
     mm.globalAlpha = .35; mm.beginPath(); mm.arc(fx, fz, 7, 0, 7); mm.fill(); mm.globalAlpha = 1; mm.fillText(f.n, fx, fz + .5); }
+  for (const f of CTF) { mm.fillStyle = TEAMCOL[f.team]; mm.fillRect(mx(f.pos.x) - 3.5, mz(f.pos.z) - 3.5, 7, 7); } // Capture the Flag: where each flag is now
   if (SD.bomb && (P.team === SD.att || match.time % .6 < .3)) { mm.fillStyle = '#EF4444'; mm.fillRect(mx(SD.bomb.pos.x) - 2.5, mz(SD.bomb.pos.z) - 2.5, 5, 5); } // the bomb (defenders: blinking)
   for (const t of TAGS) { mm.fillStyle = TEAMCOL[t.team]; mm.save(); mm.translate(mx(t.pos.x), mz(t.pos.z)); mm.rotate(Math.PI / 4); mm.fillRect(-2, -2, 4, 4); mm.restore(); }
   view.pings = view.pings.filter(p => match.time - p.t < 5); for (const p of view.pings) { if (view.muted.has(p.by.name) && !p.by.isPlayer) continue; const a = match.time - p.t, x = mx(p.x), z = mz(p.z); const col = p.enemy ? '#FF4040' : '#F5D90A'; mm.strokeStyle = col; mm.lineWidth = 2; mm.globalAlpha = 1 - a / 5; mm.beginPath(); mm.arc(x, z, 4 + (a * 8) % 8, 0, 7); mm.stroke(); mm.fillStyle = col; mm.beginPath(); mm.arc(x, z, 2.5, 0, 7); mm.fill(); mm.globalAlpha = 1; } // pings: a pulsing yellow mark for 5 s

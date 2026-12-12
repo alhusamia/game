@@ -70,6 +70,25 @@ function showHills() {
 if (HILLS.length) setHill(0);
 // --- Kill Confirmed: glowing tags dropped by the fallen ---
 export const BANKS = MODE_ID === 'grind' ? [SPOTS[0], SPOTS[2]].map(([x, z], i) => zone(x, z, 'AC'[i])) : []; // Grind: where carried tags score
+const ends = [...SPOTS].sort((a, b) => a[0] - b[0]); // Capture the Flag: team 0's home is the low-x edge
+export const BASES = MODE_ID === 'ctf' ? [ends[0], ends[ends.length - 1]].map(([x, z], t) => { const b = zone(x, z, 'F'); b.owner = t; flagColor(b); return b; }) : [];
+const flagMesh = t => { const g = new THREE.Group(), pole = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 2.2), new THREE.MeshStandardMaterial({ color: 0xc8c8c8, metalness: .8, roughness: .3 }));
+  const cloth = new THREE.Mesh(new THREE.PlaneGeometry(.8, .5), new THREE.MeshStandardMaterial({ color: TEAMCOL[t], emissive: TEAMCOL[t], emissiveIntensity: .6, side: THREE.DoubleSide }));
+  pole.position.y = 1.1; cloth.position.set(.4, 1.95, 0); g.add(pole, cloth); scene.add(g); return g; };
+export const CTF = BASES.map((b, t) => ({ team: t, pos: b.pos.clone(), carrier: null, dropT: -1, mesh: flagMesh(t) })); // dropT < 0: on its stand
+const ctfHome = f => { f.carrier = null; f.dropT = -1; f.pos.copy(BASES[f.team].pos); };
+function ctfStep() {
+  for (const f of CTF) {
+    const c = f.carrier, mine = f.team === player.team;
+    if (c && !c.alive) { f.carrier = null; f.dropT = match.time; f.pos.copy(c.pos); banner(mine ? 'YOUR FLAG IS DOWN · GO RETURN IT' : 'THEIR FLAG IS DOWN', mine); SND.click(); }
+    else if (c) { f.pos.copy(c.pos); const home = CTF[c.team];
+      if (inZone(c, BASES[c.team]) && home.dropT < 0 && !home.carrier) { match.score[c.team]++; c.caps++; ctfHome(f); banner(mine ? 'THEY CAPTURED YOUR FLAG' : 'FLAG CAPTURED', mine); mine ? SND.click() : SND.ready(); checkEnd(); } } // scores only while your own flag is home
+    else { const t = chars.find(o => o.alive && !o.bench && Math.hypot(o.pos.x - f.pos.x, o.pos.z - f.pos.z) < 1.4 && Math.abs(o.pos.y - f.pos.y) < 1.8);
+      if (t && t.team !== f.team) { f.carrier = t; f.dropT = -1; banner(t.isPlayer ? 'YOU HAVE THEIR FLAG · TAKE IT HOME' : mine ? 'YOUR FLAG IS TAKEN' : 'WE HAVE THEIR FLAG', mine); mine ? SND.click() : SND.ready(); }
+      else if (f.dropT >= 0 && (t || match.time - f.dropT > 20)) { ctfHome(f); banner(mine ? 'YOUR FLAG IS BACK' : 'THEIR FLAG IS BACK', !mine); } } // touched by its own team, or 20 s on the ground
+    f.mesh.position.copy(f.pos); if (f.carrier) f.mesh.position.y += .5; f.mesh.visible = f.carrier !== player; f.mesh.children[1].rotation.y = Math.sin(match.time * 4 + f.team) * .35; // (your own carried flag would sit in your face)
+  }
+}
 export const TAGS = [], tagGeo = new THREE.BoxGeometry(.16, .22, .03), tagMat = TEAMCOL.map(c => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.4, metalness: .6, roughness: .3 }));
 let tagN = 0; // (online: tags are named by the host's count, so a friend's game knows which one was taken)
 export function dropTag(v, id = ++tagN, pos = v.pos) { const mesh = new THREE.Mesh(tagGeo, tagMat[v.team & 1]); mesh.position.copy(pos).setY(.8); scene.add(mesh); TAGS.push({ id, pos: pos.clone(), team: v.team & 1, mesh, t: match.time }); queue({ t: 'kc', k: 'drop', id, p: pos.toArray().map(r3), tm: v.team & 1 }); }
@@ -88,6 +107,7 @@ export const clientModeStep = h => { sdTick(h); spinTags(h); }; // a friend's ga
 export function resetMode() {
   for (const t of TAGS) scene.remove(t.mesh); TAGS.length = 0; tagN = 0;
   for (const f of FLAGS) { Object.assign(f, { owner: -1, capTeam: -1, prog: 0 }); flagColor(f); } DOM.acc = 0;
+  for (const f of CTF) ctfHome(f);
   if (HILLS.length) { setHill(0); HILL.acc = HILL.dz = 0; }
   if (MODE.sharp) { match.sharpGun = pick(SHARP); match.sharpT = 45; }
   for (const c of chars) c.bench = !!MODE.surv && !c.isPlayer; if (MODE.surv) { match.wave = 0; match.waveT = 3; match.overT = 2.5; } // Survival: everyone sits out until their wave
@@ -122,6 +142,7 @@ export function modeStep(h) {
     for (const c of chars) if (c.isPlayer) { if (c.alive) ggNext(g); } else { c.wid = g; if (c.alive) { botSwap(c, g); c.mag = c.G.mag; } } }
   if (SDM) return sdStep(h);
   if (HILLS.length) hillStep(h);
+  if (CTF.length) ctfStep();
   else for (const f of FLAGS) {
     const n = [0, 0]; for (const c of chars) if (c.alive && Math.hypot(c.pos.x - f.pos.x, c.pos.z - f.pos.z) < DOM.radius && c.pos.y < 3) n[c.team]++;
     const t = n[0] && !n[1] ? 0 : n[1] && !n[0] ? 1 : -1;
@@ -153,6 +174,12 @@ export function rotating(b) { // Hardpoint: in the live zone's last 15 s, each t
 // where a bot without a visible enemy should head for the objective (null = hunt as usual)
 export function objectiveGoal(b) {
   const spot = (c, r) => { if (r >= 2 && Math.hypot(b.pos.x - c.x, b.pos.z - c.z) < 4) return b.pos.clone(); /* already on it: hold, unless it must reach the spot (a defuse) (a fresh spot each re-plan walked bots round Harbor's B container and out of the zone) */ for (let k = 0; k < 8; k++) { const p = c.clone().add(new V3(rnd(-r, r), 0, rnd(-r, r))); if (!blocked(p, 1.8)) return p; } return c.clone(); }; // a spot near c that a body fits (about half of Harbor's B is its container: a route to a point in it ran round the box and out of the zone again)
+  if (CTF.length) { const own = CTF[b.team], their = CTF[1 - b.team];
+    if (their.carrier === b) return spot(BASES[b.team].pos, 1.5); // got it: run it home
+    if (own.carrier) return own.carrier.pos.clone(); // chase whoever has yours
+    if (own.dropT >= 0) return own.pos.clone(); // go return it
+    if (their.carrier) return spot(their.carrier.pos, 3); // escort
+    return their.pos.clone(); } // everyone else attacks (a guard on each stand stopped every run: no capture in 3 min of bots)
   if (BANKS.length && b.carry >= 2) return spot(BANKS.reduce((a, o) => o.pos.distanceTo(b.pos) < a.pos.distanceTo(b.pos) ? o : a).pos, 2); // Grind: two or more tags: go bank them
   if (SDM) { const att = b.team === SD.att; // attackers stack one site (chosen per round) and guard the bomb once it's down; defenders split, then go defuse
     if (SD.bomb) return spot(SD.bomb.pos, att ? 6 : .5);

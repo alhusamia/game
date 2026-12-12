@@ -10,7 +10,7 @@ import { chars, chest, eye, player } from './characters.js';
 import { KS } from './killstreaks.js';
 import { G, has } from './loadout.js';
 import { damage, grav } from './match.js';
-import { FLAGS, TAGS, objectiveGoal, rotating } from './modes.js';
+import { CTF, FLAGS, TAGS, objectiveGoal, rotating } from './modes.js';
 import { GFX, blood, burst, puff, tracer } from '../render/fx.js';
 import { scene } from '../render/scene.js';
 import { botRifle } from '../render/soldiers.js';
@@ -102,7 +102,7 @@ function botThink(b, D) {
       if (b.smoke > 0 && Math.random() < .25) botSmoke(b, best); // sometimes: smoke the gap first, then fall back
       const p = findCover(b, best); b.coverCd = match.time + 6; if (p) { b.cover = p; b.coverUntil = match.time + rnd(3, 5) + G2.reloadTac * .5; b.path = findPath(b.pos, p); } }
     if (knifeOnly(b) && match.time > b.pathT) { b.pathT = match.time + .8; b.cover = null; b.path = findPath(b.pos, best.pos); } // One in the Chamber, empty: run at them with the knife
-    if ((FLAGS.length || TAGS.length || b.carry >= 2) && !b.cover && match.time > b.pathT) { const obj = objectiveGoal(b); b.pathT = match.time + rnd(1.2, 2.4); if (obj && obj.distanceTo(b.pos) < (FLAGS.length || b.carry >= 2 ? 40 : 15)) { b.path = findPath(b.pos, obj); b.objRun = !!b.path.length; } } // a zone close by (or a Kill Confirmed tag within 15 m): fight your way onto it (mid-fight a bot kept its old route, often a chase, so it never pushed the zone)
+    if ((FLAGS.length || TAGS.length || b.carry >= 2 || CTF.length) && !b.cover && match.time > b.pathT) { const obj = objectiveGoal(b); b.pathT = match.time + rnd(1.2, 2.4); if (obj && obj.distanceTo(b.pos) < (CTF.length ? 90 : FLAGS.length || b.carry >= 2 ? 40 : 15)) { b.path = findPath(b.pos, obj); b.objRun = !!b.path.length; } } // a zone close by (or a Kill Confirmed tag within 15 m): fight your way onto it (mid-fight a bot kept its old route, often a chase, so it never pushed the zone)
     return; }
   if (b.cover) { // stay hidden until healed and reloaded (or the timer runs out), then push back out
     if (match.time < b.coverUntil && (b.hp < 90 || b.reloadT > 0)) return;
@@ -112,7 +112,7 @@ function botThink(b, D) {
     let goal;
     const radar = !FFA && KS.uav[b.team] > match.time && !(KS.cuav[1 - b.team] > match.time) ? chars.filter(o => o.alive && foe(o, b) && !(o.isPlayer && has('ghost'))) : [], obj = objectiveGoal(b);
     if (b.pingGoal) goal = b.pingGoal.at.setY(b.pos.y); // a teammate's ping: this one bot goes to look, even off a zone
-    else if (obj && FLAGS.length && MODE_ID !== 'sd') goal = obj; // Domination, Hardpoint: the zone first (radar and chasing an attacker pulled whole teams off the flags; the few that roam still hunt)
+    else if (obj && (FLAGS.length || CTF.length) && MODE_ID !== 'sd') goal = obj; // Domination, Hardpoint: the zone first (radar and chasing an attacker pulled whole teams off the flags; the few that roam still hunt)
     else if (knifeOnly(b)) { const near = chars.filter(o => o.alive && foe(o, b)).sort((x, y) => x.pos.distanceTo(b.pos) - y.pos.distanceTo(b.pos))[0]; goal = near ? near.pos : intel(b); } // empty: hunt down the closest one to knife (none alive right now: search as usual)
     else if (radar.length) goal = radar.reduce((a, o) => o.pos.distanceTo(b.pos) < a.pos.distanceTo(b.pos) ? o : a).pos;
     else if (b.hurtBy && b.hurtBy.alive && match.time - b.hurtT < 4 && !rotating(b)) goal = b.hurtBy.pos; // (rotating to the next zone: keep going)
