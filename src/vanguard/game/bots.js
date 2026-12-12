@@ -87,7 +87,7 @@ function botThink(b, D) {
     const rank = b.hurtBy === o && match.time - b.hurtT < 2.5 ? dist * .35 : dist; // whoever is shooting at it comes first, unless another is much closer (at 30 m an attacker ranks as one at 10 m)
     if (aware && rank < bd && seen(e, c)) { best = o; bd = rank; }
   }
-  if (best !== b.target) { b.target = best; if (best) { b.react = D.react * rnd(.8, 1.25); b.track = 0; b.burst = 0; b.pauseT = 0; } }
+  if (best !== b.target) { b.target = best; if (best) { b.react = D.react * rnd(.8, 1.25); b.track = 0; b.burst = 0; b.pauseT = 0; if (D.stun && b.smoke > 0 && Math.random() < D.stun) { const dd = Math.hypot(best.pos.x - b.pos.x, best.pos.z - b.pos.z); if (dd > 7 && dd < 22) botStun(b, best, dd); } } } // Hard / Veteran: sometimes open with a stun
   if (best) { b.lastSeen = best.pos.clone(); b.lastSeenT = match.time;
     const G2 = b.G || WEAPONS.ar; // hurt or reloading in the open → break line of sight
     if (!b.cover && match.time > (b.coverCd || 0) && (b.hp < 55 || (b.reloadT > 0 && b.mag === 0)) && b.pos.y < 1.5) {
@@ -111,6 +111,10 @@ function botThink(b, D) {
 
     b.objRun = goal === obj && !!FLAGS.length; b.path = findPath(b.pos, goal); if (!b.path.length && goal !== obj && !(b.path = findPath(b.pos, roam(b))).length) b.wander = null; b.pathT = match.time + rnd(1.2, 2.4); // there already, or no way to it (a spot last seen on a roof): roam on, not stand there re-asking; a roam spot with no way to it is dropped (whole squads stood at a teammate's last sighting)
   }
+}
+function botStun(b, t, dd) { // a lob that lands near the enemy as its short fuse runs out
+  b.smoke--; const d = new V3(t.pos.x - b.pos.x, 0, t.pos.z - b.pos.z).normalize(), o = eye(b).addScaledVector(d, .4), vel = d.multiplyScalar(Math.min(dd / 1.2, 15)).setY(3);
+  addNade(o, vel, b, false, 'stun'); netNade(o, vel, 'stun', b);
 }
 function botSmoke(b, t) { // a low lob that lands about 4 m toward the enemy: the cloud sits between them
   b.smoke--; const d = new V3(t.pos.x - b.pos.x, 0, t.pos.z - b.pos.z).normalize(), o = eye(b).addScaledVector(d, .4), vel = d.multiplyScalar(5.5).setY(3);
