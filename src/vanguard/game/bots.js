@@ -48,7 +48,7 @@ export function botStep(b, h) {
     if (b.cover && b.path.length) { const wp = b.path[0], px = wp.x - b.pos.x, pz = wp.z - b.pos.z, pd = Math.hypot(px, pz); if (pd < .8) b.path.shift(); else { wish.set(px / pd, 0, pz / pd); speed = 5.5; } } // fall back to cover, still shooting
     else if (b.cover) { wish.set(0, 0, 0); speed = 0; } // in cover: hold still
     else if (b.objRun && b.path.length && Math.hypot(b.path.at(-1).x - b.pos.x, b.path.at(-1).z - b.pos.z) < 40) { const wp = b.path[0], px = wp.x - b.pos.x, pz = wp.z - b.pos.z, pd = Math.hypot(px, pz); if (pd < .8) b.path.shift(); else { wish.set(px / pd, 0, pz / pd); speed = 4; } } // a flag within 40 m (past the 32 m bots fight at): keep pushing onto it, shooting on the way (standing off strafing, nobody ever stepped into a fought-over zone)
-    else if (MODE.oitc && b.mag <= 0 && !(b.ammo > 0)) { wish.set(-Math.sin(b.yaw), 0, -Math.cos(b.yaw)); speed = 5.5; } // out of bullets: rush in to knife
+    else if (knifeOnly(b)) { wish.set(-Math.sin(b.yaw), 0, -Math.cos(b.yaw)); speed = 5.5; } // out of bullets: rush in to knife
     else if (dist > (b.wid === 'sg' ? 8 : G2.falloffEnd <= 30 ? 18 : G2.scope ? 1e9 : 30)) { wish.add(new V3(-Math.sin(b.yaw), 0, -Math.cos(b.yaw))); speed = b.wid === 'sg' ? 5 : 4; } // shotguns and SMGs close in, marksmen hold distance
     if (b.react <= 0 && b.reloadT <= 0 && !(b.swapT > 0) && Math.abs(angDiff(wantYaw, b.yaw)) < .2 && !(G2.pellets > 1 && dist > G2.falloffEnd)) { // a shotgun holds its fire until in range (from 25 m its pellets hit for 2 each): it closes in first
       if (b.burst > 0) { b.fireCd -= h; if (b.fireCd <= 0) { botFire(b); b.burst--; b.fireCd += 60 / G2.rpm; if (!b.burst) b.pauseT = rnd(...D.pause) * (G2.semi ? .6 : 1); } }
@@ -101,7 +101,7 @@ function botThink(b, D) {
     if (!b.cover && match.time > (b.coverCd || 0) && (b.hp < 55 || (b.reloadT > 0 && b.mag === 0)) && b.pos.y < 1.5) {
       if (b.smoke > 0 && Math.random() < .25) botSmoke(b, best); // sometimes: smoke the gap first, then fall back
       const p = findCover(b, best); b.coverCd = match.time + 6; if (p) { b.cover = p; b.coverUntil = match.time + rnd(3, 5) + G2.reloadTac * .5; b.path = findPath(b.pos, p); } }
-    if (MODE.oitc && b.mag <= 0 && !(b.ammo > 0) && match.time > b.pathT) { b.pathT = match.time + .8; b.cover = null; b.path = findPath(b.pos, best.pos); } // One in the Chamber, empty: run at them with the knife
+    if (knifeOnly(b) && match.time > b.pathT) { b.pathT = match.time + .8; b.cover = null; b.path = findPath(b.pos, best.pos); } // One in the Chamber, empty: run at them with the knife
     if ((FLAGS.length || TAGS.length) && !b.cover && match.time > b.pathT) { const obj = objectiveGoal(b); b.pathT = match.time + rnd(1.2, 2.4); if (obj && obj.distanceTo(b.pos) < (FLAGS.length ? 40 : 15)) { b.path = findPath(b.pos, obj); b.objRun = !!b.path.length; } } // a zone close by (or a Kill Confirmed tag within 15 m): fight your way onto it (mid-fight a bot kept its old route, often a chase, so it never pushed the zone)
     return; }
   if (b.cover) { // stay hidden until healed and reloaded (or the timer runs out), then push back out
@@ -113,7 +113,7 @@ function botThink(b, D) {
     const radar = !FFA && KS.uav[b.team] > match.time && !(KS.cuav[1 - b.team] > match.time) ? chars.filter(o => o.alive && foe(o, b) && !(o.isPlayer && has('ghost'))) : [], obj = objectiveGoal(b);
     if (b.pingGoal) goal = b.pingGoal.at.setY(b.pos.y); // a teammate's ping: this one bot goes to look, even off a zone
     else if (obj && FLAGS.length && MODE_ID !== 'sd') goal = obj; // Domination, Hardpoint: the zone first (radar and chasing an attacker pulled whole teams off the flags; the few that roam still hunt)
-    else if (MODE.oitc && b.mag <= 0 && !(b.ammo > 0)) { const near = chars.filter(o => o.alive && foe(o, b)).sort((x, y) => x.pos.distanceTo(b.pos) - y.pos.distanceTo(b.pos))[0]; if (near) goal = near.pos; } // empty: hunt down the closest one to knife
+    else if (knifeOnly(b)) { const near = chars.filter(o => o.alive && foe(o, b)).sort((x, y) => x.pos.distanceTo(b.pos) - y.pos.distanceTo(b.pos))[0]; if (near) goal = near.pos; } // empty: hunt down the closest one to knife
     else if (radar.length) goal = radar.reduce((a, o) => o.pos.distanceTo(b.pos) < a.pos.distanceTo(b.pos) ? o : a).pos;
     else if (b.hurtBy && b.hurtBy.alive && match.time - b.hurtT < 4 && !rotating(b)) goal = b.hurtBy.pos; // (rotating to the next zone: keep going)
     else if (obj) goal = obj;
@@ -139,9 +139,10 @@ function botSmoke(b, t) { // a low lob that lands about 4 m toward the enemy: th
   b.smoke--; const d = new V3(t.pos.x - b.pos.x, 0, t.pos.z - b.pos.z).normalize(), o = eye(b).addScaledVector(d, .4), vel = d.multiplyScalar(5.5).setY(3);
   addNade(o, vel, b, false, 'smoke'); netNade(o, vel, 'smoke', b);
 }
+const knifeOnly = b => MODE.oitc ? b.mag <= 0 && !(b.ammo > 0) : MODE.inf && b.team === 1; // OITC out of bullets, or infected: the knife
 function botFire(b) { // (bots only run on the host when online; netShot shows their fire to the friends)
   const G2 = b.G || WEAPONS.ar;
-  if (MODE.oitc && b.mag <= 0 && !(b.ammo > 0)) { const t = b.target; if (t?.alive && match.time > (b.stabT || 0) && Math.hypot(t.pos.x - b.pos.x, t.pos.z - b.pos.z) < 2.2) { b.stabT = match.time + 1; damage(t, 200, b, false, 'knife'); } return; } // out of bullets: the knife, up close
+  if (knifeOnly(b)) { const t = b.target; if (t?.alive && match.time > (b.stabT || 0) && Math.hypot(t.pos.x - b.pos.x, t.pos.z - b.pos.z) < 2.2) { b.stabT = match.time + 1; damage(t, 200, b, false, 'knife'); } return; } // out of bullets: the knife, up close
   if (b.mag <= 0) { b.reloadT = G2.reloadTac; return; }
   b.mag--; if (b.mag === 0 && !(MODE.oitc && !(b.ammo > 0))) b.reloadT = G2.reloadTac;
   const o = eye(b), aim = fromAngles(b.yaw, b.pitch), hitsOn = new Map(); let hit, dir = aim;

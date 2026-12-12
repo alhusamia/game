@@ -22,6 +22,7 @@ import { clearNades } from './grenades.js';
 import { NET, queue } from '../net/sync.js';
 import { CLASSES, ggNext, unlocked } from './loadout.js';
 import { botSwap } from './bots.js';
+import { retint } from '../render/soldiers.js';
 import { WEAPONS } from '../config/weapons.js';
 
 // =====================================================================
@@ -87,6 +88,7 @@ export function resetMode() {
   for (const f of FLAGS) { Object.assign(f, { owner: -1, capTeam: -1, prog: 0 }); flagColor(f); } DOM.acc = 0;
   if (HILLS.length) { setHill(0); HILL.acc = HILL.dz = 0; }
   if (MODE.sharp) { match.sharpGun = pick(SHARP); match.sharpT = 45; }
+  if (MODE.inf) { match.infMe = false; for (const c of chars) { c.team = 0; if (c.mesh) retint(c.mesh, 0); } const bots = chars.filter(c => !c.isPlayer); for (let i = 0; i < Math.max(1, Math.round(chars.length / 6)); i++) infect(bots.splice(Math.floor(rnd(0, bots.length)), 1)[0], true); } // (2 of 12 start infected)
   if (SDM) { Object.assign(SD, { att: Math.random() < .5 ? 0 : 1, round: 0, post: 0, hist: [], clutchR: -1 }); newRound(); }
 }
 export function setFlag(f, owner, capTeam, prog) { const re = f.owner !== owner; Object.assign(f, { owner, capTeam, prog }); if (re) flagColor(f); } // online: the host's flag state
@@ -101,7 +103,11 @@ function hillStep(h) {
   if (t >= 0) { match.score[t]++; for (const c of chars) if (c.team === t && inZone(c, f)) c.caps++; checkEnd(); } // (caps: seconds on the hill)
 }
 const SHARP = ['ar', 'br', 'smg', 'smg2', 'lmg', 'dmr', 'sr', 'sg']; // Sharpshooter: the guns it rotates through
+export function infect(c, first) { // Infected: c joins the infected (knife only from their next life)
+  c.team = 1; if (c.mesh) retint(c.mesh, 1); if (c.isPlayer) { match.infMe = true; banner('YOU ARE INFECTED', true); } else { c.wid = 'pistol'; if (first) c.mag = 0; }
+}
 export function modeStep(h) {
+  if (MODE.inf) { const n = chars.filter(c => c.team === 0).length; match.score[0] = n; match.score[1] = chars.length - n; if (!n && match.state === 'live') endMatch(); } // score: survivors vs infected
   if (MODE.sharp && !NET.client && (match.sharpT -= h) <= 0) { match.sharpT = 45; const g = match.sharpGun = pick(SHARP.filter(x => x !== match.sharpGun)); banner(`NEW GUN · ${WEAPONS[g].name.toUpperCase()}`); SND.click(); // everyone at once, full ammo
     for (const c of chars) if (c.isPlayer) { if (c.alive) ggNext(g); } else { c.wid = g; if (c.alive) { botSwap(c, g); c.mag = c.G.mag; } } }
   if (SDM) return sdStep(h);

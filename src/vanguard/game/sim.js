@@ -34,7 +34,7 @@ export function step(h) {
     if (match.countdown <= 0) match.state = 'live'; lastLead = 0; mp = [false, false];
   } else if (match.state === 'live' && !NET.client && MODE_ID !== 'sd') { // (online, a friend's clock and score come from the host; Search & Destroy runs its own round clock)
     match.timeLeft -= h;
-    if (match.timeLeft <= 0) { match.timeLeft = 0; const t = timeUp(tied(), match.overtime); if (t === 'overtime') match.overtime = true; else if (t === 'end') endMatch(); }
+    if (match.timeLeft <= 0) { match.timeLeft = 0; const t = MODE.inf ? 'end' : timeUp(tied(), match.overtime); if (MODE.inf) match.score[1] = 0; if (t === 'overtime') match.overtime = true; else if (t === 'end') endMatch(); } // Infected: time ran out with survivors left: they win
   } else if (match.state === 'ending') { if ((match.endT -= h) <= 0) showResults(); }
   if (match.state === 'live' && MODE_ID !== 'sd' && lastLeft > 60 && match.timeLeft <= 60) { banner('ONE MINUTE LEFT'); SND.countdown(1); } if (match.state === 'live' && MODE_ID !== 'sd' && match.timeLeft > 0 && Math.ceil(match.timeLeft) < Math.ceil(lastLeft) && match.timeLeft <= 5) SND.countdown(3); lastLeft = match.timeLeft; // the last 5 s: a tick each second // (online too: a friend's clock comes from the host)
   if (match.state === 'live' && !FFA) { const d = Math.sign(match.score[player.team] - match.score[1 - player.team]); // your team going ahead or falling behind (a tie says nothing)

@@ -13,7 +13,7 @@ import { $, DEG, angDiff, clamp, esc, pick, rnd } from '../core/util.js';
 import { chars, player } from './characters.js';
 import { KS, banner, scorePop, botAirstrike, callUAV, callCUAV, closePicker, endChopper, endMissile, resetStreaks } from './killstreaks.js';
 import { CLASSES, G, MYSTREAKS, W, classWeapon, ggNext, has, onlyGun, resetWeapon, streakCost } from './loadout.js';
-import { SD, checkEnd, dropTag, playerWon, resetMode } from './modes.js';
+import { SD, checkEnd, dropTag, infect, playerWon, resetMode } from './modes.js';
 import { resetSpawns, spawn } from './spawns.js';
 import { clearFx, showDmgDir } from '../render/fx.js';
 import { addNade, clearNades } from './grenades.js';
@@ -37,7 +37,7 @@ export function startMatch() {
   resetMode();
   const GUNS = ['ar', 'ar', 'br', 'smg', 'smg', 'smg2', 'lmg', 'dmr', 'sr', 'sg'], roll = chars.filter(c => !c.isPlayer && c.team === 0).map(() => pick(GUNS)), hand = [[...roll], [...roll, 'ar']]; // team modes: both sides get the same guns (your slot counts as a rifle); random per bot, one side drew three snipers vs rifles and lost the fights 15:46
   for (const c of chars) if (!c.isPlayer && !NET.on) { // bots roll a random loadout each match (online: the host's roster sets them)
-    c.wid = MODE.duel && S.duelGun === 'same' ? classWeapon(CLASSES[S.cls] || CLASSES[0]) : MODE.duel && WEAPONS[S.duelGun] ? S.duelGun : MODE.gg ? LADDER[0] : MODE.sharp ? match.sharpGun : MODE.oitc ? 'pistol' : onlyGun() ? onlyGun() : FFA ? pick(GUNS) : hand[c.team].shift() ?? pick(GUNS); c.G = stats(c.wid); c.mag = c.G.mag; // (duel: the gun picked on the Play sheet)
+    c.wid = MODE.duel && S.duelGun === 'same' ? classWeapon(CLASSES[S.cls] || CLASSES[0]) : MODE.duel && WEAPONS[S.duelGun] ? S.duelGun : MODE.gg ? LADDER[0] : MODE.sharp ? match.sharpGun : MODE.oitc || (MODE.inf && c.team === 1) ? 'pistol' : onlyGun() ? onlyGun() : FFA ? pick(GUNS) : hand[c.team].shift() ?? pick(GUNS); c.G = stats(c.wid); c.mag = c.G.mag; // (duel: the gun picked on the Play sheet)
     if (c.mesh) { const u = c.mesh.userData; scene.remove(u.gun); u.gun = botRifle(c.wid); u.gunId = c.wid; scene.add(u.gun); }
   }
   resetStreaks(); clearFx(); clearNades(); resetSpawns(); resetProps(NET.on); loadEfk();
@@ -52,6 +52,7 @@ export function damage(t, amount, by, head, src, at, dir, part) { // src: undefi
   if (!t.alive || !foe(t, by) || t.protectT > 0) return false;
   if (!src && !head && hsOnly()) return false;
   if (t.jugg) amount *= .35; // Juggernaut armor
+  if (MODE.inf && t.team === 1) amount *= .4; // the infected are tough: they only have a knife
   if (MODE.oitc && !src) amount = 999; // One in the Chamber: any bullet kills // Headshots only (offline): a gun hit anywhere else does nothing
   if (dir) hitReact(t, dir, head ? 'head' : part || 'body', amount / 35);
   if (by.isPlayer) t.spotT = match.time; // (Spotter perk: the minimap shows them for 3 s)
@@ -89,6 +90,7 @@ export function kill(v, k, head, src, aimed) { // aimed: the victim's model alre
   }
   hostKill(v, k, head, src); // (after the model has the hit: the event carries it)
   k.kills++; if (head) k.headshots++;
+  if (MODE.inf && v.team === 0) infect(v); // killed (or killed themselves): back as infected
   if (MODE.gg && src === 'knife' && v !== k && v.kills > 0) { v.kills--; if (v.isPlayer) { match.ggLv = v.kills; banner(`SET BACK · ${WEAPONS[LADDER[v.kills]].name.toUpperCase()}`, true); } else if (!v.remote) v.wid = LADDER[v.kills]; feedNote(v, 'was knifed back a gun'); } // Gun Game: a knife kill costs the victim a gun
   if (MODE.oitc && k !== v && !src) { if (k.isPlayer) W.reserve++; else { k.ammo = (k.ammo || 0) + 1; if (k.mag <= 0) k.reloadT = .6; } } // a gun kill earns a bullet back
   if (MODE.gg && k !== v && LADDER[k.kills]) { if (k.isPlayer) { match.ggLv = k.kills; ggNext(LADDER[k.kills]); banner(`GUN ${k.kills + 1} OF ${LADDER.length} · ${WEAPONS[LADDER[k.kills]].name.toUpperCase()}`); } else if (!k.remote) { k.wid = LADDER[k.kills]; botSwap(k, k.wid); } } // Gun Game: on to the next gun

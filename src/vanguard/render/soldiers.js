@@ -163,6 +163,9 @@ function iffPatches(g, team, B, band = .07) { // team IFF on the operator model:
   for (const s of ['Left', 'Right']) { const a = w(B[s + 'Arm']), e = w(B[s + 'ForeArm']); hang(B[s + 'Arm'], new THREE.CylinderGeometry(band, band, .06, 16, 1, true), a.clone().lerp(e, .38), e.clone().sub(a).normalize()); }
   const top = g.getObjectByName('mixamorigHeadTop_End'), h = w(B.Head); hang(B.Head, new THREE.BoxGeometry(.07, .02, .05), (top ? w(top) : h.clone().add(new V3(0, .2, 0))).add(new V3(0, .05, .02)));
 }
+export function retint(g, team) { // Infected: a soldier changes sides
+  for (const m of g.userData.mats) m.color.set(team ? 0xf2d3a6 : 0xb4c6b6); g.traverse(o => { if (o.material === IFF[1 - team]) o.material = IFF[team]; }); g.userData.team = team;
+}
 export function makeSoldier(team) {
   const C = soldierClipSet(), g = SkeletonUtils.clone(soldierGLTF.scene), mats = [];
   g.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; if (o.isSkinnedMesh) { g.updateMatrixWorld(true); const ws = o.getWorldScale(new V3()).x; o.boundingSphere = new THREE.Sphere(o.worldToLocal(new V3(0, .95, 0)), 1.25 / ws); } // explicit bounds (whole body, any pose) in the mesh's own scale: off-screen soldiers are skipped
