@@ -149,7 +149,7 @@ export function updateHUD(dt) {
   for (const c of chars) {
     if (!c.alive || c.isPlayer) continue;
     const hostile = foe(c, P), near = has('tracker') && hostile && c.pos.distanceTo(P.pos) < KSR.trackerRange && Math.hypot(c.vel.x, c.vel.z) > 1, spot = has('spotter') && hostile && match.time - (c.spotT ?? -9) < 3;
-    if (hostile && match.time - c.firedT > 1.5 && !uav && !near && !spot) continue;
+    if (hostile && match.time - c.firedT > 1.5 && !uav && !near && !spot && !((g => g >= 0 && g < 1.5)(match.time - (c.litT ?? -9)))) continue; // (g >= 0: a flash from the last match doesn't count)
     mm.globalAlpha = hostile && !uav && match.time - c.firedT > 1.5 ? .55 : 1;
     mm.fillStyle = hostile ? '#EF4444' : '#4F9DFF'; mm.beginPath(); mm.arc(mx(c.pos.x), mz(c.pos.z), 2.5, 0, 7); mm.fill(); mm.globalAlpha = 1;
   }
