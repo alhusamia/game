@@ -31,7 +31,7 @@ export const PRIMARIES = ['ar', 'br', 'smg', 'smg2', 'dmr', 'sr', 'lmg', 'sg'];
 // attachments: additive percentages on the base weapon, always composed optic → barrel → underbarrel → magazine (never change this order)
 export const ATT = {
   optic: [{ id: 'iron', name: 'Iron sights' }, { id: 'reddot', name: 'Red dot', fx: { adsTime: .05 } }, { id: 'holo', name: 'Holographic', fx: { adsTime: .08, adsFovRatio: -.08 } }],
-  barrel: [{ id: 'std', name: 'Standard' }, { id: 'long', name: 'Long', fx: { range: .25, adsTime: .1, move: -.04 } }, { id: 'short', name: 'Short', fx: { range: -.2, adsTime: -.1, move: .04 } }, { id: 'supp', name: 'Suppressor', fx: { range: -.1, adsTime: .05 }, quiet: true }],
+  barrel: [{ id: 'std', name: 'Standard' }, { id: 'long', name: 'Long', fx: { range: .25, adsTime: .1, move: -.04 } }, { id: 'short', name: 'Short', fx: { range: -.2, adsTime: -.1, move: .04 } }, { id: 'supp', name: 'Suppressor', fx: { range: -.1, adsTime: .05 }, quiet: true }, { id: 'comp', name: 'Compensator', fx: { recoilH: -.4, adsTime: .03 } }],
   under: [{ id: 'none', name: 'None' }, { id: 'vgrip', name: 'Vertical grip', fx: { recoilV: -.15, adsTime: .05 } }, { id: 'agrip', name: 'Angled grip', fx: { spread: -.15, adsTime: -.05 } }, { id: 'laser', name: 'Laser', fx: { spread: -.25 } }],
   ammo: [{ id: 'std', name: 'Standard' }, { id: 'hp', name: 'Hollow point', fx: { range: -.15, dmg: .1 } }, { id: 'fmj', name: 'FMJ', fx: { pen: .45, dmg: -.05 } }], // dmg: body / limb damage; pen: extra cover (m) it goes through
   mag: [{ id: 'std', name: 'Standard' }, { id: 'ext', name: 'Extended', fx: { mag: .5, reload: .15, move: -.02 } }, { id: 'fast', name: 'Fast', fx: { mag: -.1, reload: -.3 } }],
@@ -41,13 +41,13 @@ export const allowedAtt = (wid, slot) => wid === 'pistol' || ((WEAPONS[wid].scop
 export const validAtt = (wid, att = {}) => Object.fromEntries(Object.entries(att).filter(([sl, id]) => allowedAtt(wid, sl).some(a => a.id === id))); // (a saved class may hold one its gun no longer takes)
 export function stats(wid, att = {}) {
   const b = WEAPONS[wid], g = structuredClone(b); g.id = wid; g.att = validAtt(wid, att); g.quiet = false;
-  const fx = { range: 0, adsTime: 0, move: 0, recoilV: 0, spread: 0, mag: 0, reload: 0, adsFovRatio: 0, dmg: 0, pen: 0 };
+  const fx = { range: 0, adsTime: 0, move: 0, recoilV: 0, recoilH: 0, spread: 0, mag: 0, reload: 0, adsFovRatio: 0, dmg: 0, pen: 0 };
   for (const slot of Object.keys(ATT_SLOTS)) {
     const a = allowedAtt(wid, slot).find(x => x.id === att[slot]); if (!a) continue;
     if (a.quiet) g.quiet = true; for (const [k, v] of Object.entries(a.fx || {})) fx[k] += v;
   }
   g.falloffStart *= 1 + fx.range; g.falloffEnd *= 1 + fx.range; g.adsTime *= 1 + fx.adsTime; g.move *= 1 + fx.move;
-  g.recoilV *= 1 + fx.recoilV; g.recoilVFirst *= 1 + fx.recoilV; g.hip.base *= 1 + fx.spread; g.hip.perShot *= 1 + fx.spread;
+  g.recoilV *= 1 + fx.recoilV; g.recoilVFirst *= 1 + fx.recoilV; g.recoilH *= 1 + fx.recoilH; g.hip.base *= 1 + fx.spread; g.hip.perShot *= 1 + fx.spread;
   g.mag = Math.max(1, Math.round(b.mag * (1 + fx.mag))); g.reloadTac *= 1 + fx.reload; g.reloadEmpty *= 1 + fx.reload; g.adsFovRatio *= 1 + fx.adsFovRatio;
   g.body *= 1 + fx.dmg; g.limb *= 1 + fx.dmg; g.pen = (PEN[wid] || 0) + fx.pen; // (heads keep their damage)
   return g;

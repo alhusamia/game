@@ -196,6 +196,7 @@ export function makeWeapon(wid = 'ar', att = {}) {
   g.userData.bareZ = front - P.bar; // the stock muzzle (a real model's barrel ends here, whatever barrel is chosen: fitAtts adds the long / short devices)
   if (att.barrel === 'supp') { tagged('att', () => { part(C(.02, .02, .16, 32), POLY, 0, .012, mz - .08, ROT); for (const zz of [-.004, -.156]) part(C(.0205, .0205, .008, 32), BARREL, 0, .012, mz + zz, ROT);
     many(GUNDARK, [1, 2, 3, 4].map(k => new THREE.TorusGeometry(.0202, .0008, 6, 32).translate(0, .012, mz - k * .03))); part(C(.006, .006, .003), GUNDARK, 0, .012, mz - .161, ROT); }, 'muzzle'); mz -= .16; }
+  else if (att.barrel === 'comp') { tagged('att', () => { part(C(.015, .015, .05, 24), BARREL, 0, .012, mz - .025, ROT); many(GUNDARK, [0, 1, 2].map(i => new THREE.BoxGeometry(.008, .004, .006).translate(0, .026, mz - .012 - i * .012))); }, 'muzzle'); mz -= .05; }
   else if (P.brake) { part(C(.016, .016, .06, 24), BARREL, 0, .012, mz - .03, ROT); many(GUNDARK, [0, 1, 2].flatMap(i => [-1, 1].map(sx => new THREE.BoxGeometry(.004, .012, .007).translate(sx * .0145, .012, mz - .012 - i * .016)))); mz -= .06; }
   else { part(C(.011, .011, .05, 24), BARREL, 0, .012, mz - .025, ROT); many(GUNDARK, [0, 1, 2, 3].map(k => { const a = k / 4 * Math.PI * 2 + .4; return new THREE.BoxGeometry(.003, .003, .03).translate(Math.cos(a) * .0105, .012 + Math.sin(a) * .0105, mz - .035); })); part(C(.006, .006, .002), GUNDARK, 0, .012, mz - .0505, ROT); mz -= .05; }
   // magazine (moves during reloads): body, ribs, base plate

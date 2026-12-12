@@ -113,7 +113,7 @@ function fitAtts(w, real, id) {
   const ROT = Math.PI / 2, C = (r1, r2, l) => new THREE.CylinderGeometry(r1, r2, l, 20).rotateX(ROT);
   if (att.barrel === 'long') { add(C(.0085, .0085, .07), MOUNT, fx, fy, fz - .035, 'muzzle'); add(C(.0135, .0135, .045), MOUNT, fx, fy, fz - .0925, 'muzzle'); for (const k of [0, 1, 2]) for (const sx of [-1, 1]) add(new THREE.BoxGeometry(.004, .011, .007), POLYM, fx + sx * .013, fy, fz - .078 - k * .012, 'muzzle'); }
   if (att.barrel === 'short') add(C(.0145, .0125, .032), MOUNT, fx, fy, fz - .016, 'muzzle');
-  const mz = slot('muzzle'); if (mz.length) { const b = box(mz); if (att.barrel === 'supp') move(mz, new THREE.Vector3(fx - (b.min.x + b.max.x) / 2, fy - (b.min.y + b.max.y) / 2, fz + .004 - b.max.z)); u.muzzle.set(fx, fy, box(mz).min.z); } else u.muzzle.set(fx, fy, fz); // (the flash leaves the real barrel)
+  const mz = slot('muzzle'); if (mz.length) { const b = box(mz); if (att.barrel === 'supp' || att.barrel === 'comp') move(mz, new THREE.Vector3(fx - (b.min.x + b.max.x) / 2, fy - (b.min.y + b.max.y) / 2, fz + .004 - b.max.z)); u.muzzle.set(fx, fy, box(mz).min.z); } else u.muzzle.set(fx, fy, fz); // (the flash leaves the real barrel)
   // grips: under the real handguard, just ahead of the support hand — moved forward off the magazine / any deep part (an MP5's hand sits on its magwell)
   const gr = slot('under'); if (gr.length && c?.fore) { let tz = c.fore[1] - .03; const deep = z0 => { let d = false; pts((x, y, z) => { if (!d && Math.abs(x) < .03 && y < by - .12 && z > z0 - .03 && z < z0 + .05) d = true; }); return d; };
     while (deep(tz) && tz > fz + .06) tz -= .01;
