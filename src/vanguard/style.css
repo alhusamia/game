@@ -270,6 +270,7 @@ body.kc #hud{opacity:0;transition:opacity .2s}
 #hud.nohud>*{visibility:hidden}
 .nohit #hitm{display:none}
 #rlBar{display:block;height:2px;width:0;margin:3px 0 1px auto;background:var(--accent);border-radius:1px} /* reload progress under the ammo count */
+#alertMarks{position:absolute;left:50%;top:50%;pointer-events:none}#alertMarks i{position:absolute;left:-180px;top:-22px;width:360px;height:44px;border-radius:50%;background:radial-gradient(ellipse,rgba(245,166,35,.9),rgba(245,166,35,.35) 45%,rgba(245,166,35,0) 72%);opacity:0} /* High Alert perk */
 #stepMarks{position:absolute;left:50%;top:50%;pointer-events:none}#stepMarks i{position:absolute;left:-10px;top:-2px;width:20px;height:4px;border-radius:2px;background:rgba(242,243,245,.85);box-shadow:0 0 4px rgba(0,0,0,.6);opacity:0} /* Settings → Show footsteps */
 #recTabs{flex-wrap:wrap}#recTabs button{white-space:nowrap} /* five tabs: wrap to a second row on narrow screens instead of clipping */
 #topc .sbar{position:absolute;bottom:0;height:3px;width:0;transition:width .3s}#sbA{left:0;background:var(--accent)}#sbB{right:0;background:var(--amber)} /* each side's way to the score limit (half the bar each) */
