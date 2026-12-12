@@ -5,7 +5,7 @@ import { SND } from '../audio/sound.js';
 import { KSR, STREAKS } from '../config/loadouts.js';
 import { FFA, LADDER, MODE, MODE_ID, foe } from '../config/modes.js';
 import { botSwap } from './bots.js';
-import { LENGTHS, MOVE, RULES, XP, dailyFor, dayNum } from '../config/tuning.js';
+import { DIFF, LENGTHS, MOVE, RULES, XP, dailyFor, dayNum } from '../config/tuning.js';
 import { WEAPONS, stats } from '../config/weapons.js';
 import { S, prof } from '../core/settings.js';
 import { match, view } from '../core/state.js';
@@ -28,6 +28,7 @@ const DROP = { geo: new THREE.BoxGeometry(.4, .25, .3), mat: null }; // Scavenge
 export const hardcore = () => !!S.hc && !NET.on && !MODE.practice, hsOnly = () => !!S.hsOnly && !NET.on && !MODE.practice, grav = () => MOVE.gravity * (S.lowGrav && !NET.on && !MODE.practice ? .35 : 1); // (grav: Low gravity, an offline match option) // offline only: online the host's rules would differ from the friends'
 export function startMatch() {
   Object.assign(match, { taken: 0, afterlife: 0, close: 0, blind: 0, buzz: 0, noscope: 0, pblank: 0, ksUsed: {}, ggLv: 0, comeback: 0, avenger: 0, air: 0, hhunt: 0, qscope: 0, colla: 0, shotId: 0, kShot: -1, wbang: 0, bull: 0, arson: 0, sticky: 0, hsRun: 0, dry: 0, avenge: null }); // this match's medals (Records), deaths since your last kill, who just killed a teammate
+  match.adapt = 1; // Adaptive bots start at Medium
   match.bigHead = !!S.bigHead && !NET.on && !MODE.practice; match.paint = !!S.paint && !NET.on && !MODE.practice; // Big heads, Paintball (offline options)
   match.time = 0; match.timeLeft = MODE.practice || MODE.surv ? Infinity : NET.on ? RULES.timeLimit : (LENGTHS[S.len] ?? LENGTHS[1]) * 60; match.score = [0, 0]; match.down = 0; match.overtime = false; match.firstKill = null; match.gunH = {}; match.vic = {}; match.byK = {}; match.bestLife = 0; match.dmg = 0; match.longshots = 0; match.clutches = 0; match.nemesis = null; match.revenge = 0; match.longest = 0; match.multi = 0; match.lastKillT = null; match.bestMulti = 0; match.hsRow = match.bestHsRow = 0; match.aceR = -1; match.deathsLog = []; match.myLog = []; match.gunK = {}; match.dailyShown = false; match.shots = match.hits = 0; match.gunS = {}; view.pings = []; match.paused = false;
   for (const c of chars) { Object.assign(c, { kills: 0, deaths: 0, assists: 0, headshots: 0, best: 0, caps: 0, tags: 0, denies: 0, carry: 0, pingGoal: null, alive: false, slot: Math.floor(rnd(0, 3)), firedT: -99, hurtT: -99, hurtBy: null, lastSeen: null, lastSeenT: -99 }); c.pos.set(999, 0, 999); } // nothing carries over from the last match
@@ -81,7 +82,8 @@ export function hurtFeedback(t, amount, by, at) { // what a hit looks and sounds
 export function kill(v, k, head, src, aimed) { // aimed: the victim's model already holds the hit's direction (damage, or the host's kill event)
   if (v.isPlayer && v.lifeAt != null) match.bestLife = Math.max(match.bestLife, match.time - v.lifeAt); // your longest life, for the results and Records
   if (v.isPlayer && has('mart') && !NET.on && !MODE.practice) addNade(v.pos.clone().setY(v.pos.y + .6), new THREE.Vector3(0, 1.5, 0), v, false, 'frag', 2.5); // Martyrdom: a live frag drops where you fall
-  if (v.jugg && MODE.juggm && k !== v) match.juggNext = k; // Juggernaut mode: the killer takes over
+  if (v.jugg && MODE.juggm && k !== v) match.juggNext = k;
+  if (S.diff === 4 && !MODE.practice && (k.isPlayer && !v.isPlayer || v.isPlayer && !k.isPlayer && k !== v)) { const r0 = Math.round(match.adapt); match.adapt = clamp(match.adapt + (k.isPlayer ? .2 : -.3), 0, 3); const r1 = Math.round(match.adapt); if (r1 !== r0) banner(`BOTS · ${DIFF[r1].name.toUpperCase()}`, r1 > r0); } // Adaptive bots: harder as you win fights, easier as you lose them // Juggernaut mode: the killer takes over
   v.alive = false; v.deaths++; v.respawnT = RULES.respawn; const ended = v.streak; v.streak = 0; match.deathsLog.push({ p: v.pos.clone(), t: match.time, team: v.team, me: v.isPlayer }); // (team / me: the minimap's death marks)
   if (v.mesh) { // the fall (and the ragdoll's push) go along the killing hit; without one, away from the killer
     const u = v.mesh.userData;

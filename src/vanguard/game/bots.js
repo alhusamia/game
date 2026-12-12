@@ -1,7 +1,7 @@
 // Bot movement, decisions and firing.
 import { SND } from '../audio/sound.js';
 import { FFA, MODE, MODE_ID, foe } from '../config/modes.js';
-import { DIFF, MOVE, RULES } from '../config/tuning.js';
+import { blendDiff, DIFF, MOVE, RULES } from '../config/tuning.js';
 import { PEN, PEN_DMG, WEAPONS, falloff, partDmg, stats } from '../config/weapons.js';
 import { S } from '../core/settings.js';
 import { match, view } from '../core/state.js';
@@ -25,7 +25,7 @@ import { netShot } from '../net/sync.js';
 
 export function botStep(b, h) {
   if (b.stunT > 0) b.stunT -= h;
-  const D = DIFF[S.diff], live = match.state === 'live';
+  const D = diffNow(), live = match.state === 'live';
   for (const p of view.pings) if (p.bot === undefined) { // a ping: the nearest teammate bot within 60 m goes to look (one per ping)
     const at = new V3(p.x, 0, p.z), d = c => Math.hypot(c.pos.x - p.x, c.pos.z - p.z), near = FFA ? null : chars.filter(c => c.bot && !c.remote && c.alive && c.team === p.by.team && c !== p.by).sort((a, c) => d(a) - d(c))[0];
     p.bot = near && d(near) < 60 ? near : null; if (p.bot) { p.bot.pingGoal = { at, until: match.time + 15 }; p.bot.pathT = 0; } }
@@ -139,6 +139,7 @@ function botSmoke(b, t) { // a low lob that lands about 4 m toward the enemy: th
   b.smoke--; const d = new V3(t.pos.x - b.pos.x, 0, t.pos.z - b.pos.z).normalize(), o = eye(b).addScaledVector(d, .4), vel = d.multiplyScalar(5.5).setY(3);
   addNade(o, vel, b, false, 'smoke'); netNade(o, vel, 'smoke', b);
 }
+let aD, aX; const diffNow = () => S.diff !== 4 ? DIFF[S.diff] : aX === match.adapt ? aD : (aX = match.adapt, aD = blendDiff(aX ?? 1)); // (Adaptive: blended once per change)
 const knifeOnly = b => MODE.oitc ? b.mag <= 0 && !(b.ammo > 0) : MODE.inf && b.team === 1 || knives(); // OITC out of bullets, or infected: the knife
 function botFire(b) { // (bots only run on the host when online; netShot shows their fire to the friends)
   const G2 = b.G || WEAPONS.ar;

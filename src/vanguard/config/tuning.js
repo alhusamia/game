@@ -25,4 +25,6 @@ export const DIFF = [
   { name: 'Hard', react: .32, err: 4.5, pause: [.35, .6], head: .22, stun: .12, nade: .35 }, // stun: chance to open a fight with a stun grenade
   { name: 'Veteran', react: .24, err: 3.2, pause: [.25, .45], head: .3, stun: .2, nade: .45 }, // above Hard: quicker, steadier, more headshots
 ];
+export const blendDiff = x => { const i = Math.min(2, Math.floor(x)), a = DIFF[i], b = DIFF[i + 1], t = x - i, m = (p = 0, q = 0) => p + (q - p) * t; // Adaptive bots: x from 0 (Easy) to 3 (Veteran)
+  return { name: 'Adaptive', react: m(a.react, b.react), err: m(a.err, b.err), pause: [m(a.pause[0], b.pause[0]), m(a.pause[1], b.pause[1])], head: m(a.head, b.head), nade: m(a.nade, b.nade), stun: m(a.stun, b.stun) }; };
 export const xpToNext = lv => 1000 + (lv - 1) * 500;
