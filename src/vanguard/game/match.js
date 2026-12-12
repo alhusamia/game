@@ -56,7 +56,7 @@ export function damage(t, amount, by, head, src, at, dir, part) { // src: undefi
   if (dir) hitReact(t, dir, head ? 'head' : part || 'body', amount / 35);
   if (by.isPlayer) t.spotT = match.time; // (Spotter perk: the minimap shows them for 3 s)
   if (NET.client) { if (by.isPlayer) netHit(t, amount, head, src, at, dir, part); return false; } // online, a friend's hit is a claim: the host referees and replies
-  if (t.isPlayer && ['air', 'mortar', 'bomber', 'missile', 'frag', 'molotov'].includes(src) && has('mask')) amount *= KSR.maskFactor; // blast mask: all explosives
+  if (t.isPlayer && ['air', 'mortar', 'bomber', 'missile', 'frag', 'molotov', 'claymore'].includes(src) && has('mask')) amount *= KSR.maskFactor; // blast mask: all explosives
   if (hardcore()) amount *= 3; // hardcore: everything hits three times as hard (bots too)
   const real = Math.min(amount, Math.max(0, t.hp)); by.rdmg = (by.rdmg || 0) + real; if (by.isPlayer && t !== by) match.dmg += real; if (t.isPlayer) match.taken += real; // rdmg: damage dealt this S&D round (MVP)
   if (by.isPlayer || t.isPlayer) { const m = view.life[by.isPlayer ? 'given' : 'taken'], o = by.isPlayer ? t : by, e = m.get(o) || [0, 0]; e[0] += real; e[1]++; m.set(o, e); }
@@ -100,7 +100,7 @@ export function kill(v, k, head, src, aimed) { // aimed: the victim's model alre
   if (k.isPlayer && !v.isPlayer) { match.multi = match.time - (match.lastKillT ?? -9) <= 4 ? (match.multi || 1) + 1 : 1; match.lastKillT = match.time; match.bestMulti = Math.max(match.bestMulti || 0, match.multi); if (match.multi >= 2) banner(MULTI[Math.min(match.multi, 5) - 2]); } // kills 4 s apart or less chain (a streak earned on the same kill shows over it)
   if (MODE_ID === 'sd' && k.isPlayer && foe(v, k)) { if (match.aceR !== SD.round) { match.aceR = SD.round; match.aceN = 0; } if (++match.aceN === chars.filter(c => foe(c, k)).length) { banner('ACE'); SND.ready(); } } // S&D: you alone took out the whole enemy team this round
   if (k.isPlayer || v.isPlayer) match.myLog.push([match.time, k.isPlayer && !v.isPlayer]); // your kills and deaths over time (results timeline)
-  if ((!src || src === 'knife' || src === 'tknife' || src === 'frag' || src === 'molotov') && MODE_ID !== 'sd') { // killstreak kills don't build streaks (knife kills do)
+  if ((!src || src === 'knife' || src === 'tknife' || src === 'frag' || src === 'molotov' || src === 'claymore') && MODE_ID !== 'sd') { // killstreak kills don't build streaks (knife kills do)
     k.streak++; k.best = Math.max(k.best, k.streak); if (!k.isPlayer && (k.streak === 5 || k.streak === 10) && !MODE.practice) feedNote(k, `is on a ${k.streak} kill streak`); // (yours has its own banners)
     if (k.isPlayer) { /* (online too: a friend's game counts its kills from the host's kill events) */ for (const id of MYSTREAKS) if (k.streak === streakCost(id)) { KS.inv[id] = (KS.inv[id] || 0) + 1; banner(`${STREAKS[id].name.toUpperCase()} READY · PRESS ${4 + MYSTREAKS.indexOf(id)}`); SND.ready(); } }
     else if (!FFA && !NET.client && !k.remote) { if (k.streak === 3) callUAV(k.team, k); else if (k.streak === 4) callCUAV(k.team, k); else if (k.streak === 5) botAirstrike(k, 'mortar'); else if (k.streak === 7) botAirstrike(k); } // no shared radar in FFA
@@ -136,7 +136,7 @@ function feed(k, v, head, src) {
   const el = document.createElement('div'); el.className = 'kf';
   const nm = c => `<span class="${c.team ? 'tb' : 'ta'} ${c.isPlayer ? 'me' : ''}">${esc(c.name)}</span>`;
   const gun = !src && (k.isPlayer ? G : k.G || WEAPONS.ar), pic = gun && silhouettes[gun.id]; // a gun kill shows the gun's silhouette, as in CS; knife, grenade and streak kills keep their names
-  el.innerHTML = `${nm(k)}<span class="w">${pic ? `<img class="wi" src="${pic}" alt="${esc(gun.name)}" title="${esc(gun.name)}">` : src === 'knife' ? 'Combat knife' : src === 'frag' ? 'Frag grenade' : src === 'tknife' ? 'Throwing knife' : src === 'molotov' ? 'Molotov' : src === 'bomb' ? 'Bomb' : src ? STREAKS[src].name : gun.name}${head ? HS_ICON : ''}</span>${nm(v)}${dist >= 15 ? `<span class="kd">${dist} m</span>` : ''}`;
+  el.innerHTML = `${nm(k)}<span class="w">${pic ? `<img class="wi" src="${pic}" alt="${esc(gun.name)}" title="${esc(gun.name)}">` : src === 'knife' ? 'Combat knife' : src === 'frag' ? 'Frag grenade' : src === 'tknife' ? 'Throwing knife' : src === 'molotov' ? 'Molotov' : src === 'claymore' ? 'Claymore' : src === 'bomb' ? 'Bomb' : src ? STREAKS[src].name : gun.name}${head ? HS_ICON : ''}</span>${nm(v)}${dist >= 15 ? `<span class="kd">${dist} m</span>` : ''}`;
   $('feed').prepend(el); while ($('feed').children.length > 4) $('feed').lastChild.remove();
   const ms = (S.feedTime ?? 5) * 1000; setTimeout(() => el.style.opacity = '0', ms - 400); setTimeout(() => el.remove(), ms); // Settings → Kill feed time
 }
