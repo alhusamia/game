@@ -41,7 +41,7 @@ const SET_ROWS = [
   'Screen', // (a heading)
   ['motion', 'Camera motion', 'How much the view bobs, leans and dips as you move (%)', 0, 100, 5],
   ['flash', 'Flashes', 'Brightness of muzzle flashes, explosion light and the killcam flash. Lower it if bright flashes bother you (%)', 0, 100, 5],
-  ['night', 'Night', 'Play the outdoor maps at night: moonlight, a flashlight on your gun, and H for night-vision goggles; the bots see less far, unless your flashlight is on (from the next match)'],
+  ['night', 'Night', 'Play the outdoor maps at night: moonlight, a flashlight on your gun, and H for night-vision goggles; the bots see less far, unless your flashlight is on (night vision turns it off) (from the next match)'],
   ['snow', 'Snow', 'Play the outdoor maps in falling snow: white haze, drifting flakes, footprints (from the next match)'],
   ['fog', 'Fog', 'Thick fog on the outdoor maps: you see about 40 m, and so do the bots (from the next match)'],
   ['rain', 'Rain', 'Play the outdoor maps in the rain: overcast sky, shorter haze, falling streaks, lightning and thunder; the rain masks footsteps, yours and theirs (from the next match)'],
