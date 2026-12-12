@@ -21,7 +21,7 @@ import { shotProp } from '../world/props.js';
 import { climbTops, findPath, freeAt, walkable } from '../world/nav.js';
 import { LADDERS, climb } from '../world/ladders.js';
 import { BOUNDS } from '../world/builder.js';
-import { foggy } from '../world/maps.js';
+import { foggy, rain } from '../world/maps.js';
 import { NET, netShot } from '../net/sync.js';
 
 const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
@@ -88,7 +88,7 @@ export function botSwap(b, wid) {
   const u = b.mesh?.userData; if (!u || u.gunId === wid) return;
   (u.guns ||= {})[u.gunId] = u.gun; const vis = u.gun.visible; scene.remove(u.gun); u.gun = u.guns[wid] ||= botRifle(wid); u.gun.visible = vis; u.gunId = wid; scene.add(u.gun);
 }
-const heard = (o, dist) => { if (!o.onGround || (o.isPlayer && has('dsil'))) return false; const v = Math.hypot(o.vel.x, o.vel.z); return v > 5.5 ? dist < 14 : v > 4 && dist < 7; }; // footsteps: sprinting carries, sneaking and crouching don't
+const heard = (o, dist) => { if (!o.onGround || (o.isPlayer && has('dsil'))) return false; const v = Math.hypot(o.vel.x, o.vel.z), k = rain && !NET.on ? .6 : 1; return v > 5.5 ? dist < 14 * k : v > 4 && dist < 7 * k; }; // (Rain masks steps: heard at 60% of the distance, offline) // footsteps: sprinting carries, sneaking and crouching don't
 function botThink(b, D) {
   const e = eye(b); let best = null, bd = 1e9;
   for (const o of chars) {
