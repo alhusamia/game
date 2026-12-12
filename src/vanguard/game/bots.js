@@ -4,12 +4,12 @@ import { FFA, MODE, MODE_ID, foe } from '../config/modes.js';
 import { blendDiff, DIFF, MOVE, RULES } from '../config/tuning.js';
 import { PEN, PEN_DMG, WEAPONS, falloff, partDmg, stats } from '../config/weapons.js';
 import { S } from '../core/settings.js';
-import { match, view } from '../core/state.js';
+import { addPing, match, view } from '../core/state.js';
 import { DEG, V3, angDiff, clamp, pick, rnd } from '../core/util.js';
 import { chars, chest, eye, player } from './characters.js';
 import { KS } from './killstreaks.js';
 import { G, has, knives } from './loadout.js';
-import { damage, grav } from './match.js';
+import { damage, grav, showChat } from './match.js';
 import { CTF, FLAGS, TAGS, objectiveGoal, rotating } from './modes.js';
 import { GFX, blood, burst, puff, tracer } from '../render/fx.js';
 import { scene } from '../render/scene.js';
@@ -21,8 +21,11 @@ import { shotProp } from '../world/props.js';
 import { climbTops, findPath, freeAt, walkable } from '../world/nav.js';
 import { LADDERS, climb } from '../world/ladders.js';
 import { BOUNDS } from '../world/builder.js';
-import { netShot } from '../net/sync.js';
+import { NET, netShot } from '../net/sync.js';
 
+const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+function callout(b, e) { const dx = e.pos.x - player.pos.x, dz = e.pos.z - player.pos.z; match.callT = match.time; // bearing and distance from you (0° = north, -z, as the compass)
+  showChat(b, 1, `Enemy ${COMPASS[Math.round(((Math.atan2(dx, -dz) / DEG) + 360) % 360 / 45) % 8]} · ${Math.round(Math.hypot(dx, dz))} m`); addPing(e.pos.x, e.pos.z, b, true); }
 export function botStep(b, h) {
   if (b.stunT > 0) b.stunT -= h;
   const D = diffNow(), live = match.state === 'live';
@@ -96,6 +99,7 @@ function botThink(b, D) {
     if (aware && rank < bd && seen(e, c)) { best = o; bd = rank; }
   }
   if (best !== b.target) { b.target = best; if (best) { b.react = D.react * rnd(.8, 1.25) * (best.isPlayer && has('cold') ? 1.4 : 1); b.track = 0; b.burst = 0; b.pauseT = 0; if (D.stun && b.smoke > 0 && Math.random() < D.stun) { const dd = Math.hypot(best.pos.x - b.pos.x, best.pos.z - b.pos.z); if (dd > 7 && dd < 22) botStun(b, best, dd); } } } // Hard / Veteran: sometimes open with a stun
+  if (best && !FFA && !NET.on && b.team === player.team && player.alive && match.state === 'live' && match.time - (b.lastSeenT ?? -99) > 5 && match.time - (match.callT ?? -99) > 15) callout(b, best); // a teammate calls out a fresh contact
   if (best) { b.lastSeen = best.pos.clone(); b.lastSeenT = match.time;
     const G2 = b.G || WEAPONS.ar; // hurt or reloading in the open → break line of sight
     if (!b.cover && match.time > (b.coverCd || 0) && (b.hp < 55 || (b.reloadT > 0 && b.mag === 0)) && b.pos.y < 1.5) {
