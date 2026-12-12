@@ -91,6 +91,7 @@ export function kill(v, k, head, src, aimed) { // aimed: the victim's model alre
   hostKill(v, k, head, src); // (after the model has the hit: the event carries it)
   k.kills++; if (head) k.headshots++;
   if (MODE.inf && v.team === 0) infect(v); // killed (or killed themselves): back as infected
+  if (!NET.on && !MODE.practice && k !== v && (v.isPlayer || k.isPlayer) && Math.random() < .25) { const b = v.isPlayer ? k : v; setTimeout(() => b.name && showChat(b, 0, pick(v.isPlayer ? TAUNT : GRUMBLE)), 900); } // bots talk back now and then
   if (MODE.gg && src === 'knife' && v !== k && v.kills > 0) { v.kills--; if (v.isPlayer) { match.ggLv = v.kills; banner(`SET BACK · ${WEAPONS[LADDER[v.kills]].name.toUpperCase()}`, true); } else if (!v.remote) v.wid = LADDER[v.kills]; feedNote(v, 'was knifed back a gun'); } // Gun Game: a knife kill costs the victim a gun
   if (MODE.oitc && k !== v && !src) { if (k.isPlayer) W.reserve++; else { k.ammo = (k.ammo || 0) + 1; if (k.mag <= 0) k.reloadT = .6; } } // a gun kill earns a bullet back
   if (MODE.gg && k !== v && LADDER[k.kills]) { if (k.isPlayer) { match.ggLv = k.kills; ggNext(LADDER[k.kills]); banner(`GUN ${k.kills + 1} OF ${LADDER.length} · ${WEAPONS[LADDER[k.kills]].name.toUpperCase()}`); } else if (!k.remote) { k.wid = LADDER[k.kills]; botSwap(k, k.wid); } } // Gun Game: on to the next gun
@@ -122,14 +123,15 @@ export function kill(v, k, head, src, aimed) { // aimed: the victim's model alre
   if (!NET.client) checkEnd(); // (online, the host decides when it ends)
 }
 const HS_ICON = '<svg class="hs" viewBox="0 0 16 16" role="img" aria-label="headshot"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="8" r="1.7" fill="currentColor"/><path d="M8 0v4.2M8 11.8V16M0 8h4.2M11.8 8H16" stroke="currentColor" stroke-width="1.7"/></svg>'; // a scope reticle on the target: the kill was a headshot
+const TAUNT = ['Got you', 'Too slow', 'Check your corners', 'Nice try', 'Next time'], GRUMBLE = ['Nice shot', 'Lucky', 'Where did that come from?', 'Ugh', 'Good one']; // bots: after killing you / being killed by you
 export const CHAT = ['Need help', 'Enemy here', 'On my way', 'Nice shot']; // quick chat lines (index sent online)
 function feedNote(c, text) { // a line about someone in the kill feed, for 5 s
   const el = document.createElement('div'); el.className = 'kf'; el.innerHTML = `<span class="${c.team ? 'tb' : 'ta'}">${esc(c.name)}</span><span class="w">${text}</span>`;
   $('feed').prepend(el); while ($('feed').children.length > 4) $('feed').lastChild.remove(); setTimeout(() => el.style.opacity = '0', 4600); setTimeout(() => el.remove(), 5000); }
 export function leftNote(c) { feedNote(c, 'left · a bot takes over'); c.name += ' (bot)'; } // online: a friend left mid-match; their soldier is now a bot
-export function showChat(by, i) { // a teammate's (or your) quick chat line, in the kill feed
+export function showChat(by, i, text = CHAT[i]) { // a teammate's (or your) quick chat line, in the kill feed
   if (!by.isPlayer && view.muted.has(by.name)) return; // muted (pause menu)
-  const el = document.createElement('div'); el.className = 'kf'; el.innerHTML = `<span class="${by.team ? 'tb' : 'ta'} ${by.isPlayer ? 'me' : ''}">${esc(by.name)}</span><span class="w">${esc(CHAT[i])}</span>`;
+  const el = document.createElement('div'); el.className = 'kf'; el.innerHTML = `<span class="${by.team ? 'tb' : 'ta'} ${by.isPlayer ? 'me' : ''}">${esc(by.name)}</span><span class="w">${esc(text)}</span>`;
   $('feed').prepend(el); while ($('feed').children.length > 4) $('feed').lastChild.remove(); SND.click(); setTimeout(() => el.style.opacity = '0', 4600); setTimeout(() => el.remove(), 5000);
 }
 const MULTI = ['DOUBLE KILL', 'TRIPLE KILL', 'QUAD KILL', 'MULTI KILL'];
