@@ -178,7 +178,8 @@ kbd{font:700 10px/1 var(--m-display);border:1px solid var(--m-line-2);border-rad
 #loading .splash{width:min(520px,40vw);left:auto;right:var(--m-pad);text-align:right} /* bottom right, under the stand: the pick panel has the left column to itself */
 #loading .splash .display{font-size:clamp(48px,6.5vw,104px)}
 #loading::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(13,15,16,.82) 0,rgba(13,15,16,.4) 26%,rgba(13,15,16,0) 42%)} /* the left column reads over the art; the gun keeps the right */
-#loading .pick{position:absolute;z-index:1;left:var(--m-pad);top:var(--m-padv);width:min(360px,30vw);display:flex;flex-direction:column;gap:8px}
+#loading .pick{position:absolute;z-index:1;left:var(--m-pad);top:var(--m-padv);width:min(360px,30vw);display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - var(--m-padv)*2);overflow-y:auto;scrollbar-width:thin}
+#loading .pick-go{position:sticky;bottom:0;flex-shrink:0}@media (max-height:760px){#loading .pick{padding-right:10px}} /* short screens (a 1366 x 768 laptop): the list scrolls, Deploy stays on screen */
 .pick-cards{display:flex;flex-direction:column;gap:6px;margin-top:4px}
 #pickCards .cls{animation:none} /* (re-drawn on every pick: the menu's entrance fade would replay each time) */
 .pick-guns{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:2px}
