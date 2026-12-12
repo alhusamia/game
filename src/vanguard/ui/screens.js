@@ -1,4 +1,5 @@
 // Deploy, loading, death and results screens.
+import { marksMap } from './hud.js';
 import { silhouettes } from '../render/gunsmith.js';
 import { SND, setMuffle, tone } from '../audio/sound.js';
 import { STREAKS } from '../config/loadouts.js';
@@ -227,6 +228,7 @@ export function showResults() {
     const med = [['longshots', 'longshot'], ['revenge', 'revenge'], ['buzz', 'buzzkill'], ['noscope', 'no-scope'], ['pblank', 'point blank'], ['comeback', 'comeback'], ['avenger', 'avenger'], ['afterlife', 'afterlife'], ['close', 'close call'], ['blind', 'blindside'], ['air', 'airborne'], ['hhunt', 'headhunter'], ['wbang', 'wallbang'], ['bull', 'bullseye'], ['arson', 'arsonist'], ['sticky', 'sticky'], ['qscope', 'quickscope'], ['colla', 'collateral']].filter(([k]) => match[k] > 0).map(([k, n]) => `${match[k]} ${n}`).join(' · '); // this match's medals
     const parts = [`Match length <b>${mmss(match.time)}</b>`, med && `Medals <b>${med}</b>`, t >= 1 && `Longest life <b>${mmss(t)}</b>`, vc >= 2 && `Most killed <b>${esc(vn)}</b> × ${vc}`, mates.length > 1 && pl && `<b>${pl}${['st', 'nd', 'rd'][pl - 1] || 'th'}</b> of ${mates.length} on your team`, win && match.down > 0 && `Won from <b>${match.down}</b> behind`, (([n, c]) => c >= 2 && `Killed most by <b>${esc(n)}</b> × ${c}`)(Object.entries(match.byK || {}).sort((a, b) => b[1] - a[1])[0] || [])].filter(Boolean);
     if (parts.length) $('rLine').innerHTML += `<div class="sm" style="margin-top:4px">${parts.join(' · ')}</div>`; } // (a life still going at the end counts)
+  $('rMap').replaceChildren(...log.some(e => e[2] != null) ? [Object.assign(document.createElement('div'), { className: 'label', style: 'margin-top:12px', textContent: 'Where · kills ● deaths ×' }), marksMap(log)] : []); // where your kills and deaths happened
   const next = Object.entries(MAPS).filter(([id, m]) => !m.practice && id !== MAP_ID).sort(() => Math.random() - .5).slice(0, 3); // next map: three others, one click plays there (offline; online the host changes it in the lobby)
   $('rMaps').hidden = NET.on || MODE.practice; $('rMaps').innerHTML = `<span class="label" style="margin-right:4px">Next map</span>` + next.map(([id, m]) => `<button class="btn secondary" data-id="${id}">${esc(m.name)}</button>`).join('');
   for (const b of $('rMaps').querySelectorAll('button')) b.onclick = () => { S.map = b.dataset.id; saveS(); SND.click(); sessionStorage.vgDeploy = '1'; location.reload(); }; // maps are built at load

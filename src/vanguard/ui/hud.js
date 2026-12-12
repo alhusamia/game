@@ -39,6 +39,13 @@ function sizeMinimap() { // 160×120 CSS px drawn at the screen's pixel density 
   for (const b of boxes) { if (b.min.y > 4 || b.over) continue; x.fillStyle = b.max.y > 2 ? '#3A424D' : '#2A3038'; x.fillRect(mx(b.min.x), mz(b.min.z), (b.max.x - b.min.x) * MMS, (b.max.z - b.min.z) * MMS); }
 }
 sizeMinimap();
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim() || '#fff';
+export function marksMap(log) { // results: the map with where your kills (green) and deaths (red ×) happened
+  const c = document.createElement('canvas'), d = devicePixelRatio || 1; c.width = 320 * d; c.height = 240 * d; c.style.cssText = 'width:320px;max-width:100%;margin-top:8px;border-radius:4px;display:block'; const x = c.getContext('2d'); x.scale(2 * d, 2 * d); x.drawImage(mmBg, 0, 0, 160, 120);
+  for (const [, kill, wx, wz] of log) { if (wx == null) continue; const px = mx(wx), pz = mz(wz); x.strokeStyle = x.fillStyle = css(kill ? '--accent' : '--danger'); x.lineWidth = 1.2;
+    if (kill) { x.beginPath(); x.arc(px, pz, 2.2, 0, 7); x.fill(); } else { x.beginPath(); x.moveTo(px - 2, pz - 2); x.lineTo(px + 2, pz + 2); x.moveTo(px + 2, pz - 2); x.lineTo(px - 2, pz + 2); x.stroke(); } }
+  return c;
+}
 
 let hudTick = 0, lastFilter = '', heartT = 0;
 const pingEl = new Map(); // ping → its on-screen marker
