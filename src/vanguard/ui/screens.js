@@ -126,7 +126,7 @@ export function toDeploy() {
   for (const b of $('len').children) b.onclick = () => { S.len = +b.dataset.i; saveS(); SND.click(); toDeploy(); $('len').children[S.len]?.focus(); };
   $('hcRow').hidden = MODE.practice; $('hc').innerHTML = ['Off', 'On'].map((t, i) => `<button aria-pressed="${!!S.hc === !!i}" data-i="${i}">${t}</button>`).join(''); // hardcore: triple damage, bare HUD
   for (const b of $('hc').children) b.onclick = () => { S.hc = !!+b.dataset.i; saveS(); SND.click(); toDeploy(); $('hc').children[+S.hc]?.focus(); };
-  $('onlyRow').hidden = MODE.practice || MODE.gg || MODE.oitc; $('only').innerHTML = [['', 'Your class'], ...Object.entries(ONLY)].map(([id, t]) => `<button aria-pressed="${(S.only || '') === id || (!ONLY[S.only] && !id)}" data-id="${id}">${t}</button>`).join('');
+  $('onlyRow').hidden = MODE.practice || MODE.gg || MODE.oitc || MODE.sharp; $('only').innerHTML = [['', 'Your class'], ...Object.entries(ONLY)].map(([id, t]) => `<button aria-pressed="${(S.only || '') === id || (!ONLY[S.only] && !id)}" data-id="${id}">${t}</button>`).join('');
   for (const b of $('only').children) b.onclick = () => { S.only = b.dataset.id; saveS(); SND.click(); toDeploy(); [...$('only').children].find(x => x.dataset.id === S.only)?.focus(); };
   $('hsRow').hidden = MODE.practice; $('hsOnly').innerHTML = ['Off', 'On'].map((t, i) => `<button aria-pressed="${!!S.hsOnly === !!i}" data-i="${i}">${t}</button>`).join(''); // gun shots count only on the head (bots too)
   for (const b of $('hsOnly').children) b.onclick = () => { S.hsOnly = !!+b.dataset.i; saveS(); SND.click(); toDeploy(); $('hsOnly').children[+S.hsOnly]?.focus(); };

@@ -12,9 +12,10 @@ export const MODES = {
   sd: { name: 'Search & Destroy', short: 'S&D', desc: '6v6 · one life · plant or defuse · first to 6 rounds', limit: 6, rules: 'No respawns. Attackers plant the bomb at site A or B (hold E inside a site); defenders stop them, or defuse it (hold E at the bomb). Wipe the other team, or let the clock run out on defence, to take the round. Sides swap every round; first to 6 wins.' },
   ffa: { name: 'Free-for-all', short: 'FFA', desc: '12 players · no teams · first to 25 kills', limit: 25, rules: 'Everyone for themselves. First player to 25 kills wins.' },
   gg: { name: 'Gun Game', short: 'Gun Game', desc: '12 players · a new gun every kill · get a kill with all 9', limit: 9, gg: true, rules: 'Everyone for themselves, and everyone starts on the same gun. Every kill moves you on to the next of 9 guns; the first player to get a kill with the last one, the pistol, wins.' },
+  sharp: { name: 'Sharpshooter', short: 'Sharpshooter', desc: '12 players · everyone on the same gun, a new one every 45 s · first to 25', limit: 25, sharp: true, rules: 'Everyone for themselves, and everyone carries the same gun. Every 45 seconds it changes, for all at once, full ammo. First player to 25 kills wins.' },
   oitc: { name: 'One in the Chamber', short: 'OITC', desc: '12 players · a pistol, one bullet · first to 15 kills', limit: 15, oitc: true, rules: 'Everyone for themselves with a pistol and one bullet: any bullet hit kills. A kill gives you a bullet back; miss and you are down to your knife. First to 15 kills wins.' },
   range: { name: 'Firing Range', short: 'Range', desc: 'no enemies · targets out to 60 m · try every weapon', limit: Infinity, practice: true, rules: 'No enemies and no clock. Steel targets from 10 to 60 m, so you can learn every gun’s recoil and drop.' },
 };
-export const MODE_ID = MODES[S.mode] ? S.mode : 'tdm', MODE = MODES[MODE_ID], FFA = ['ffa', 'gg', 'oitc'].includes(MODE_ID);
+export const MODE_ID = MODES[S.mode] ? S.mode : 'tdm', MODE = MODES[MODE_ID], FFA = ['ffa', 'gg', 'oitc', 'sharp'].includes(MODE_ID);
 export const LADDER = ['smg', 'ar', 'smg2', 'br', 'lmg', 'sg', 'dmr', 'sr', 'pistol']; // Gun Game: the guns in order, one kill each
 export const foe = (a, b) => a !== b && (FFA || a.team !== b.team);

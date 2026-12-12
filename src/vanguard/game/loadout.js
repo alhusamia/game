@@ -24,7 +24,7 @@ export const streakCost = id => STREAKS[id].kills - (has('hard') ? 1 : 0);
 export const unlocked = wid => S.allGuns || prof.level >= WEAPONS[wid].unlock; // (Settings › Free weapons: no level needed)
 export const ONLY = { sr: 'Snipers', sg: 'Shotguns', pistol: 'Pistols' }; // Play → Weapons: everyone on one kind of gun (offline)
 export const lethal = () => (CLASSES[S.cls] || CLASSES[0]).lethal || 'frag'; // the class's lethal grenade (key 4)
-export const onlyGun = () => ONLY[S.only] && !NET.on && !MODE.practice && !MODE.gg && !MODE.oitc ? S.only : null;
+export const onlyGun = () => ONLY[S.only] && !NET.on && !MODE.practice && !MODE.gg && !MODE.oitc && !MODE.sharp ? S.only : null;
 export const classWeapon = c => unlocked(c.primary) ? c.primary : 'ar'; // a class whose gun is still locked plays with the AR-15
 export let rifle = new THREE.Group(), POSE = { hip: [0, 0, 0], ads: [0, 0, 0], sprint: [0, 0, 0] }; vm.add(rifle);
 const BUILT = new Map();
@@ -39,9 +39,9 @@ export function equip(i) { // swap to slot i: stats, ammo and viewmodel
 export function ggNext(wid) { // Gun Game: a kill hands you the next gun, full mag, brought up like a swap
   const g = stats(wid); if (cur === 0) { W.mag = g.mag; W.reserve = g.reserve; } SLOT[0] = { G: g, mag: g.mag, reserve: g.reserve }; equip(0); W.reloadT = 0; W.switchT = W.switchDur / 2; SND.handle(g.id, 'in');
 }
-const okill = (c, wid) => { const o = wid.startsWith('smg') ? 'ar' : 'smg'; return Object.values(c.perks).includes('okill') && !MODE.gg && !MODE.oitc && !onlyGun() && unlocked(o) ? o : 'pistol'; }; // Overkill: a second main gun in the pistol's slot
+const okill = (c, wid) => { const o = wid.startsWith('smg') ? 'ar' : 'smg'; return Object.values(c.perks).includes('okill') && !MODE.gg && !MODE.oitc && !MODE.sharp && !onlyGun() && unlocked(o) ? o : 'pistol'; }; // Overkill: a second main gun in the pistol's slot
 export function resetWeapon() {
-  const c = CLASSES[S.cls] || CLASSES[0], wid = MODE.gg ? LADDER[Math.min(match.ggLv || 0, LADDER.length - 1)] : MODE.oitc ? 'pistol' : onlyGun() || classWeapon(c), p = Object.assign(stats(wid, c.att), { skin: c.skin }), s2 = stats(okill(c, wid));
+  const c = CLASSES[S.cls] || CLASSES[0], wid = MODE.gg ? LADDER[Math.min(match.ggLv || 0, LADDER.length - 1)] : MODE.sharp ? match.sharpGun || 'ar' : MODE.oitc ? 'pistol' : onlyGun() || classWeapon(c), p = Object.assign(stats(wid, c.att), { skin: c.skin }), s2 = stats(okill(c, wid));
   PK = new Set(Object.values(c.perks)); MYSTREAKS = [...c.streaks].sort((a, b) => STREAKS[a].kills - STREAKS[b].kills);
   if (has('fast')) for (const g of [p, s2]) { g.reloadTac *= .7; g.reloadEmpty *= .7; }
   if (has('double')) for (const g of [p, s2]) g.sprintToFire *= .6;

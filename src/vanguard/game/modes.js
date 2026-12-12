@@ -6,7 +6,7 @@ import { HILL_ORDER, holder, isOver, roundOutcome, tied as isTied, won } from '.
 import { match, view } from '../core/state.js';
 import { S } from '../core/settings.js';
 import { keyOf } from '../config/keys.js';
-import { $, V3, esc, rnd } from '../core/util.js';
+import { $, V3, esc, pick, rnd } from '../core/util.js';
 import { k as held } from '../input/input.js';
 import { spawn } from './spawns.js';
 import { explosion } from '../render/fx.js';
@@ -20,7 +20,8 @@ import { scene } from '../render/scene.js';
 import { MAP, MD, MW, SPAWNS } from '../world/maps.js';
 import { clearNades } from './grenades.js';
 import { NET, queue } from '../net/sync.js';
-import { CLASSES, unlocked } from './loadout.js';
+import { CLASSES, ggNext, unlocked } from './loadout.js';
+import { botSwap } from './bots.js';
 import { WEAPONS } from '../config/weapons.js';
 
 // =====================================================================
@@ -85,6 +86,7 @@ export function resetMode() {
   for (const t of TAGS) scene.remove(t.mesh); TAGS.length = 0; tagN = 0;
   for (const f of FLAGS) { Object.assign(f, { owner: -1, capTeam: -1, prog: 0 }); flagColor(f); } DOM.acc = 0;
   if (HILLS.length) { setHill(0); HILL.acc = HILL.dz = 0; }
+  if (MODE.sharp) { match.sharpGun = pick(SHARP); match.sharpT = 45; }
   if (SDM) { Object.assign(SD, { att: Math.random() < .5 ? 0 : 1, round: 0, post: 0, hist: [], clutchR: -1 }); newRound(); }
 }
 export function setFlag(f, owner, capTeam, prog) { const re = f.owner !== owner; Object.assign(f, { owner, capTeam, prog }); if (re) flagColor(f); } // online: the host's flag state
@@ -98,7 +100,10 @@ function hillStep(h) {
   if (t >= 0 && MODE_ID === 'dz' && ++HILL.dz % 20 === 0) { if (player.team === t && inZone(player, f)) dropCrate(f.pos.clone(), player); else callUAV(t, chars.find(c => c.team === t && inZone(c, f))); } // Drop Zone: a care package every 20 s held (bots get a UAV)
   if (t >= 0) { match.score[t]++; for (const c of chars) if (c.team === t && inZone(c, f)) c.caps++; checkEnd(); } // (caps: seconds on the hill)
 }
+const SHARP = ['ar', 'br', 'smg', 'smg2', 'lmg', 'dmr', 'sr', 'sg']; // Sharpshooter: the guns it rotates through
 export function modeStep(h) {
+  if (MODE.sharp && !NET.client && (match.sharpT -= h) <= 0) { match.sharpT = 45; const g = match.sharpGun = pick(SHARP.filter(x => x !== match.sharpGun)); banner(`NEW GUN · ${WEAPONS[g].name.toUpperCase()}`); SND.click(); // everyone at once, full ammo
+    for (const c of chars) if (c.isPlayer) { if (c.alive) ggNext(g); } else { c.wid = g; if (c.alive) { botSwap(c, g); c.mag = c.G.mag; } } }
   if (SDM) return sdStep(h);
   if (HILLS.length) hillStep(h);
   else for (const f of FLAGS) {
