@@ -25,6 +25,12 @@ export const nades = [];
 const nv = new V3();
 const R = .06; // collision radius of the grenade body
 const STOCK = { frag: 'gren', semtex: 'gren', tknife: 'gren', molotov: 'gren', claymore: 'gren', smoke: 'smoke', stun: 'smoke' }; const FUSE = { claymore: 90, tknife: 5, molotov: 5, semtex: 2.5, smoke: SMOKE.fuse, stun: SMOKE.fuse }; // W field holding each kind's count
+export function throwBack() { // E next to an enemy frag at your feet: pick it up and throw it back on what's left of its fuse
+  const P = player, feet = P.pos.clone().setY(P.pos.y + .3), n = W.grenT > 0 || !P.alive ? null : nades.find(n => n.kind === 'frag' && !n.visual && n.by !== P && n.fuse > .5 && n.pos.distanceTo(feet) < 2.2);
+  if (!n) return; if (n.body) nadeGone(n.body); scene.remove(n.mesh); nades.splice(nades.indexOf(n), 1);
+  const d = fromAngles(P.yaw, P.pitch), o = eye(P).addScaledVector(d, .45), vel = d.clone().multiplyScalar(GRENADE.speed).add(new V3(0, GRENADE.up, 0));
+  addNade(o, vel, P, false, 'frag', n.fuse); netNade(o, vel, 'frag', P, n.fuse); SND.grenade?.('spoon'); banner('THROWN BACK');
+}
 export function startThrow(kind = 'frag') {
   if (W[STOCK[kind]] <= 0 || W.grenT > 0 || W.switchT > 0 || W.meleeT > 0 || !player.alive) return;
   W.grenKind = kind; W.grenT = GRENADE.time; W.grenPin = W.grenOut = false; W.cook = 0; W.reloadT = 0; W.firing = false;

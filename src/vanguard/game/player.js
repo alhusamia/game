@@ -13,7 +13,7 @@ import { playerFire, startReload } from './weapon.js';
 import { INSPECT, inspectKind } from '../render/reload-anim.js';
 import { meleeStep, startMelee } from './melee.js';
 import { rangeStep } from './targets.js';
-import { startThrow } from './grenades.js';
+import { startThrow, throwBack } from './grenades.js';
 import { climb, ladderAt } from '../world/ladders.js';
 import { k, tap, tapped } from '../input/input.js';
 import { CHAT, grav, showChat } from './match.js';
@@ -90,6 +90,7 @@ export function playerStep(h) {
   if (W.switchT > 0) { W.switchT -= h; if (!W.swapped && W.switchT <= W.switchDur / 2) { W.swapped = true; equip(W.switchTo); SND.handle(G.id, 'in'); } if (W.switchT < 0) W.switchT = 0; }
   rangeStep(tap); // firing range controls (B / N)
   if (live && tap('Digit3')) startMelee(); // knife
+  if (live && tap('KeyE')) throwBack(); // (an enemy frag at your feet)
   if (live && tap('Digit4')) startThrow(lethal()); // lethal grenade (the class's: frag or semtex)
   if (live && tap('Digit5')) startThrow(has('stun') ? 'stun' : 'smoke'); // smoke grenade (or the Stun Grenade perk's)
   meleeStep(h);

@@ -5,7 +5,7 @@ export const ACTIONS = [
   ['fire', 'Fire', 'Mouse0'], ['aim', 'Aim down sights', 'Mouse2'],
   ['fwd', 'Move forward', 'KeyW'], ['back', 'Move back', 'KeyS'], ['left', 'Move left', 'KeyA'], ['right', 'Move right', 'KeyD'],
   ['jump', 'Jump', 'Space'], ['crouch', 'Crouch / slide', 'KeyC'], ['walk', 'Walk (quiet)', 'ShiftLeft', 'ShiftRight'], ['sprint', 'Sprint', 'AltLeft', 'AltRight'],
-  ['reload', 'Reload', 'KeyR'], ['use', 'Plant / defuse', 'KeyE'], ['inspect', 'Inspect weapon', 'KeyF'], ['swap', 'Swap weapon', 'KeyQ'], ['swap2', 'Swap weapon (2nd)', 'WheelUp', 'WheelDown'],
+  ['reload', 'Reload', 'KeyR'], ['use', 'Plant / defuse / throw back', 'KeyE'], ['inspect', 'Inspect weapon', 'KeyF'], ['swap', 'Swap weapon', 'KeyQ'], ['swap2', 'Swap weapon (2nd)', 'WheelUp', 'WheelDown'],
   ['primary', 'Primary weapon', 'Digit1'], ['secondary', 'Pistol', 'Digit2'], ['knife', 'Knife', 'Digit3'], ['frag', 'Frag grenade', 'Digit4'], ['smoke', 'Smoke grenade', 'Digit5'],
   ['mute', 'Mute sound', 'KeyM'], ['hideHud', 'Hide HUD', 'KeyU'], ['bigMap', 'Big map (hold)', 'KeyG'], ['ks1', 'Killstreak 1', 'Digit6'], ['ks2', 'Killstreak 2', 'Digit7'], ['ks3', 'Killstreak 3', 'Digit8'], ['board', 'Scoreboard', 'Tab'], ['ping', 'Ping (mark a spot on your team’s minimap)', 'KeyZ'], ['chat', 'Quick chat (then 1–4)', 'KeyV'],
   ['rangeGun', 'Firing Range: next gun', 'KeyB'], ['rangeSupp', 'Firing Range: suppressor', 'KeyN'], ['rangeDrill', 'Firing Range: aim drill', 'KeyT'], ['rangeDrillType', 'Firing Range: drill type', 'KeyY'],
