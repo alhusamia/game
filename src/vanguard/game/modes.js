@@ -14,7 +14,7 @@ import { damage } from './match.js';
 import { freeAt, findPath } from '../world/nav.js';
 import { blocked, los } from '../world/collision.js';
 import { chars, chest, player } from './characters.js';
-import { banner } from './killstreaks.js';
+import { banner, callUAV, dropCrate } from './killstreaks.js';
 import { endMatch } from './match.js';
 import { scene } from '../render/scene.js';
 import { MAP, MD, MW, SPAWNS } from '../world/maps.js';
@@ -51,12 +51,12 @@ export const FLAGS = MODE_ID === 'dom' ? SPOTS.map(([x, z], i) => zone(x, z, 'AB
 const owned = k => FLAGS.filter(g => g.owner === k).length;
 export const catchUp = t => MODE_ID === 'dom' && owned(t) < owned(1 - t), CATCH_UP = DOM.catchUp; // Domination: this team holds fewer flags, so it captures faster (the HUD shows it)
 // --- Hardpoint: one zone at a time, moving centre → A → C every minute; the team alone in it scores each second ---
-export const HP = { move: 60, tick: 1, warn: 15 }, HILLS = MODE_ID === 'hp' ? HILL_ORDER.map(i => zone(...SPOTS[i], 'ABC'[i])) : [], HILL = { i: 0, t: HP.move, acc: 0 };
+export const HP = { move: 60, tick: 1, warn: 15 }, HILLS = MODE_ID === 'hp' || MODE_ID === 'dz' ? HILL_ORDER.map(i => zone(...SPOTS[i], 'ABC'[i])) : [], HILL = { i: 0, t: HP.move, acc: 0, dz: 0 };
 export const nextHill = () => HILLS[(HILL.i + 1) % HILLS.length], hillSoon = () => HILL.t < HP.warn; // the zone after this one, shown (faint) for the live one's last 15 s
 export function setHill(i, t = HP.move) { // (online: the host's zone)
   if (HILL.i !== i || !FLAGS.length) {
     const moved = FLAGS.length && match.state === 'live'; HILL.i = i; FLAGS[0] = HILLS[i]; setFlag(HILLS[i], -1, -1, 0);
-    if (moved) { banner(`HARDPOINT MOVED · ${HILLS[i].n}`); SND.click(); }
+    if (moved) { banner(`${MODE.short.toUpperCase()} MOVED · ${HILLS[i].n}`); SND.click(); }
   }
   HILL.t = t; showHills();
 }
@@ -84,7 +84,7 @@ export const clientModeStep = h => { sdTick(h); spinTags(h); }; // a friend's ga
 export function resetMode() {
   for (const t of TAGS) scene.remove(t.mesh); TAGS.length = 0; tagN = 0;
   for (const f of FLAGS) { Object.assign(f, { owner: -1, capTeam: -1, prog: 0 }); flagColor(f); } DOM.acc = 0;
-  if (HILLS.length) { setHill(0); HILL.acc = 0; }
+  if (HILLS.length) { setHill(0); HILL.acc = HILL.dz = 0; }
   if (SDM) { Object.assign(SD, { att: Math.random() < .5 ? 0 : 1, round: 0, post: 0, hist: [], clutchR: -1 }); newRound(); }
 }
 export function setFlag(f, owner, capTeam, prog) { const re = f.owner !== owner; Object.assign(f, { owner, capTeam, prog }); if (re) flagColor(f); } // online: the host's flag state
@@ -95,6 +95,7 @@ function hillStep(h) {
   const f = FLAGS[0], n = [0, 0]; for (const c of chars) if (inZone(c, f)) n[c.team]++;
   const t = holder(n); if (t !== f.owner) setFlag(f, t, t, t >= 0 ? 1 : 0); // contested or empty: white
   if ((HILL.acc += h) < HP.tick) return; HILL.acc -= HP.tick;
+  if (t >= 0 && MODE_ID === 'dz' && ++HILL.dz % 20 === 0) { if (player.team === t && inZone(player, f)) dropCrate(f.pos.clone(), player); else callUAV(t, chars.find(c => c.team === t && inZone(c, f))); } // Drop Zone: a care package every 20 s held (bots get a UAV)
   if (t >= 0) { match.score[t]++; for (const c of chars) if (c.team === t && inZone(c, f)) c.caps++; checkEnd(); } // (caps: seconds on the hill)
 }
 export function modeStep(h) {

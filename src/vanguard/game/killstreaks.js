@@ -67,7 +67,7 @@ function crateMesh() {
 }
 const crateWarm = crateMesh(); crateWarm.visible = false; // kept hidden in the scene so the match-start shader warm-up (loop.js) compiles the crate's program: first drop hitched 2.6 s
 let crateN = 0;
-function dropCrate(pos, owner, id = `${owner.nid ?? 0}.${++crateN}`) { // owner: the only one who can open it (online, everyone sees it fall)
+export function dropCrate(pos, owner, id = `${owner.nid ?? 0}.${++crateN}`) { // owner: the only one who can open it (online, everyone sees it fall)
   if (KS.crates.some(c => c.id === id)) return; // (online: your own crate, echoed back by the host)
   const m = crateMesh();
   m.position.set(clamp(pos.x, -BOUNDS.w / 2 + 2, BOUNDS.w / 2 - 2), 25, clamp(pos.z, -BOUNDS.d / 2 + 2, BOUNDS.d / 2 - 2)); scene.add(m);
