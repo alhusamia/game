@@ -269,7 +269,7 @@ function newRound() { // everyone back to their home edge, a 3 s countdown, atta
 const roundBanner = () => banner(player.team === SD.att ? `ROUND ${SD.round + 1} · ATTACK · PLANT AT A OR B` : `ROUND ${SD.round + 1} · DEFEND A AND B`, player.team !== SD.att);
 function nextRound() {
   SD.att = 1 - SD.att; SD.round++; newRound(); clearNades(); $('center').innerHTML = '';
-  for (const c of chars) spawn(c, true);
+  for (const c of chars) if (!c.bench) spawn(c, true); // (Watch: who sits out stays out)
   match.state = 'countdown'; match.countdown = 3.999; match.lastCount = 4; roundBanner();
 }
 function plantAt(pos, yaw, site) { // the bomb goes down (host: just planted; a friend: the host's snapshot says so)
