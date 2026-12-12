@@ -8,7 +8,7 @@ import { S } from '../core/settings.js';
 import { $, V3, clamp, rnd } from '../core/util.js';
 import { match, view } from '../core/state.js';
 import { chars, chest, eye, player } from './characters.js';
-import { W } from './loadout.js';
+import { W, has } from './loadout.js';
 import { k } from '../input/input.js';
 import { damage } from './match.js';
 import { explosion, puff, smokeCloud } from '../render/fx.js';
@@ -16,7 +16,7 @@ import { camera, scene } from '../render/scene.js';
 import { makeGrenade } from '../render/viewmodel.js';
 import { boxes } from '../world/builder.js';
 import { fromAngles, los, smokes } from '../world/collision.js';
-import { netNade } from '../net/sync.js';
+import { NET, netNade } from '../net/sync.js';
 import { FFA, foe } from '../config/modes.js';
 import { banner } from './killstreaks.js';
 import { nadeBody, nadeGone, nadeRead } from '../world/props.js';
@@ -50,6 +50,8 @@ export function grenadeStep(h) {
   }
   for (let i = nades.length - 1; i >= 0; i--) {
     const n = nades[i]; n.fuse -= h; n.quiet -= h;
+    if (W.trophy > 0 && !n.visual && !NET.on && player.alive && has('trophy') && ['frag', 'semtex', 'molotov'].includes(n.kind) && n.by !== player && foe(n.by, player) && n.pos.distanceTo(chest(player)) < 5) { // Trophy System: zaps it out of the air
+      W.trophy--; explosion(n.pos, .15); SND.grenade?.('pin', n.pos); banner('TROPHY'); if (n.body) nadeGone(n.body); scene.remove(n.mesh); nades.splice(i, 1); continue; }
     if (n.body) { // Jolt moved it last tick: follow it; a sharp change of velocity is a bounce (clunk)
       nadeRead(n.body, n.pos, n.mesh.quaternion, nv); const v = nv.distanceTo(n.vel); n.vel.copy(nv); n.mesh.position.copy(n.pos);
       if (v > 1.6 && n.quiet <= 0) { SND.grenade?.('bounce', n.pos, v); n.quiet = .08; }

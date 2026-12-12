@@ -48,6 +48,7 @@ export function resetWeapon() {
   Object.assign(W, { gren: GRENADE.count, smoke: SMOKE.count, stunT: 0, grenT: 0, meleeT: 0, pull: false, firing: false, adsHeld: false, reloadT: 0, switchT: 0, swapped: true, inspectT: 0, idleT: 0, bloom: 0, shots: 0, burstPitch: 0, returnLeft: 0, kick: 0, slideT: 0 });
   if (MODE.oitc) { SLOT[0].mag = 1; SLOT[0].reserve = 0; SLOT[1].mag = SLOT[1].reserve = 0; } // One in the Chamber: one bullet, no spare pistol
   if (lethal() === 'tknife' || lethal() === 'claymore') W.gren = 1;
+  W.trophy = 1; // Trophy System: one shot a life
   W.mag = SLOT[0].mag; W.reserve = SLOT[0].reserve; equip(0);
   W.switchDur = KSR.switchTime; W.switchT = W.switchDur / 2; SND.handle(G.id, 'in'); // spawn: the gun comes up (the draw half of a swap)
   const card = $('spawnCard'); card.innerHTML = `<div class="label">${c.name}</div><div style="font-weight:600">${p.full}</div><div class="sm">${s2.full}</div><div class="sm" style="color:var(--amber)">${Object.entries(c.perks).map(([sl, id]) => PERKS[sl].find(x => x.id === id).name).join(' · ')}</div><div class="sm">${MYSTREAKS.map(id => `${STREAKS[id].name} ${streakCost(id)}`).join(' · ')}</div>${match.nemesis?.alive ? `<div class="sm" style="color:var(--danger)">${esc(match.nemesis.name)} killed you · marked on the map</div>` : ''}`; // your streaks (kills each), and who to look for
