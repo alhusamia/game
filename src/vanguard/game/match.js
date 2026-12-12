@@ -44,6 +44,7 @@ export function startMatch() {
     if (c.mesh) { const u = c.mesh.userData; scene.remove(u.gun); u.gun = botRifle(c.wid); u.gunId = c.wid; scene.add(u.gun); }
   }
   resetStreaks(); clearFx(); clearNades(); resetSpawns(); resetProps(NET.on); loadEfk();
+  match.watch = !!S.watch && !NET.on && !MODE.practice && !MODE.surv && !MODE.duel; if (match.watch) { player.bench = true; player.alive = false; const e = !FFA && chars.find(c => !c.isPlayer && c.team !== player.team); if (e) { e.bench = true; e.alive = false; } } // Watch: you sit out (and one enemy bot, to keep the teams even)
   if (!NET.client) for (const c of chars) if (!c.bench) spawn(c, true); // (online, a friend's soldiers appear as the host places them)
   else { resetWeapon(); clientStarted(); } // a friend: the class's gun in hand now (the host's spawn can come after this game's countdown starts; without one the view had no gun to draw)
   $('feed').innerHTML = ''; $('hud').classList.remove('nohud'); $('center').innerHTML = ''; $('board').classList.add('hidden');

@@ -85,7 +85,7 @@ const frame = () => {
   const P = player;
   // camera
   const kcCam = killcamCam(raw); // headshot bullet cam owns the camera
-  const mates = !P.alive && view.deathCam && MODE_ID === 'sd' && match.time - view.deathCam.t > 2.5 ? chars.filter(c => c.alive && c.team === P.team) : []; // S&D: out for the round, follow a teammate
+  const mates = match.watch ? chars.filter(c => c.alive && !c.isPlayer) : !P.alive && view.deathCam && MODE_ID === 'sd' && match.time - view.deathCam.t > 2.5 ? chars.filter(c => c.alive && c.team === P.team) : []; // S&D: out for the round, follow a teammate
   if (view.specStep && mates.length) view.specC = mates[(mates.indexOf(view.specC) + view.specStep + mates.length) % mates.length]; view.specStep = 0; // Fire / Aim: next / previous teammate
   const mate = mates.includes(view.specC) ? view.specC : (view.specC = mates[0]); // (the one you watched died: the next one)
   view.spec = mate ? mate.name : ''; if (mate) $('death').classList.add('hidden'); // (the killed-by card makes way)

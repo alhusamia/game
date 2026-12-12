@@ -139,6 +139,8 @@ export function toDeploy() {
   for (const b of $('paint').children) b.onclick = () => { S.paint = !!+b.dataset.i; saveS(); SND.click(); toDeploy(); $('paint').children[+S.paint]?.focus(); };
   $('tbRow').hidden = MODE.practice; $('turbo').innerHTML = ['Off', 'On'].map((t, i) => `<button aria-pressed="${!!S.turbo === !!i}" data-i="${i}">${t}</button>`).join('');
   for (const b of $('turbo').children) b.onclick = () => { S.turbo = !!+b.dataset.i; saveS(); SND.click(); toDeploy(); $('turbo').children[+S.turbo]?.focus(); };
+  $('wRow').hidden = MODE.practice || MODE.surv || MODE.duel; $('watch').innerHTML = ['Play', 'Watch'].map((t, i) => `<button aria-pressed="${!!S.watch === !!i}" data-i="${i}">${t}</button>`).join('');
+  for (const b of $('watch').children) b.onclick = () => { S.watch = !!+b.dataset.i; saveS(); SND.click(); toDeploy(); $('watch').children[+S.watch]?.focus(); };
   $('iaRow').hidden = MODE.practice || MODE.oitc; $('infAmmo').innerHTML = ['Off', 'On'].map((t, i) => `<button aria-pressed="${!!S.infAmmo === !!i}" data-i="${i}">${t}</button>`).join('');
   for (const b of $('infAmmo').children) b.onclick = () => { S.infAmmo = !!+b.dataset.i; saveS(); SND.click(); toDeploy(); $('infAmmo').children[+S.infAmmo]?.focus(); };
   $('duelRow').hidden = !MODE.duel; // 1v1 Duel: kills to win, and the bot's gun
@@ -152,7 +154,7 @@ export function toDeploy() {
   $('surprise').hidden = NET.on; $('surprise').onclick = () => { S.mode = pick(Object.keys(MODES).filter(id => id !== MODE_ID)); S.map = pick(Object.keys(MAPS).filter(id => !MAPS[id].practice && id !== MAP_ID)); saveS(); SND.click(); sessionStorage.vgPanel = 'pPlay'; location.reload(); }; // a different mode and map (online, the host picks in the room)
   $('modeSel').innerHTML = Object.entries(MODES).map(([id, m]) => `<button class="tile" aria-pressed="${id === MODE_ID}" data-id="${id}"><b>${m.name}</b><span>${m.desc.replace('6v6', `${sz}v${sz}`).replace('12 players', `${sz * 2} players`).replace(`first to ${m.base ?? m.limit}`, `first to ${sz === 3 && ['tdm', 'kc'].includes(id) ? Math.round((m.base ?? m.limit) / 2) : m.base ?? m.limit}`)}${m.surv && prof.bestWave ? ` · your best: ${prof.bestWave}` : ''}</span></button>`).join('');
   for (const b of $('modeSel').children) b.onclick = () => { if (b.dataset.id === MODE_ID) return; if (NET.on) { LOBBY.msg = 'Leave the room to change map or mode.'; LOBBY.err = true; return renderOnline(); } S.mode = b.dataset.id; saveS(); SND.click(); sessionStorage.vgPanel = 'pPlay'; location.reload(); };
-  $('goSum').textContent = `${MODE.name} · ${MAP.name}${MODE.practice ? '' : ` · ${(DIFF[S.diff] || { name: 'Adaptive' }).name} bots${S.hc ? ' · Hardcore' : ''}${S.hsOnly ? ' · Headshots only' : ''}${S.lowGrav ? ' · Low gravity' : ''}${S.bigHead ? ' · Big heads' : ''}${S.paint ? ' · Paintball' : ''}${S.turbo ? ' · Turbo' : ''}${S.infAmmo && !MODE.oitc ? ' · Infinite ammo' : ''}${ONLY[S.only] && !MODE.gg && !MODE.oitc ? ` · ${ONLY[S.only]} only` : ''}`}`;
+  $('goSum').textContent = `${MODE.name} · ${MAP.name}${MODE.practice ? '' : ` · ${(DIFF[S.diff] || { name: 'Adaptive' }).name} bots${S.hc ? ' · Hardcore' : ''}${S.hsOnly ? ' · Headshots only' : ''}${S.lowGrav ? ' · Low gravity' : ''}${S.bigHead ? ' · Big heads' : ''}${S.paint ? ' · Paintball' : ''}${S.turbo ? ' · Turbo' : ''}${S.infAmmo && !MODE.oitc ? ' · Infinite ammo' : ''}${S.watch && !MODE.surv && !MODE.duel ? ' · Watching' : ''}${ONLY[S.only] && !MODE.gg && !MODE.oitc ? ` · ${ONLY[S.only]} only` : ''}`}`;
   renderOnline(); wireSounds();
   if (sessionStorage.vgPanel) { showPanel(sessionStorage.vgPanel); delete sessionStorage.vgPanel; }
   if (sessionStorage.vgDeploy) { delete sessionStorage.vgDeploy; $('deployBtn').onclick(); } // (picked a next map on the results card: straight to the weapon pick) // (back where you were after a map / mode reload)
@@ -210,6 +212,7 @@ export function boardHTML(end = false) { // end: the results card, which also ta
     <tr><th style="padding-top:16px">Team B · <span class="tb mono">${match.score[1]}</span></th><th></th><th></th><th></th>${gap}<th></th></tr>${team(1)}</table>`;
 }
 export function showResults() {
+  const kept = match.watch && JSON.stringify(prof); // Watch: the match isn't counted (the profile is put back at the end)
   match.state = 'results'; document.exitPointerLock?.(); setScreen('results'); setMuffle(0);
   const win = playerWon(), P = player, score = c => c.kills * 100 + c.assists * 50;
   showPodium([...chars].sort(FFA ? (a, b) => b.kills - a.kills || a.deaths - b.deaths : (a, b) => score(b) - score(a))); $('results').classList.add('podium'); cardAt = 0; clearTimeout(cardTimer); cardTimer = setTimeout(cardIn, 4800); // the podium first (render/podium.js), then this card
@@ -269,6 +272,7 @@ export function showResults() {
       requestAnimationFrame(() => { bar.style.transition = 'width 600ms cubic-bezier(.16,1,.3,1)'; bar.style.width = (xp / xpToNext(lv) * 100) + '%'; }); }, 650); }
     else bar.style.width = (xp / xpToNext(lv) * 100) + '%';
   })();
+  if (kept) { const old = JSON.parse(kept); for (const k of Object.keys(prof)) if (!(k in old)) delete prof[k]; Object.assign(prof, old); saveP(); $('rScore').innerHTML += ' <span class="sm">· watched, not counted</span>'; } // (put back after everything above wrote to it)
   wireSounds();
 }
 $('again').onclick = () => { if (NET.client) return; SND.click(); $('deployBtn').onclick(); }; // (online, only the host starts the next match)
