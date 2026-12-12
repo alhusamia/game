@@ -6,7 +6,7 @@ import { spray } from '../render/spray.js';
 import { SND, noise, tone } from '../audio/sound.js';
 import { MOVE, RULES } from '../config/tuning.js';
 import { addPing, match, view } from '../core/state.js';
-import { netChat, netPing } from '../net/sync.js';
+import { netChat, netPing, netSpray } from '../net/sync.js';
 import { S, saveS } from '../core/settings.js';
 import { V3, clamp } from '../core/util.js';
 import { player } from './characters.js';
@@ -106,7 +106,7 @@ export function playerStep(h) {
   if (W.switchT > 0) { W.switchT -= h; if (!W.swapped && W.switchT <= W.switchDur / 2) { W.swapped = true; equip(W.switchTo); SND.handle(G.id, 'in'); } if (W.switchT < 0) W.switchT = 0; }
   rangeStep(tap); // firing range controls (B / N)
   if (live && (tap('Digit3') || W.firing && SLOT.every(s => !s.mag && !s.reserve))) startMelee(); // knife (or fire with nothing left in any gun: Infected, Knives)
-  if (live && tap('KeyT') && !MODE.practice && match.time - (view.sprayT ?? -9) > 1) { const d = camera.getWorldDirection(new V3()), hit = resolveShot(camera.position, d, P, 4); if (hit.normal && hit.t < 4) { view.sprayT = match.time; spray(hit.point, hit.normal, (localStorage.getItem('vanguard-name') || '').trim() || 'Vanguard'); noise(.35, { freq: 5000, to: 2500, type: 'highpass', vol: .08 }); } } // Spray: your tag on the wall you face (within 4 m)
+  if (live && tap('KeyT') && !MODE.practice && match.time - (view.sprayT ?? -9) > 1) { const d = camera.getWorldDirection(new V3()), hit = resolveShot(camera.position, d, P, 4); if (hit.normal && hit.t < 4) { view.sprayT = match.time; spray(hit.point, hit.normal, (localStorage.getItem('vanguard-name') || '').trim() || 'Vanguard'); noise(.35, { freq: 5000, to: 2500, type: 'highpass', vol: .08 }); netSpray(hit.point, hit.normal); } } // Spray: your tag on the wall you face (within 4 m)
   if (live && tap('KeyH') && torch) { view.nvg = !view.nvg; tone(view.nvg ? 1800 : 900, .08, { type: 'square', vol: .05 }); } // Night: goggles on / off (the flashlight goes off while they're on)
   if (live && tap('KeyE') && !takeDrop()) throwBack(); // a gun on the floor, else an enemy frag at your feet // (an enemy frag at your feet)
   if (live && tap('Digit4')) startThrow(lethal()); // lethal grenade (the class's: frag or semtex)
