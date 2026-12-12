@@ -1,7 +1,7 @@
 // A small flock circling high over the outdoor maps by day; gunfire scatters it up and away, and it drifts back in a lull.
 import * as THREE from 'three';
 import { S } from '../core/settings.js';
-import { match } from '../core/state.js';
+import { match, view } from '../core/state.js';
 import { chars } from '../game/characters.js';
 import { MAP } from '../world/maps.js';
 import { scene } from './scene.js';
@@ -12,7 +12,7 @@ const flock = !MAP.indoor && !S.night ? Array.from({ length: 9 }, (_, i) => { co
 let a = 0, scare = 0;
 export function birdsStep(dt) {
   if (!flock.length) return;
-  if (chars.some(c => match.time - (c.firedT ?? -9) < .2)) scare = Math.min(1, scare + dt * 3); else scare = Math.max(0, scare - dt / 8); // shots: flee within a second; back ~8 s after the last
+  if (chars.some(c => match.time - (c.firedT ?? -9) < .2) || (g => g >= 0 && g < .35)(match.time - (view.boomT ?? -9))) scare = Math.min(1, scare + dt * 3); else scare = Math.max(0, scare - dt / 8); // shots: flee within a second; back ~8 s after the last
   const R = 45 + scare * 70, h = 30 + scare * 30; a += dt * (7 + scare * 9) / R;
   for (const m of flock) { const u = m.userData; m.position.set(Math.cos(a) * R + u.off.x, h + u.off.y, Math.sin(a) * R + u.off.z); m.rotation.y = Math.PI - a; m.scale.y = Math.sin(match.time * (9 + scare * 6) + u.ph) * (scare > .05 ? 1.8 : 1); }
 }

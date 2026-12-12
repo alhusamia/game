@@ -84,7 +84,7 @@ const scorchTex = (() => { const c = document.createElement('canvas'); c.width =
 const scorches = Array.from({ length: 12 }, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: scorchTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })); m.visible = false; scene.add(m); m.userData.born = 0; return m; });
 let scorchI = 0;
 const debrisMat = new THREE.MeshStandardMaterial({ color: 0x5a5650, roughness: 1 }), emberMat = new THREE.MeshBasicMaterial({ color: 0xffa040 });
-export function explosion(at, k = 1) {
+export function explosion(at, k = 1) { view.boomT = match.time; // (render/birds.js: the birds flee)
   const g = at.clone(); g.y = Math.max(.05, g.y);
   if (!efkPlay('explosion', g, k)) { // Effekseer not loaded (yet): the sprite version
     spark(g.clone().setY(g.y + .9 * k), 7 * k, .12); spark(g.clone().setY(g.y + .5 * k), 4 * k, .2);               // blinding core flash
