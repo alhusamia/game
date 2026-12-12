@@ -110,7 +110,7 @@ export function kill(v, k, head, src, aimed) { // aimed: the victim's model alre
   if (MODE_ID === 'sd' && k.isPlayer && foe(v, k)) { if (match.aceR !== SD.round) { match.aceR = SD.round; match.aceN = 0; } if (++match.aceN === chars.filter(c => foe(c, k)).length) { banner('ACE'); SND.ready(); } } // S&D: you alone took out the whole enemy team this round
   if (k.isPlayer || v.isPlayer) match.myLog.push([match.time, k.isPlayer && !v.isPlayer]); // your kills and deaths over time (results timeline)
   if ((!src || src === 'knife' || src === 'tknife' || src === 'frag' || src === 'semtex' || src === 'molotov' || src === 'claymore' || src === 'gas') && MODE_ID !== 'sd') { // killstreak kills don't build streaks (knife kills do)
-    k.streak++; k.best = Math.max(k.best, k.streak); if (!k.isPlayer && (k.streak === 5 || k.streak === 10) && !MODE.practice) feedNote(k, `is on a ${k.streak} kill streak`); // (yours has its own banners)
+    k.streak++; k.best = Math.max(k.best, k.streak); if (!k.isPlayer && (k.streak === 5 || k.streak === 10) && !MODE.practice) feedNote(k, `is on a ${k.streak} kill streak${foe(k, player) ? ' · bounty on your map' : ''}`); // (yours has its own banners)
     if (k.isPlayer) { /* (online too: a friend's game counts its kills from the host's kill events) */ for (const id of MYSTREAKS) if (k.streak === streakCost(id)) { KS.inv[id] = (KS.inv[id] || 0) + 1; banner(`${STREAKS[id].name.toUpperCase()} READY · PRESS ${4 + MYSTREAKS.indexOf(id)}`); SND.ready(); } }
     else if (!FFA && !NET.client && !k.remote) { if (k.streak === 3) callUAV(k.team, k); else if (k.streak === 4) callCUAV(k.team, k); else if (k.streak === 5) botAirstrike(k, 'mortar'); else if (k.streak === 7) botAirstrike(k); } // no shared radar in FFA
   }
