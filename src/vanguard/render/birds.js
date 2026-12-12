@@ -12,7 +12,7 @@ const flock = !MAP.indoor && !S.night ? Array.from({ length: 9 }, (_, i) => { co
 let a = 0, scare = 0;
 export function birdsStep(dt) {
   if (!flock.length) return;
-  if (chars.some(c => match.time - (c.firedT ?? -9) < .2) || (g => g >= 0 && g < .35)(match.time - (view.boomT ?? -9))) scare = Math.min(1, scare + dt * 3); else scare = Math.max(0, scare - dt / 8); // shots: flee within a second; back ~8 s after the last
+  if (chars.some(c => match.time - (c.firedT ?? -9) < .2) || [view.boomT, (view.boltT ?? -9) + 1.5].some(b => (g => g >= 0 && g < .35)(match.time - (b ?? -9)))) scare = Math.min(1, scare + dt * 3); else scare = Math.max(0, scare - dt / 8); // shots, blasts and thunder (1.5 s after a flash): flee within a second; back ~8 s after the last
   const R = 45 + scare * 70, h = 30 + scare * 30; a += dt * (7 + scare * 9) / R;
   for (const m of flock) { const u = m.userData; m.position.set(Math.cos(a) * R + u.off.x, h + u.off.y, Math.sin(a) * R + u.off.z); m.rotation.y = Math.PI - a; m.scale.y = Math.sin(match.time * (9 + scare * 6) + u.ph) * (scare > .05 ? 1.8 : 1); }
 }
