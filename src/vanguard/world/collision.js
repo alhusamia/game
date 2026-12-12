@@ -2,6 +2,7 @@
 import { MOVE } from '../config/tuning.js';
 import { V3, clamp } from '../core/util.js';
 import { chars } from '../game/characters.js';
+import { match } from '../core/state.js';
 import { BOUNDS, boxes } from './builder.js';
 
 // =====================================================================
@@ -113,7 +114,7 @@ export function resolveShot(o, d, shooter, range = 220, pen = 0) { // pen: thick
     const s = c.h / MOVE.stand, px = c.pos.x, pz = c.pos.z, py = c.pos.y;
     const toC = (px - o.x) * d.x + (pz - o.z) * d.z; if (toC < 0 || toC > hit.t + 1) continue;
     let t, part = null;
-    if ((t = raySphere(o, d, headAt(c, s), .16, hit.t)) !== null) { hit.t = t; part = 'head'; }
+    if ((t = raySphere(o, d, headAt(c, s), match.bigHead ? .29 : .16, hit.t)) !== null) { hit.t = t; part = 'head'; }
     if ((t = rayCyl(o, d, px, pz, .27, py + .92 * s, py + 1.48 * s, hit.t)) !== null) { hit.t = t; part = 'body'; }
     if ((t = rayCyl(o, d, px, pz, .21, py, py + .92 * s, hit.t)) !== null) { hit.t = t; part = 'limb'; }
     if (part) { hit.target = c; hit.part = part; hit.normal = null; }

@@ -186,6 +186,7 @@ const frame = () => {
       for (const n of ['Walk', 'Run']) { A[n + 'B'].timeScale = -A[n].timeScale; A[n + 'B'].time = A[n].getClip().duration - A[n].time; } // the reversed copy mirrors the forward phase
       u.mixer.update(dt);
     }
+    if (u.B?.Head) u.B.Head.scale.setScalar(match.bigHead ? 1.8 : 1); // Big heads
     poseSoldier(c, dt);
     if (!c.alive) continue;
     c.flashT -= dt; const e = c.flashT > 0 ? 0x2a0707 : c.protectT > 0 ? 0x1a3a66 : 0; for (const mt of u.mats) mt.emissive.setHex(e); // hit: a faint warm tint, the blood and flinch do the talking
