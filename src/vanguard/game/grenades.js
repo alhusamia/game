@@ -94,7 +94,7 @@ function pop(n) { // the fuse runs out: a frag goes off; a smoke canister stays 
   const at = n.pos.clone().setY(Math.max(0, n.pos.y - .05)); SND.grenade?.('hiss', at);
   smokes.push({ at, t: 0, r: 0, mesh: n.mesh, sprites: !smokeCloud(at), puffT: 0 });
 }
-const burns = [], FIRE = { r: 2.5, life: 7 };
+export const burns = [], FIRE = { r: 2.5, life: 7 };
 const segDist = (a, b, p) => { const ab = b.clone().sub(a), t = clamp(p.clone().sub(a).dot(ab) / (ab.lengthSq() || 1), 0, 1); return a.clone().addScaledVector(ab, t).distanceTo(p); };
 let KGEO, KMAT; const knifeMesh = () => new THREE.Mesh(KGEO ??= new THREE.BoxGeometry(.03, .012, .26), KMAT ??= new THREE.MeshStandardMaterial({ color: 0x2b2d30, metalness: .7, roughness: .35 })); // a small dark blade, lookAt lines it up with its flight
 function stun(n) { // a bang and a flash, no damage: enemies in sight of it within 10 m are slowed (you're stunned by what you see here; bots only by the thrower's own copy)
