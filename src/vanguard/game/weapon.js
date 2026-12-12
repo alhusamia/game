@@ -29,7 +29,7 @@ export function currentSpread() {
 function muzzleWorld() { const p = rifle.userData.muzzle.clone(); rifle.localToWorld(p); vmCam.worldToLocal(p); p.applyMatrix4(camera.matrixWorld); return p; }
 export function playerFire() {
   if (W.mag <= 0) { SND.dry(); W.firing = false; return; }
-  W.mag--; range.shots++; match.shotId++; /* (one shot, two kills: Collateral) */ if (W.mag && W.mag <= Math.max(1, Math.round(G.mag * .1)) && !MODE.practice && S.lowTick !== false) SND.low(); const P = player, hitsOn = new Map(); let aimDir = fromAngles(P.yaw + (view.dx || 0), P.pitch + (view.dy || 0)), o = camera.position.clone(); // (SND.low: the last tenth of the magazine ticks, as the counter turns red)
+  W.mag--; range.shots++; match.shotId++; /* (one shot, two kills: Collateral) */ if (W.mag && W.mag <= Math.max(1, Math.round(G.mag * .1)) && !MODE.practice && S.lowTick !== false) SND.low(); const P = player, hitsOn = new Map(); let aimDir = fromAngles(P.yaw + (view.dx || 0), P.pitch + (view.dy || 0)), o = camera.position.clone(); if (view.tp) { const tgt = o.clone().addScaledVector(aimDir, resolveShot(o, aimDir, P, 220).t); o = eye(P); aimDir = tgt.sub(o).normalize(); } /* third person: fire from your eye at whatever the crosshair is on */ // (SND.low: the last tenth of the magazine ticks, as the counter turns red)
   let first = null; const gf = GFX[G.id] || GFX.ar, pel = [];
   for (let i = 0; i < G.pellets; i++) { // shotguns fire 10 pellets; everything else fires 1
     const dir = coneDir(aimDir, (currentSpread() + G.pelletSpread) * DEG / 2), hit = resolveShot(o, dir, P, 220, G.pen);
