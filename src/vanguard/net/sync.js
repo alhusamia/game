@@ -175,12 +175,12 @@ function hostMsg(m, pid) {
     if (c.net.n !== undefined && m.n !== c.net.n) return; // (sent before their game heard of this life's spawn: it would drag them back to where they died)
     c.net.tgt.set(...m.p); c.net.have = true; c.vel.set(m.v[0], 0, m.v[1]); c.yaw = m.yaw; c.pitch = m.pitch; c.h = m.h; c.sprinting = !!m.sp; c.aimHold = !m.sp; c.useKey = m.e === 1;
     if (m.wid && WEAPONS[m.wid] && (m.wid !== c.wid || (m.sk || '') !== (c.sk || ''))) setGun(c, m.wid, m.sk);
-  } else if (m.t === 'fx' && c) { shotFx(c, m.e); queue({ t: 'shot', c: c.nid, e: m.e }); }
+  } else if (m.t === 'fx' && c && vec(m.e, 3) && !tooSoon(c, 'fxAt', .04)) { shotFx(c, m.e); queue({ t: 'shot', c: c.nid, e: m.e }); } // (finite numbers, at most 25 shots a second)
   else if (m.t === 'ks' && c) ksHost(m, c); // a friend used a killstreak
   else if (m.t === 'chat' && c && CHAT[m.i] && Number.isInteger(m.i)) { if (tooSoon(c, 'chatAt', 2)) return; if (c.team === player.team) showChat(c, m.i); queue({ t: 'chat', i: m.i, by: c.nid }); }
   else if (m.t === 'spray' && c && Array.isArray(m.p) && m.p.length === 6) { if (tooSoon(c, 'sprayAt', 1)) return; const e = { t: 'spray', p: m.p.map(x => clamp(+x || 0, -500, 500)), c: SPRAY_COLS[m.c] ? m.c : 'red', by: c.nid }; sprayIn(e, c); queue(e); } // (passed on cleaned)
   else if (m.t === 'ping' && c && Array.isArray(m.p)) { if (tooSoon(c, 'pingAt', 1)) return; const p = [clamp(+m.p[0] || 0, -500, 500), clamp(+m.p[1] || 0, -500, 500)]; if (c.team === player.team) { addPing(...p, c, m.e === 1); SND.click(); } queue({ t: 'ping', p, by: c.nid, e: m.e === 1 ? 1 : 0 }); }
-  else if (m.t === 'nade' && c) { addNade(new V3(...m.o), new V3(...m.v), c, true, m.k, nadeFuse(m)); queue({ ...m, by: c.nid }); }
+  else if (m.t === 'nade' && c && vec(m.o, 3) && vec(m.v, 3) && typeof m.k === 'string' && m.k.length < 9 && !tooSoon(c, 'nadeAt', .3)) { addNade(new V3(...m.o), new V3(...m.v), c, true, m.k, nadeFuse(m)); queue({ t: 'nade', o: m.o, v: m.v, k: m.k, f: nadeFuse(m), by: c.nid }); } // (passed on with only its own fields)
   else if (m.t === 'hit' && c) { // a friend says they hit someone: check it makes sense, then it counts
     const t = byNid(m.v), dmg = clamp(+m.a || 0, 0, 300);
     if (!t || !t.alive || !c.alive || t === c || !dmg) return;
