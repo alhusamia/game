@@ -24,7 +24,7 @@ import { firstCard, showDeath } from '../ui/screens.js';
 import { NET, clientStarted, hostHurt, hostKill, netHit } from '../net/sync.js';
 const DROP = { geo: new THREE.BoxGeometry(.4, .25, .3), mat: null }; // Scavenger ammo drops share one shape and material
 
-export const hardcore = () => !!S.hc && !NET.on && !MODE.practice; // offline only: online the host's rules would differ from the friends'
+export const hardcore = () => !!S.hc && !NET.on && !MODE.practice, hsOnly = () => !!S.hsOnly && !NET.on && !MODE.practice; // offline only: online the host's rules would differ from the friends'
 export function startMatch() {
   Object.assign(match, { taken: 0, afterlife: 0, close: 0, blind: 0, buzz: 0, noscope: 0, pblank: 0, comeback: 0, avenger: 0, air: 0, hhunt: 0, hsRun: 0, dry: 0, avenge: null }); // this match's medals (Records), deaths since your last kill, who just killed a teammate
   match.time = 0; match.timeLeft = MODE.practice ? Infinity : NET.on ? RULES.timeLimit : (LENGTHS[S.len] ?? LENGTHS[1]) * 60; match.score = [0, 0]; match.down = 0; match.overtime = false; match.firstKill = null; match.gunH = {}; match.vic = {}; match.byK = {}; match.bestLife = 0; match.dmg = 0; match.longshots = 0; match.clutches = 0; match.nemesis = null; match.revenge = 0; match.longest = 0; match.multi = 0; match.lastKillT = null; match.bestMulti = 0; match.hsRow = match.bestHsRow = 0; match.aceR = -1; match.deathsLog = []; match.myLog = []; match.gunK = {}; match.dailyShown = false; match.shots = match.hits = 0; match.gunS = {}; view.pings = []; match.paused = false;
@@ -49,6 +49,7 @@ export function startMatch() {
 // damage, kills, assists, killfeed
 export function damage(t, amount, by, head, src, at, dir, part) { // src: undefined = gun, or a killstreak id; at: blast position (damage arrow points there); dir, part: the hit's direction and body part (flinch, and the ragdoll's push if it kills)
   if (!t.alive || !foe(t, by) || t.protectT > 0) return false;
+  if (!src && !head && hsOnly()) return false; // Headshots only (offline): a gun hit anywhere else does nothing
   if (dir) hitReact(t, dir, head ? 'head' : part || 'body', amount / 35);
   if (NET.client) { if (by.isPlayer) netHit(t, amount, head, src, at, dir, part); return false; } // online, a friend's hit is a claim: the host referees and replies
   if (t.isPlayer && ['air', 'mortar', 'bomber', 'missile', 'frag'].includes(src) && has('mask')) amount *= KSR.maskFactor; // blast mask: all explosives
