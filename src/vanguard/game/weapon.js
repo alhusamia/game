@@ -37,14 +37,14 @@ export function playerFire() {
     if (hit.wallT != null) { const wp = o.clone().addScaledVector(dir, hit.wallT); decal(wp, hit.wallN); burst(wp, hit.wallN, hit.wallSurf, dir); } // a wallbang: the hole where it went in
     if (hit.target) {
       if (!foe(hit.target, P)) continue;
-      const e = hitsOn.get(hit.target) || { dmg: 0, head: false, point: hit.point, dir, part: hit.part }, d1 = partDmg(G, hit.part) * falloff(hit.t, G) * (hit.through ? PEN_DMG : 1); e.dmg += d1; e.head ||= hit.part === 'head';
+      const e = hitsOn.get(hit.target) || { dmg: 0, head: false, point: hit.point, dir, part: hit.part }, d1 = partDmg(G, hit.part) * falloff(hit.t, G) * (hit.through ? PEN_DMG : 1); e.dmg += d1; e.head ||= hit.part === 'head'; e.wall ||= hit.through;
       hitsOn.set(hit.target, e); if (hit.target.protectT <= 0) blood(hit.point, dir, clamp(d1 / 32, .45, 1.8), hit.part === 'head');
     } else if (hit.box?.target) { targetHit(hit.box.target, hit.point, hit.t, dir); if (i === 0) burst(hit.point, hit.normal, hit.surf, dir); } // firing range
     else if (hit.normal) { decal(hit.point, hit.normal); burst(hit.point, hit.normal, hit.surf, dir); if (i === 0) SND.impact(hit.surf, hit.point); shotProp(hit.box, hit.point, dir, G.body); }
   }
   if (!MODE.practice) { const h = [...hitsOn.keys()].some(t => t.protectT <= 0) ? 1 : 0, s = match.gunS[G.id] ??= [0, 0]; match.shots++; match.hits += h; s[0]++; s[1] += h; } // your accuracy (Records): trigger pulls that hit someone
   let kcHit = null; // a headshot kill: the bullet cam starts once the muzzle position is known
-  for (const [t, e] of hitsOn) { if (t.protectT > 0) continue; /* spawn-protected: no fake hitmarker */ const dmg = Math.round(e.dmg), k = damage(t, dmg, P, e.head, undefined, undefined, e.dir, e.part), cam = k && (e.head || match.state === 'ending') && !kcHit && killcamReady(); // a headshot kill, or the kill that wins the match
+  for (const [t, e] of hitsOn) { if (t.protectT > 0) continue; /* spawn-protected: no fake hitmarker */ match.wbV = e.wall ? t : null; const dmg = Math.round(e.dmg), k = damage(t, dmg, P, e.head, undefined, undefined, e.dir, e.part), cam = k && (e.head || match.state === 'ending') && !kcHit && killcamReady(); // a headshot kill, or the kill that wins the match
     hitmarker(k ? (e.head && !cam ? 'headkill' : 'kill') : e.head ? 'head' : 'body'); SND.flesh(dmg, e.point.distanceTo(o), k); dmgNumber(e.point, dmg, e.head, k); if (cam) kcHit = [e.point, t, e.head]; } // (a headshot kill the bullet cam will show gets its HEADSHOT there)
   netShot(P, first.point); // online: the others draw this shot
   const mz = muzzleWorld();

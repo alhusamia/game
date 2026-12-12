@@ -6,7 +6,7 @@ import { SND } from '../audio/sound.js';
 import { GRENADE, SMOKE } from '../config/tuning.js';
 import { S } from '../core/settings.js';
 import { $, V3, clamp, rnd } from '../core/util.js';
-import { view } from '../core/state.js';
+import { match, view } from '../core/state.js';
 import { chars, chest, eye, player } from './characters.js';
 import { W } from './loadout.js';
 import { k } from '../input/input.js';
@@ -107,6 +107,7 @@ function stun(n) { // a bang and a flash, no damage: enemies in sight of it with
 }
 function blast(n) {
   const at = n.pos.clone().setY(Math.max(.08, n.pos.y)); explosion(at, .8); SND.grenade?.('boom', at);
+  match.stickV = n.on; // (the Sticky medal: a semtex stuck on its victim)
   for (const c of n.visual ? [] : chars) {
     if (!c.alive) continue; const d = chest(c).distanceTo(at); if (d > GRENADE.radius) continue;
     if (!los(at.clone().setY(at.y + .3), chest(c)) && !los(at.clone().setY(at.y + .3), eye(c))) continue; // a wall between you and the grenade saves you
