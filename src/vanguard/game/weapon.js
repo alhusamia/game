@@ -2,7 +2,7 @@
 import { SND } from '../audio/sound.js';
 import { MODE, foe } from '../config/modes.js';
 import { MOVE, PATTERN } from '../config/tuning.js';
-import { PEN, PEN_DMG, falloff, partDmg } from '../config/weapons.js';
+import { PEN_DMG, falloff, partDmg } from '../config/weapons.js';
 import { S, flashK } from '../core/settings.js';
 import { match, view } from '../core/state.js';
 import { DEG, clamp, lerp, rnd } from '../core/util.js';
@@ -32,14 +32,14 @@ export function playerFire() {
   W.mag--; range.shots++; match.shotId++; /* (one shot, two kills: Collateral) */ if (W.mag && W.mag <= Math.max(1, Math.round(G.mag * .1)) && !MODE.practice && S.lowTick !== false) SND.low(); const P = player, hitsOn = new Map(); let aimDir = fromAngles(P.yaw + (view.dx || 0), P.pitch + (view.dy || 0)), o = camera.position.clone(); // (SND.low: the last tenth of the magazine ticks, as the counter turns red)
   let first = null; const gf = GFX[G.id] || GFX.ar, pel = [];
   for (let i = 0; i < G.pellets; i++) { // shotguns fire 10 pellets; everything else fires 1
-    const dir = coneDir(aimDir, (currentSpread() + G.pelletSpread) * DEG / 2), hit = resolveShot(o, dir, P, 220, PEN[G.id] || 0);
+    const dir = coneDir(aimDir, (currentSpread() + G.pelletSpread) * DEG / 2), hit = resolveShot(o, dir, P, 220, G.pen);
     first ||= hit; if (i && i <= (gf.pellets || 0)) pel.push(hit.point);
     if (hit.wallT != null) { const wp = o.clone().addScaledVector(dir, hit.wallT); decal(wp, hit.wallN); burst(wp, hit.wallN, hit.wallSurf, dir); } // a wallbang: the hole where it went in
     if (hit.target) {
       if (!foe(hit.target, P)) continue;
       const e = hitsOn.get(hit.target) || { dmg: 0, head: false, point: hit.point, dir, part: hit.part }, d1 = partDmg(G, hit.part) * falloff(hit.t, G) * (hit.through ? PEN_DMG : 1); e.dmg += d1; e.head ||= hit.part === 'head'; e.wall ||= hit.through;
       hitsOn.set(hit.target, e); if (hit.target.protectT <= 0) blood(hit.point, dir, clamp(d1 / 32, .45, 1.8), hit.part === 'head');
-      const h2 = PEN[G.id] && !hit.through ? resolveShot(hit.point.clone().addScaledVector(dir, .6), dir, P, 220 - hit.t, PEN[G.id]) : null; // a heavy round goes on through the body: the one behind takes 60%
+      const h2 = G.pen && !hit.through ? resolveShot(hit.point.clone().addScaledVector(dir, .6), dir, P, 220 - hit.t, G.pen) : null; // a heavy round goes on through the body: the one behind takes 60%
       if (h2?.target && h2.target !== hit.target && foe(h2.target, P)) { const e2 = hitsOn.get(h2.target) || { dmg: 0, head: false, point: h2.point, dir, part: h2.part }; e2.dmg += partDmg(G, h2.part) * falloff(hit.t + h2.t, G) * PEN_DMG; e2.head ||= h2.part === 'head'; hitsOn.set(h2.target, e2); if (h2.target.protectT <= 0) blood(h2.point, dir, 1, false); }
     } else if (hit.box?.target) { targetHit(hit.box.target, hit.point, hit.t, dir); if (i === 0) burst(hit.point, hit.normal, hit.surf, dir); } // firing range
     else if (hit.normal) { decal(hit.point, hit.normal); burst(hit.point, hit.normal, hit.surf, dir); if (i === 0) SND.impact(hit.surf, hit.point); shotProp(hit.box, hit.point, dir, G.body); }
