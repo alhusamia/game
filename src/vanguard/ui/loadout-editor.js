@@ -1,7 +1,7 @@
 // Class picker and loadout editor.
 import { SND } from '../audio/sound.js';
 import { DEF_CLASSES, PERKS, PERK_SLOTS, STREAKS, classCode, readClassCode } from '../config/loadouts.js';
-import { ATT_SLOTS, PRIMARIES, WEAPONS, allowedAtt, statBars, stats, validAtt } from '../config/weapons.js';
+import { ATT_SLOTS, PRIMARIES, WEAPONS, allowedAtt, gunLv, statBars, stats, validAtt } from '../config/weapons.js';
 import { S, prof, saveS } from '../core/settings.js';
 import { $, pick } from '../core/util.js';
 import { CLASSES, classWeapon, resetWeapon, saveC, unlocked } from '../game/loadout.js';
@@ -55,7 +55,7 @@ function renderEditor() {
   $('loTabs').innerHTML = CLASSES.map((x, i) => `<button role="tab" aria-pressed="${i === editI}" data-i="${i}">${x.name}</button>`).join('');
   for (const b of $('loTabs').children) b.onclick = () => { editI = +b.dataset.i; SND.click(); renderEditor(); };
   $('loName').value = c.name; $('loName').oninput = () => { c.name = $('loName').value.replace(/[<>&"']/g, '') || 'Class'; saveC(); renderClasses(); $('loTabs').children[editI].textContent = c.name; }; // (names kept plain text: they are shown as HTML)
-  $('loWeapons').innerHTML = PRIMARIES.map(w => `<button class="wcard" aria-pressed="${w === c.primary}" data-w="${w}" ${unlocked(w) ? '' : 'disabled'}><span class="pic">${thumbs[w] ? `<img src="${thumbs[w]}" alt="">` : ''}</span><b>${WEAPONS[w].name}</b><span>${unlocked(w) ? WEAPONS[w].type + ` · TTK ${((Math.ceil(100 / (WEAPONS[w].body * (WEAPONS[w].pellets || 1))) - 1) * 60 / WEAPONS[w].rpm).toFixed(2)} s to ${WEAPONS[w].falloffStart} m` + (prof.gunK?.[w] ? ` · ${prof.gunK[w]} kills` : '') : 'Unlocks at level ' + WEAPONS[w].unlock}</span></button>`).join(''); // (your kills with each gun, from Records)
+  $('loWeapons').innerHTML = PRIMARIES.map(w => `<button class="wcard" aria-pressed="${w === c.primary}" data-w="${w}" ${unlocked(w) ? '' : 'disabled'}><span class="pic">${thumbs[w] ? `<img src="${thumbs[w]}" alt="">` : ''}</span><b>${WEAPONS[w].name}</b><span>${unlocked(w) ? WEAPONS[w].type + ` · TTK ${((Math.ceil(100 / (WEAPONS[w].body * (WEAPONS[w].pellets || 1))) - 1) * 60 / WEAPONS[w].rpm).toFixed(2)} s to ${WEAPONS[w].falloffStart} m` + (prof.gunK?.[w] ? ` · Lv ${gunLv(prof.gunK[w])} · ${prof.gunK[w]} kills` : '') : 'Unlocks at level ' + WEAPONS[w].unlock}</span></button>`).join(''); // (your kills with each gun, from Records)
   for (const b of $('loWeapons').children) { b.onclick = () => { c.primary = b.dataset.w; SND.click(); saveC(); renderEditor(); $('loWeapons').querySelector(`[data-w="${c.primary}"]`)?.focus(); };
     b.onmouseenter = b.onfocus = () => showGun(b.dataset.w, b.dataset.w === c.primary ? c.att : {}, c.skin); b.onmouseleave = b.onblur = () => showGun(c.primary, c.att, c.skin); } // hover a gun: see it on the stand
   $('loAtt').innerHTML = Object.entries(ATT_SLOTS).map(([sl, label]) => { const opts = allowedAtt(c.primary, sl);
