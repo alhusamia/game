@@ -101,7 +101,7 @@ export function showPanel(id) {
   };
   if (id) ($(id).querySelector('[aria-pressed="true"]') || $(id).querySelector('button:not(:disabled), input'))?.focus(); // your current choice first (a selector list would take the first button on the page)
 }
-const NEWS = '158'; if (localStorage.getItem('vanguard-news') !== NEWS) $('newLink').innerHTML = 'What\'s new<span class="dot" aria-label="(unread)"></span>'; // bump NEWS when the What's new list changes
+const NEWS = '179'; if (localStorage.getItem('vanguard-news') !== NEWS) $('newLink').innerHTML = 'What\'s new<span class="dot" aria-label="(unread)"></span>'; // bump NEWS when the What's new list changes
 for (const b of document.querySelectorAll('#deploy [data-go]')) b.onclick = () => { SND.click(); showPanel(panel === b.dataset.go ? null : b.dataset.go); };
 addEventListener('keydown', e => { // (capture: runs before the loadout / settings handlers, so one Esc closes only the top layer)
   if (e.code !== 'Escape' || match.state !== 'deploy' || !panel || !$('loadout').classList.contains('hidden') || !$('settings').classList.contains('hidden')) return;
