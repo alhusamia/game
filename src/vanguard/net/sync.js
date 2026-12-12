@@ -40,7 +40,7 @@ const byNid = n => chars.find(c => c.nid === n);
 
 // ---------- lobby ----------
 export async function hostRoom() {
-  if (!ONLINE_MODES.includes(MODE_ID)) { LOBBY.msg = `${MODE.name} is offline only. The 1v1 Duel, Gun Game and the Firing Range are offline; every other mode can be played online.`; LOBBY.err = true; changed(); return; }
+  if (!ONLINE_MODES.includes(MODE_ID)) { LOBBY.msg = `${MODE.name} is offline only. The 1v1 Duel, Gun Game, One in the Chamber and the Firing Range are offline; every other mode can be played online.`; LOBBY.err = true; changed(); return; }
   try { await host(); } catch (e) { LOBBY.msg = brokerError(e); LOBBY.err = true; changed(); return; }
   LOBBY.players = [{ pid: 'host', name: myName(), lvl: prof.level }]; LOBBY.started = false; LOBBY.msg = ''; LOBBY.chat = []; changed();
 }

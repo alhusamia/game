@@ -23,7 +23,7 @@ export const has = id => PK.has(id);
 export const streakCost = id => STREAKS[id].kills - (has('hard') ? 1 : 0);
 export const unlocked = wid => S.allGuns || prof.level >= WEAPONS[wid].unlock; // (Settings › Free weapons: no level needed)
 export const ONLY = { sr: 'Snipers', sg: 'Shotguns', pistol: 'Pistols' }; // Play → Weapons: everyone on one kind of gun (offline)
-export const onlyGun = () => ONLY[S.only] && !NET.on && !MODE.practice && !MODE.gg ? S.only : null;
+export const onlyGun = () => ONLY[S.only] && !NET.on && !MODE.practice && !MODE.gg && !MODE.oitc ? S.only : null;
 export const classWeapon = c => unlocked(c.primary) ? c.primary : 'ar'; // a class whose gun is still locked plays with the AR-15
 export let rifle = new THREE.Group(), POSE = { hip: [0, 0, 0], ads: [0, 0, 0], sprint: [0, 0, 0] }; vm.add(rifle);
 const BUILT = new Map();
@@ -39,13 +39,14 @@ export function ggNext(wid) { // Gun Game: a kill hands you the next gun, full m
   const g = stats(wid); if (cur === 0) { W.mag = g.mag; W.reserve = g.reserve; } SLOT[0] = { G: g, mag: g.mag, reserve: g.reserve }; equip(0); W.reloadT = 0; W.switchT = W.switchDur / 2; SND.handle(g.id, 'in');
 }
 export function resetWeapon() {
-  const c = CLASSES[S.cls] || CLASSES[0], wid = MODE.gg ? LADDER[Math.min(match.ggLv || 0, LADDER.length - 1)] : onlyGun() || classWeapon(c), p = Object.assign(stats(wid, c.att), { skin: c.skin }), s2 = stats('pistol');
+  const c = CLASSES[S.cls] || CLASSES[0], wid = MODE.gg ? LADDER[Math.min(match.ggLv || 0, LADDER.length - 1)] : MODE.oitc ? 'pistol' : onlyGun() || classWeapon(c), p = Object.assign(stats(wid, c.att), { skin: c.skin }), s2 = stats('pistol');
   PK = new Set(Object.values(c.perks)); MYSTREAKS = [...c.streaks].sort((a, b) => STREAKS[a].kills - STREAKS[b].kills);
   if (has('fast')) for (const g of [p, s2]) { g.reloadTac *= .7; g.reloadEmpty *= .7; }
   if (has('double')) for (const g of [p, s2]) g.sprintToFire *= .6;
   SLOT[0] = { G: p, mag: p.mag, reserve: p.reserve }; SLOT[1] = { G: s2, mag: s2.mag, reserve: s2.reserve }; cur = 0;
   Object.assign(W, { gren: GRENADE.count, smoke: SMOKE.count, stunT: 0, grenT: 0, meleeT: 0, pull: false, firing: false, adsHeld: false, reloadT: 0, switchT: 0, swapped: true, inspectT: 0, idleT: 0, bloom: 0, shots: 0, burstPitch: 0, returnLeft: 0, kick: 0, slideT: 0 });
-  W.mag = p.mag; W.reserve = p.reserve; equip(0);
+  if (MODE.oitc) { SLOT[0].mag = 1; SLOT[0].reserve = 0; SLOT[1].mag = SLOT[1].reserve = 0; } // One in the Chamber: one bullet, no spare pistol
+  W.mag = SLOT[0].mag; W.reserve = SLOT[0].reserve; equip(0);
   W.switchDur = KSR.switchTime; W.switchT = W.switchDur / 2; SND.handle(G.id, 'in'); // spawn: the gun comes up (the draw half of a swap)
   const card = $('spawnCard'); card.innerHTML = `<div class="label">${c.name}</div><div style="font-weight:600">${p.full}</div><div class="sm">${s2.full}</div><div class="sm" style="color:var(--amber)">${Object.entries(c.perks).map(([sl, id]) => PERKS[sl].find(x => x.id === id).name).join(' · ')}</div><div class="sm">${MYSTREAKS.map(id => `${STREAKS[id].name} ${streakCost(id)}`).join(' · ')}</div>${match.nemesis?.alive ? `<div class="sm" style="color:var(--danger)">${esc(match.nemesis.name)} killed you · marked on the map</div>` : ''}`; // your streaks (kills each), and who to look for
   card.classList.remove('show'); void card.offsetWidth; card.classList.add('show');
