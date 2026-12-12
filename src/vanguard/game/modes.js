@@ -110,6 +110,7 @@ export function resetMode() {
   for (const f of CTF) ctfHome(f);
   if (HILLS.length) { setHill(0); HILL.acc = HILL.dz = 0; }
   if (MODE.sharp) { match.sharpGun = pick(SHARP); match.sharpT = 45; }
+  if (MODE.juggm) { for (const c of chars) { c.jugg = false; c.wid0 = null; } Object.assign(match, { juggC: null, juggNext: null, juggT: 3 }); } // the first Juggernaut 3 s in
   for (const c of chars) c.bench = !!MODE.surv && !c.isPlayer; if (MODE.surv) { match.wave = 0; match.waveT = 3; match.overT = 2.5; } // Survival: everyone sits out until their wave
   if (MODE.inf) { match.infMe = false; for (const c of chars) { c.team = 0; if (c.mesh) retint(c.mesh, 0); } const bots = chars.filter(c => !c.isPlayer); for (let i = 0; i < Math.max(1, Math.round(chars.length / 6)); i++) infect(bots.splice(Math.floor(rnd(0, bots.length)), 1)[0], true); } // (2 of 12 start infected)
   if (SDM) { Object.assign(SD, { att: Math.random() < .5 ? 0 : 1, round: 0, post: 0, hist: [], clutchR: -1 }); newRound(); }
@@ -135,6 +136,18 @@ function hillStep(h) {
   if (t >= 0 && MODE_ID === 'dz' && ++HILL.dz % 20 === 0) { if (player.team === t && inZone(player, f)) dropCrate(f.pos.clone(), player); else callUAV(t, chars.find(c => c.team === t && inZone(c, f))); } // Drop Zone: a care package every 20 s held (bots get a UAV)
   if (t >= 0) { match.score[t]++; for (const c of chars) if (c.team === t && inZone(c, f)) c.caps++; checkEnd(); } // (caps: seconds on the hill)
 }
+const juggIcon = MODE.juggm ? (() => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: letterTex('J'), color: 0xff4d4d, depthTest: false, transparent: true, sizeAttenuation: false })); s.scale.setScalar(.045); s.renderOrder = 10; s.visible = false; scene.add(s); return s; })() : null; // seen through walls
+export function makeJugg(c) { // Juggernaut mode: c takes the armour (35% damage) and the LMG, at full health
+  for (const o of chars) if (o.jugg && o !== c) { o.jugg = false; if (!o.isPlayer && o.wid0) o.wid = o.wid0; }
+  c.jugg = true; c.hp = 100; match.juggC = c;
+  if (c.isPlayer) { ggNext('lmg'); banner('YOU ARE THE JUGGERNAUT'); SND.ready(); } else { c.wid0 ??= c.wid; c.wid = 'lmg'; botSwap(c, 'lmg'); c.mag = c.G.mag; banner(`${c.name.toUpperCase()} IS THE JUGGERNAUT`, true); }
+}
+function juggStep() { // whoever kills the Juggernaut becomes it; nobody did (a fall, a streak): someone at random 5 s later
+  const j = match.juggC; if (j?.alive && j.jugg) { juggIcon.visible = j !== player; juggIcon.position.copy(j.pos).setY(j.pos.y + 3); return; } // (above the name tag)
+  juggIcon.visible = false; if (j) { j.jugg = false; if (!j.isPlayer && j.wid0) j.wid = j.wid0; match.juggC = null; match.juggT = match.time + 5; }
+  const n = match.juggNext; match.juggNext = null; if (n?.alive) return makeJugg(n);
+  if (match.time >= match.juggT) { const a = chars.filter(c => c.alive); if (a.length) makeJugg(pick(a)); }
+}
 const SHARP = ['ar', 'br', 'smg', 'smg2', 'lmg', 'dmr', 'sr', 'sg']; // Sharpshooter: the guns it rotates through
 export function infect(c, first) { // Infected: c joins the infected (knife only from their next life)
   c.team = 1; if (c.mesh) retint(c.mesh, 1); if (c.isPlayer) { match.infMe = true; banner('YOU ARE INFECTED', true); } else { c.wid = 'pistol'; if (first) c.mag = 0; }
@@ -151,6 +164,7 @@ export function modeStep(h) {
   if (MODE.sharp && !NET.client && (match.sharpT -= h) <= 0) { match.sharpT = 45; const g = match.sharpGun = pick(SHARP.filter(x => x !== match.sharpGun)); banner(`NEW GUN · ${WEAPONS[g].name.toUpperCase()}`); SND.click(); // everyone at once, full ammo
     for (const c of chars) if (c.isPlayer) { if (c.alive) ggNext(g); } else { c.wid = g; if (c.alive) { botSwap(c, g); c.mag = c.G.mag; } } }
   if (SDM) return sdStep(h);
+  if (MODE.juggm) juggStep();
   if (CTF.length) ctfStep();
   if (HILLS.length) hillStep(h);
   else for (const f of FLAGS) {

@@ -148,6 +148,7 @@ export function updateHUD(dt) {
   for (const b of KS.bombs) { mm.strokeStyle = '#EF4444'; mm.beginPath(); mm.arc(mx(b.pos.x), mz(b.pos.z), KSR.airRadius * MMS, 0, 7); mm.stroke(); }
   for (const f of FLAGS) { const fx = mx(f.pos.x), fz = mz(f.pos.z); mm.fillStyle = f.owner < 0 ? '#F2F3F5' : TEAMCOL[f.owner]; mm.font = '700 10px Inter, system-ui, sans-serif'; mm.textAlign = 'center'; mm.textBaseline = 'middle';
     mm.globalAlpha = .35; mm.beginPath(); mm.arc(fx, fz, 7, 0, 7); mm.fill(); mm.globalAlpha = 1; mm.fillText(f.n, fx, fz + .5); }
+  const jg = match.juggC; if (jg?.alive && jg !== P) { mm.fillStyle = '#FF4D4D'; mm.beginPath(); mm.arc(mx(jg.pos.x), mz(jg.pos.z), 4.5, 0, 7); mm.fill(); } // Juggernaut mode: everyone sees the Juggernaut
   for (const f of CTF) { mm.fillStyle = TEAMCOL[f.team]; mm.fillRect(mx(f.pos.x) - 3.5, mz(f.pos.z) - 3.5, 7, 7); } // Capture the Flag: where each flag is now
   if (SD.bomb && (P.team === SD.att || match.time % .6 < .3)) { mm.fillStyle = '#EF4444'; mm.fillRect(mx(SD.bomb.pos.x) - 2.5, mz(SD.bomb.pos.z) - 2.5, 5, 5); } // the bomb (defenders: blinking)
   for (const t of TAGS) { mm.fillStyle = TEAMCOL[t.team]; mm.save(); mm.translate(mx(t.pos.x), mz(t.pos.z)); mm.rotate(Math.PI / 4); mm.fillRect(-2, -2, 4, 4); mm.restore(); }
