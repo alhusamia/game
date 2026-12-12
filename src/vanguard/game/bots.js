@@ -63,6 +63,8 @@ export function botStep(b, h) {
   if (b.swapT > 0) b.swapT -= h;
   if (b.reloadT > 0 && (b.reloadT -= h) <= 0) { if (MODE.oitc) { b.mag = Math.min(1, b.ammo || 0); b.ammo -= b.mag; } else b.mag = (b.G || WEAPONS.ar).mag; }
   if (b.climb) { if (climb(b, LADDERS[b.climb.ladder], b.climb.dir, h)) b.climb = null; } else {
+  if (D.stun && !b.target && live) { const e = eye(b), cm = nades.find(n => n.kind === 'claymore' && n.stuck && !n.trig && !n.visual && foe(n.by, b) && n.pos.distanceTo(b.pos) > 9 && n.pos.distanceTo(b.pos) < 16 && los(e, n.pos.clone().setY(n.pos.y + .1))); // Hard / Veteran: an enemy claymore in sight gets shot from outside its blast
+    if (cm) { b.yaw = Math.atan2(-(cm.pos.x - b.pos.x), -(cm.pos.z - b.pos.z)); wish.set(0, 0, 0); speed = 0; if ((b.clayT = (b.clayT || 0) + h) > .6) { b.clayT = 0; cm.trig = true; cm.fuse = 0; SND.farShot(e, (b.G || WEAPONS.ar).id); } } else b.clayT = 0; }
   for (const n of nades) { if ((n.kind !== 'frag' && n.kind !== 'semtex') || n.on || n.visual) continue; const nx = b.pos.x - n.pos.x, nz = b.pos.z - n.pos.z, nd = Math.hypot(nx, nz); if (nd > 5 || n.fuse > 3) continue; // a live grenade close by
     if (D.stun && n.kind === 'frag' && nd < 2.2 && n.fuse > 1 && n.by?.alive && n.by !== b && !n.tried && (n.tried = true) && Math.random() < .4) { botThrowBack(b, n); break; } // Hard / Veteran: sometimes throw it back
     wish.set(nx / (nd || 1), 0, nz / (nd || 1)); speed = 5.5; break; } // otherwise: run from it
