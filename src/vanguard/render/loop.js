@@ -1,7 +1,7 @@
 // Frame loop: fixed-step simulation, camera, viewmodel animation, adaptive resolution, rendering.
 import * as THREE from 'three';
 import { pad, setAmbience, setIndoor } from '../audio/sound.js';
-import { MAP, rain, torch } from '../world/maps.js';
+import { MAP, rain, snow, torch } from '../world/maps.js';
 import { MOVE } from '../config/tuning.js';
 import { S, saveS } from '../core/settings.js';
 import { match, view } from '../core/state.js';
@@ -196,6 +196,7 @@ const frame = () => {
     c.flashT -= dt; const e = c.flashT > 0 ? 0x2a0707 : c.protectT > 0 ? 0x1a3a66 : 0; for (const mt of u.mats) mt.emissive.setHex(e); // hit: a faint warm tint, the blood and flinch do the talking
   }
   if (torch) { torch.visible = P.alive && !KS.chopper && !KS.missile; torch.position.copy(camera.position); camera.getWorldDirection(torch.target.position).multiplyScalar(10).add(camera.position); } // Night: the flashlight follows your aim
+  if (snow) { const p = snow.geometry.attributes.position.array, c = camera.position, t = match.time; snow.position.set(c.x, c.y - 5, c.z); for (let i = 0; i < p.length; i += 3) { let y = p[i + 1] - dt * 1.3; if (y < 0) y += 14; p[i + 1] = y; p[i] += Math.sin(t * .9 + i) * dt * .35; } snow.geometry.attributes.position.needsUpdate = true; } // Snow: slow flakes drifting side to side
   if (rain) { const p = rain.geometry.attributes.position.array, c = camera.position; rain.position.set(c.x, 0, c.z); for (let i = 0; i < p.length; i += 6) { let y = p[i + 1] - dt * 16; if (y < 0) y += 18; p[i + 1] = y; p[i + 4] = y - .7; } rain.position.y = c.y - 6; rain.geometry.attributes.position.needsUpdate = true; } // Rain: falling at 16 m/s, wrapping in the box
   const dp = dust.geometry.attributes.position; for (let i = 0; i < dp.count; i++) dp.setY(i, (dp.getY(i) + dt * .08) % 7.2); dp.needsUpdate = true;
 
