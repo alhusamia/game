@@ -135,7 +135,7 @@ export function netShot(c, end) { // a shot was fired here: everyone else draws 
 }
 export function netPing(at, en) { if (!NET.on || !LOBBY.started) return; const m = { t: 'ping', p: [r3(at.x), r3(at.z)], by: player.nid, e: en ? 1 : 0 }; if (NET.client) send(m); else queue(m); } // your team sees it on their minimaps
 export function netChat(i) { if (!NET.on || !LOBBY.started) return; if (NET.client) send({ t: 'chat', i }); else queue({ t: 'chat', i, by: player.nid }); } // quick chat: your team sees it
-const nadeFuse = m => m.k === 'smoke' || m.k === 'stun' ? SMOKE.fuse : clamp(Number.isFinite(m.f) ? m.f : GRENADE.fuse, 0, GRENADE.fuse); // (a sender's number: clamp it)
+const nadeFuse = m => m.k === 'smoke' || m.k === 'stun' || m.k === 'gas' ? SMOKE.fuse : clamp(Number.isFinite(m.f) ? m.f : GRENADE.fuse, 0, GRENADE.fuse); // (a sender's number: clamp it)
 export function netNade(o, v, k = 'frag', by = player, f) { if (!NET.on || !LOBBY.started) return; const m = { t: 'nade', o: o.toArray().map(r3), v: v.toArray().map(r3), by: by.nid, k, f: f == null ? undefined : r3(f) }; if (NET.client) send(m); else queue(m); } // f: fuse left (a cooked frag)
 function shotFx(c, end) { // someone else's shot, drawn here (like a bot's: render only)
   if (!c || !c.alive) return; const u = c.mesh?.userData, G2 = c.G || WEAPONS.ar, gf = GFX[G2.id] || GFX.ar;
@@ -182,7 +182,7 @@ function hostMsg(m, pid) {
     if (t.pos.distanceTo(c.pos) > 160) return; // (no shot reaches past the map)
     const b = ['frag', 'semtex', 'claymore'].includes(m.s) && vec(m.b, 3), d = vec(m.d, 2), part = ['body', 'limb'].includes(m.p) ? m.p : undefined;
     if (b && t.pos.distanceTo(new V3(...b)) > 12) return; // (a blast reaches a few metres, not across the map)
-    damage(t, dmg, c, !!m.h, ['knife', 'tknife', 'frag', 'semtex', 'molotov', 'claymore', 'chopper'].includes(m.s) ? m.s : undefined, b ? new V3(...b) : undefined, d ? new V3(d[0], 0, d[1]) : undefined, part); // (anything else would break the kill feed's killstreak lookup)
+    damage(t, dmg, c, !!m.h, ['knife', 'tknife', 'frag', 'semtex', 'molotov', 'claymore', 'chopper', 'gas'].includes(m.s) ? m.s : undefined, b ? new V3(...b) : undefined, d ? new V3(d[0], 0, d[1]) : undefined, part); // (anything else would break the kill feed's killstreak lookup)
   }
 }
 
