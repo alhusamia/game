@@ -73,7 +73,7 @@ export function autoJoin() {
 // ---------- the host's match: roster, start ----------
 function buildRoster() { // humans first (host = 0), then bots filling each side to 6 (FFA: 12 in all)
   const coop = LOBBY.teams === 'coop' && !FFA, roster = [];
-  LOBBY.players.forEach((p, i) => roster.push({ nid: i, name: p.name, team: FFA ? 0 : coop ? 0 : i % 2, pid: p.pid, bot: false }));
+  LOBBY.players.forEach((p, i) => roster.push({ nid: i, name: p.name, team: FFA ? 0 : coop ? 0 : p.t ?? i % 2, pid: p.pid, bot: false }));
   const names = ['Atlas', 'Birch', 'Cobalt', 'Drift', 'Ember', 'Flint', 'Gale', 'Harbor', 'Iris', 'Jett', 'Kestrel', 'Lynx', 'Moss', 'Nomad', 'Onyx', 'Pike'].sort(() => Math.random() - .5);
   const fill = (team, n) => { for (let k = 0; k < n; k++) roster.push({ nid: roster.length, name: names.pop(), team, pid: null, bot: true, wid: pick(['ar', 'ar', 'br', 'smg', 'smg', 'smg2', 'lmg', 'dmr', 'sr', 'sg']) }); };
   if (FFA) { if (LOBBY.bots) fill(1, Math.max(0, 12 - roster.length)); }
