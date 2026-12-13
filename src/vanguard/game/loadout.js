@@ -43,7 +43,7 @@ export function ggNext(wid) { // Gun Game: a kill hands you the next gun, full m
 const okill = (c, wid) => { const o = wid.startsWith('smg') ? 'ar' : 'smg'; return Object.values(c.perks).includes('okill') && !MODE.gg && !MODE.oitc && !MODE.sharp && !onlyGun() && unlocked(o) ? o : 'pistol'; }; // Overkill: a second main gun in the pistol's slot
 export function resetWeapon() {
   const c = CLASSES[S.cls] || CLASSES[0], wid = MODE.gg ? LADDER[Math.min(match.ggLv || 0, LADDER.length - 1)] : MODE.sharp ? match.sharpGun || 'ar' : MODE.oitc ? 'pistol' : onlyGun() || classWeapon(c), p = Object.assign(stats(wid, c.att), { skin: c.skin }), s2 = stats(okill(c, wid));
-  PK = new Set(Object.values(c.perks)); MYSTREAKS = [...c.streaks].sort((a, b) => STREAKS[a].kills - STREAKS[b].kills);
+  W.zoom2 = false; PK = new Set(Object.values(c.perks)); MYSTREAKS = [...c.streaks].sort((a, b) => STREAKS[a].kills - STREAKS[b].kills);
   if (has('fast')) for (const g of [p, s2]) { g.reloadTac *= .7; g.reloadEmpty *= .7; }
   if (has('double')) for (const g of [p, s2]) g.sprintToFire *= .6;
   SLOT[0] = { G: p, mag: p.mag, reserve: p.reserve }; SLOT[1] = { G: s2, mag: s2.mag, reserve: s2.reserve }; cur = 0;
