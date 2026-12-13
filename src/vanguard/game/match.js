@@ -70,7 +70,7 @@ export function damage(t, amount, by, head, src, at, dir, part) { // src: undefi
   t.hp -= amount; t.hurtT = match.time; t.hurtBy = by; t.dmg.set(by, match.time);
   hurtFeedback(t, amount, by, at); hostHurt(t, by, amount, head, at, src);
   if (!t.isPlayer) { t.errY += rnd(-.07, .07); t.errP += rnd(.02, .07); } // bots flinch too: their aim is thrown off when hit
-  if (t.hp > 0 && t.hp < 40 && t.bot && !NET.on && !FFA && !MODE.practice && t.team === player.team && !(match.time - match.helpT < 30 && match.time >= match.helpT)) { match.helpT = match.time; showChat(t, 0); addPing(t.pos.x, t.pos.z, t); } // a hurt teammate bot calls for help (at most every 30 s): its ping shows you where, and another bot goes
+  if (t.hp > 0 && t.hp < 40 && t.bot && !NET.on && !FFA && !MODE.practice && t.team === player.team && !(match.time - match.helpT < 30 && match.time >= match.helpT)) { match.helpT = match.time; showChat(t, 0); addPing(t.pos.x, t.pos.z, t); view.pings.at(-1).help = true; } // a hurt teammate bot calls for help (at most every 30 s): its ping shows you where, and another bot goes
   if (t.hp > 0) return false;
   if (at && t.mesh) { const u = t.mesh.userData; u.hitDir.set(t.pos.x - at.x, 0, t.pos.z - at.z).normalize(); u.hitK = clamp(amount / 90, 1, 2.2); u.hitPart = 'blast'; } // thrown away from the blast, not the thrower
   kill(t, by, head, src, !!(at || dir));
