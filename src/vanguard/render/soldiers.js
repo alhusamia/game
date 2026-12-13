@@ -13,6 +13,7 @@ import { physWorld } from '../world/props.js';
 import { buildRagdoll, dropRagdoll } from '../world/ragdoll.js';
 import { torch } from '../world/maps.js';
 const LAMP = new THREE.SpriteMaterial({ color: 0xfff1d6, map: (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, '#fff'); g.addColorStop(.25, 'rgba(255,255,255,.6)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })(), blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+const GLINT = Object.assign(LAMP.clone(), { color: new THREE.Color(0xfff8e0), sizeAttenuation: false }); // an enemy scope aimed at you: a screen-sized flash so a far sniper still shows
 
 // third-person rifle: the viewmodel rifle merged into one mesh with just 3 plain materials (tan furniture, dark parts, bare metal):
 // at bot distance the finishes are invisible, and 3 draws per gun instead of ~12 matters with 12 soldiers × several render passes
@@ -74,7 +75,7 @@ export function poseSoldier(c, dt) {
     m.position.set(c.pos.x + d.x * push, c.pos.y - .3 * k1 * (1 - k2) + .12 * k2, c.pos.z + d.z * push);
     if (t > .7 && !u.pooled) { u.pooled = true; const f = u.death === 'back' ? fwd.clone().negate() : u.death === 'fwd' ? fwd : u.death === 'left' ? right.clone().negate() : right; // blood pooling under the chest
       splat(new V3(m.position.x + f.x * .75, .01, m.position.z + f.z * .75), up, rnd(.9, 1.3), { grow: true, keep: 2.2 }); }
-    u.gun.visible = t < .5; u.muzzle.visible = false; u.flashT = 0; if (u.lamp) u.lamp.visible = false; // the rifle drops out of their hands; no flash left hanging in the air
+    u.gun.visible = t < .5; u.muzzle.visible = false; u.flashT = 0; if (u.lamp) u.lamp.visible = false; if (u.glint) u.glint.visible = false; // the rifle drops out of their hands; no flash left hanging in the air
     if (t > 2.8) { m.visible = false; u.gun.visible = false; }
     return;
   }
@@ -110,6 +111,8 @@ export function poseSoldier(c, dt) {
   u.gun.position.copy(_va).addScaledVector(aim, .02 - u.kick * .05).addScaledVector(up, .06);
   u.flashT -= dt; u.muzzle.visible = u.flashT > 0;
   if (torch && c.name && !c.isPlayer) { u.lamp ??= scene.add(new THREE.Sprite(LAMP)).children.at(-1); u.lamp.visible = true; u.lamp.scale.setScalar(.6); u.lamp.position.copy(u.gun.position).addScaledVector(aim, u.gun.userData.len); } // Night: their flashlights glow too (they see yours); c.name: only real soldiers, not the menu operator or the podium poses
+  const gl = c.name && !c.isPlayer && (c.wid === 'dmr' || c.wid === 'sr') && c.target?.isPlayer && Math.sin(match.time * 5) > -.2; // scope glint: a bot sniper on you flashes, blinking so it reads as a lens, not a lamp
+  if (gl || u.glint) { u.glint ??= scene.add(new THREE.Sprite(GLINT)).children.at(-1); u.glint.visible = !!gl; u.glint.scale.setScalar(.055); u.glint.position.copy(u.gun.position).addScaledVector(aim, u.gun.userData.len * .45).addScaledVector(up, .07); }
   if (u.muzzle.visible) { u.muzzle.position.copy(u.gun.position).addScaledVector(aim, u.gun.userData.len - .08); u.muzzle.quaternion.copy(u.gun.quaternion); popFlash(u.muzzle, u.flashK, u.flashQ); }
   // support hand on the handguard, elbow down and out
   reach(B.LeftArm, B.LeftForeArm, B.LeftHand, new V3().copy(u.gun.position).addScaledVector(aim, u.gun.userData.len * .42).addScaledVector(up, -.035), new V3().addScaledVector(up, -1).addScaledVector(right, -.7));
