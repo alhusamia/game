@@ -200,6 +200,7 @@ tr.me td{background:var(--accent-soft)}
 .up{color:var(--success)}.down{color:var(--danger)}
 #scope{position:absolute;inset:0;display:none;background:radial-gradient(circle at center,transparent 0,transparent 33vh,#050505 33.4vh)}
 #scope i{position:absolute;background:#050505}
+#scope::after{content:'1× · wheel to zoom';position:absolute;left:50%;top:calc(50% + 29vh);transform:translateX(-50%);font:700 11px/1 var(--font);letter-spacing:.08em;color:rgba(255,59,48,.85)}#scope.z2::after{content:'2×'}#scope.low::after{content:none} /* the scope's zoom step (game/player.js: the wheel steps it while scoped in) */
 #scope i:nth-child(1){left:0;right:0;top:50%;height:1px}#scope i:nth-child(2){top:0;bottom:0;left:50%;width:1px}
 #scope.low{background:radial-gradient(circle at center,transparent 0,transparent 44vh,rgba(5,5,5,.7) 46vh,#050505 50vh)} /* low-power optic: a wide eyepiece and a red chevron, no crosshair wires */
 #scope.low i:nth-child(1){left:50%;right:auto;top:50%;width:0;height:0;margin-left:-6px;background:none;border:6px solid transparent;border-top:0;border-bottom:8px solid #ff3b30;filter:drop-shadow(0 0 1px #000)}#scope.low i:nth-child(2){display:none}
