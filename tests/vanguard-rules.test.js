@@ -182,3 +182,10 @@ test('the menu hero reuses its gun per weapon + skin (a new one each class switc
   const { readFileSync } = await import('node:fs');
   assert.ok(readFileSync('src/vanguard/render/hero.js', 'utf8').includes('u.gun = heroGuns[wid + skin] ||= wearSkin(botRifle(wid), wid, skin)'));
 });
+
+test('the gunsmith reuses each gun + attachments + skin it built, keyed regardless of click order', async () => {
+  const { readFileSync } = await import('node:fs');
+  const s = readFileSync('src/vanguard/render/gunsmith.js', 'utf8');
+  assert.ok(s.includes('JSON.stringify(Object.entries(att).sort())'), 'order-independent key');
+  assert.ok(s.includes('cur = built[k] ||= gunModel(id, att, skin)'), 'built once per combo');
+});

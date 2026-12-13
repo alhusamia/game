@@ -25,10 +25,11 @@ export function gunModel(id, att = {}, skin = '') {
   const b = new THREE.Box3(); w.updateMatrixWorld(true); w.traverseVisible(o => { if (o.isMesh && o.material.visible !== false) b.expandByObject(o, true); }); const g = new THREE.Group(); // (attachments included: a suppressor stays in frame)
   w.position.copy(b.getCenter(new THREE.Vector3())).negate(); g.add(w); g.scale.setScalar(1 / (b.max.z - b.min.z)); return g;
 }
+const built = {};
 let cur = null, curKey = '', shownAt = 0, low = -.15;
 export function showGun(id, att = {}, skin = '') { // (rebuilt only when the gun, its attachments or skin change)
-  const k = id + JSON.stringify(att) + skin; if (k === curKey) return; curKey = k;
-  if (cur) holder.remove(cur); cur = gunModel(id, att, skin); holder.add(cur);
+  const k = id + JSON.stringify(Object.entries(att).sort()) + skin; if (k === curKey) return; curKey = k;
+  if (cur) holder.remove(cur); cur = built[k] ||= gunModel(id, att, skin); cur.visible = true; holder.add(cur); // one build per combo shown: a new one on every click piled up on the GPU
   shownAt = performance.now() / 1000; low = new THREE.Box3().setFromObject(cur).min.y; // (the stand sits under the gun's lowest point)
 }
 // frame the gun (1 m long, at the origin) in the screen right of `left` px: no wider than `fill` of that room, never nearer than dMin; up: camera height per metre
