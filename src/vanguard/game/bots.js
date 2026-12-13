@@ -32,7 +32,7 @@ export function botStep(b, h) {
   const D = diffNow(), live = match.state === 'live';
   for (const p of view.pings) if (p.bot === undefined) { // a ping: the nearest teammate bot within 60 m goes to look (one per ping)
     const at = new V3(p.x, 0, p.z), d = c => Math.hypot(c.pos.x - p.x, c.pos.z - p.z), near = FFA ? null : chars.filter(c => c.bot && !c.remote && c.alive && c.team === p.by.team && c !== p.by).sort((a, c) => d(a) - d(c))[0];
-    p.bot = near && d(near) < 60 ? near : null; if (p.bot) { p.bot.pingGoal = { at, until: match.time + 15 }; p.bot.pathT = 0; } }
+    p.bot = near && d(near) < 60 ? near : null; if (p.bot) { p.bot.pingGoal = { at, until: match.time + 15 }; p.bot.pathT = 0; if (p.help) showChat(p.bot, 2); } } // help: your "Need help" marks you, and the bot coming answers "On my way"
   if (b.pingGoal && (!b.alive || match.time > b.pingGoal.until || Math.hypot(b.pos.x - b.pingGoal.at.x, b.pos.z - b.pingGoal.at.z) < 3)) b.pingGoal = null; // there, gave up, or died
   b.errY *= Math.pow(.01, h); b.errP *= Math.pow(.01, h); // a hit flinch wears off in about half a second
   if (match.time - b.hurtT > RULES.regenDelay && b.hp < 100) b.hp = Math.min(100, b.hp + RULES.regenRate * h); // same regen rule as the player
