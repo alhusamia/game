@@ -189,3 +189,8 @@ test('the gunsmith reuses each gun + attachments + skin it built, keyed regardle
   assert.ok(s.includes('JSON.stringify(Object.entries(att).sort())'), 'order-independent key');
   assert.ok(s.includes('cur = built[k] ||= gunModel(id, att, skin)'), 'built once per combo');
 });
+
+test('podium soldiers keep the guns they have held (your class gun with attachments was rebuilt every results screen)', async () => {
+  const { readFileSync } = await import('node:fs');
+  assert.ok(readFileSync('src/vanguard/render/podium.js', 'utf8').includes('u.gun = (u.guns ||= {})[k] ||='));
+});

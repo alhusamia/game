@@ -41,7 +41,7 @@ export function showPodium(top) {
   const used = [0, 0]; t0 = performance.now() / 1000;
   shown = top.slice(0, 3).map((c, i) => {
     const look = c.team ? 1 : 0, g = soldier(look, used[look]++), u = g.userData;
-    u.gun.removeFromParent(); const cl = c.isPlayer && (CLASSES[S.cls] || CLASSES[0]); u.gun = cl ? wearSkin(botRifle(cl.primary, validAtt(cl.primary, cl.att)), cl.primary, cl.skin) : botRifle(c.wid || 'ar'); u.gun.castShadow = true; pScene.add(u.gun); g.visible = true; // (you: your class's gun in its skin, with its attachments; others: theirs, or an AR when not known, online)
+    u.gun.removeFromParent(); const cl = c.isPlayer && (CLASSES[S.cls] || CLASSES[0]), att = cl && validAtt(cl.primary, cl.att), k = cl ? cl.primary + JSON.stringify(att) + cl.skin : c.wid || 'ar'; u.gun = (u.guns ||= {})[k] ||= cl ? wearSkin(botRifle(cl.primary, att), cl.primary, cl.skin) : botRifle(k); u.gun.visible = u.gun.castShadow = true; pScene.add(u.gun); g.visible = true; // (you: your class's gun in its skin, with its attachments; others: theirs, or an AR when not known, online · each podium soldier keeps the guns it has held: a new one every results screen piled up on the GPU)
     return { c, g, i, pose: { mesh: g, yaw: SLOT[i].yaw, pitch: -.55, alive: true, target: null, aimHold: false, pos: new THREE.Vector3(SLOT[i].x, SLOT[i].h, 0), slideK: 0, onGround: true, vel: new THREE.Vector3() }, lit: false };
   });
   $('podium').innerHTML = shown.map(({ c, i }) => `<div class="pod p${i + 1}"><b>${['1ST', '2ND', '3RD'][i]}</b><span class="${FFA ? '' : c.team ? 'tb' : 'ta'}">${esc(c.name)}</span><i class="mono">${c.kills} / ${c.deaths}</i></div>`).join('');
