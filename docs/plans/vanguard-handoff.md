@@ -1,0 +1,116 @@
+# Vanguard: project plan and handoff
+
+Read this first when continuing Vanguard on a new machine. It holds the working loop, the rules the owner has set, the testing tricks, and what's open. The code and git history cover everything else.
+
+## Setting up on a new laptop
+
+1. Clone the repo: `git clone https://github.com/alhusamia/game.git`, then `cd game && npm install`.
+2. Sign in to GitHub on the new machine (`gh auth login`), so pushes and `gh run list` work.
+3. Run `npm run dev` for the dev server (vanguard.html) and `npm test` for the tests (34 pass as of round 260). `npm run build` builds the game and checks the size budget.
+4. `.claude/launch.json` has two servers, `games` (Vite dev, port 5173) and `build-preview` (vite preview, port 4173).
+5. Claude's memory notes don't travel with the repo (they live in `~/.claude/projects/...`). Their content is copied into "Rules" and "Testing tricks" below. Ask Claude to save them as memory again on the new laptop if you want.
+
+## The project
+
+- Vanguard is an original browser tactical FPS: Three.js + Vite, Jolt physics, PeerJS for online play (host-authoritative; a friend joins with a 5-letter room code or a `?join=CODE` link).
+- Entry is `vanguard.html`; code is in `src/vanguard/`:
+  - `core/`: settings and shared state
+  - `game/`: match, bots, player, weapons, killstreaks
+  - `render/`
+  - `world/`: maps
+  - `net/`: online
+  - `ui/`: HUD, menus, settings
+  - `config/`
+  - `audio/`
+- Modes:
+  - Team: tdm, dom, hp, dz, hq, vip, kc, grind, ctf, sd
+  - Free-for-all: ffa, gg, sharp, juggm, oitc
+  - Other: duel, inf, surv, range
+- Maps: foundry, harbor, plaza, depot, slums, city, school, range.
+- Deploys:
+  - Every push to `main` publishes to GitHub Pages (alhusamia.github.io/game).
+  - The owner deploys separately to https://vanguard.alhusamia-yazan.workers.dev/vanguard. When they say "deployed", test there too, online included.
+- Older plans are in this folder; online play notes are in `docs/MULTIPLAYER.md` and `docs/vanguard-online-checklist.md`.
+
+## The working loop (rounds)
+
+Work goes in numbered "rounds", one small feature or fix each, run back to back without asking between rounds. The last round is 260. The owner asks for batches ("continue with round 261-280").
+
+For each round:
+
+1. **Pick an idea and check it doesn't exist.** Grep for the behaviour, not just the name; many ideas already exist. See "Already in the game" below.
+2. **Implement it** with the smallest change.
+3. **Run `npm test`.** Everything must pass.
+4. **Test on the dev server.**
+   - Save localStorage first and restore it after: `vanguard-profile`, `vanguard-settings`, `vanguard-classes`, `vanguard-news`.
+   - Never invent profile data.
+5. **Run `npm run build`.** The main JS must stay under **345 kB gzip**; it's 340.8 kB now. The limit is in `scripts/size-limit.mjs`; the owner approved raising it from 340 to 345 kB.
+6. **Smoke-test the built game** (`build-preview`, port 4173): Play → DEPLOY → Deploy → the timer runs → quit to the menu.
+7. **Commit and push.**
+   - Message form: `Vanguard: round N - <what changed, in plain words>. Checked first: ... Tested: ... npm test 34/34; build X / 345 kB, built game runs and leaves to the menu`
+   - Use `scripts/commit-round.sh N msg.txt`. Files outside `src/vanguard`, `vanguard.html` and `tests` must be `git add`-ed by hand first.
+8. **Check CI** with `gh run list -L 3`.
+
+At the end of each batch of 20:
+- Add loading tips (the `TIPS` array in `ui/screens.js`, appended at the end).
+- Replace the 6 `<li>` items in `<ul class="news">` in `vanguard.html`.
+- Bump `const NEWS = '260'` in `ui/screens.js` to the new round number, so What's new shows as unread.
+- Report what was done, what was skipped, and the risks, then wait for the owner to deploy.
+
+## Rules the owner has set
+
+- **No paid assets.** Sounds and models must be free (CC0, e.g. Freesound) and real recordings, not synthesised. The owner downloads them; Claude lists picks (link, author, length), converts and wires them in, and shows a before/after preview. Commit only after approval. No downloads without asking.
+- **Check ideas exist first** (grep the behaviour, or take a screenshot).
+- **Run rounds continuously**, without a "should I start round N?" question; give a short progress note instead.
+- **Push only after local testing and a passing build**, then watch the deploy run. A failed size check once broke 10 deploys silently.
+- **Review every combination** for visual changes: every gun × attachment, from several angles, rated, before reporting.
+- **First-person view changes:** judge them at full-size 1280×720 frames, one per weapon. Target a CS/COD-style hip view, and check the scope overlay still works.
+- **Comments must go at the end of a line.** The code has many statements per line, and a `//` comment inserted mid-line silently comments out the rest. After scripted edits, check `git diff -U0 | grep '^+'`.
+- **Don't recreate an existing commercial game.** Vanguard is original; genre mechanics are fine.
+- **Never sign in or enter credentials.** Keep the owner's personal details out of anything sent outside.
+
+## Testing tricks (dev server, browser pane)
+
+- **Frame stepping:** a hidden or background tab runs at about 1 fps, so take over the clock:
+  ```js
+  vanguard.renderer.setAnimationLoop(null);
+  window.__T = performance.now(); performance.now = () => window.__T;
+  const step = n => { for (let i = 0; i < n; i++) { window.__T += 1000 / 60; window.__frame(window.__T); } };
+  ```
+  `window.vanguard` (dev only) exposes match, player, chars, view, scene, camera, renderer and kill().
+- **Reaching other modules:** `const R = re => import(performance.getEntriesByType('resource').map(e => e.name).filter(n => re.test(n)).pop())` loads the copy the game uses. A plain `import('/src/...')` can return a stale copy after hot reload.
+- **Input:** `input.tapped.add('KeyV')` taps a key for one sim step. Codes are the default bindings (WheelUp/WheelDown, Digit1…).
+- **Keeping a built or background tab running:** replace `requestAnimationFrame` with a MessageChannel-driven queue. Keep each tool call under ~45 s, or fire the job and poll.
+- **Starting a match:** click Play → DEPLOY → (about 8 s of loading) → Deploy. Changing map or weather in settings reloads the page once on Deploy.
+- **Online test:**
+  1. Host: Online → Host, then read the room code.
+  2. Open a second tab at `vanguard.html?join=CODE`.
+  3. Host: "Fill with bots" → "Deploy everyone" → Deploy.
+  4. Guest: Deploy.
+  5. Keep the host's loop running with the MessageChannel trick while the guest tab is in front.
+- **Fair bot-only playtests:** bench your idle player AND the enemy bot holding the 'ar' every frame (`alive=false; respawnT=1e9; pos.set(0,-100,0); mesh.visible=false`). Otherwise team results are skewed.
+- **S&D on Plaza:** don't undo the hidden attacker staging. Tune balance with the defender rotation radius (30 m now).
+- **Your own renders:** set `renderer.setRenderTarget(null); renderer.autoClear = true; renderer.clear()` before each view, then restore autoClear.
+
+## Already in the game (don't re-propose)
+
+- **Kill feed:** gun icons, distance, and a "show only mine" option.
+- **Scoreboard:** ping for guests.
+- **Online lobby:** kick, ready, ping in ms, rejoin, team tags and moving players between teams.
+- **Movement:** lean, vault, ladders, slide.
+- **Grenades:** cooking with an arc preview, throw-back, Stun (a flashbang).
+- **Medals and records:** 22 medals including Savior, match history (last 10 in Records), death cam, headshot killcam and final killcam.
+- **Bots:** callouts, taunts, "Need help" / "On my way" / "Nice shot", ping following.
+- **Scopes and shots:** hold breath, 2× scope zoom and the enemy scope glint, vapour trails on sniper shots.
+- **Settings and HUD:** HUD size and opacity settings, the HUD auto-scales on tall screens, Show footsteps (with gunfire marks), Reset to defaults.
+- **Killstreaks:** UAV, Counter-UAV, Care Package, Mortar, Airstrike, Sentry, Guided Missile, Chopper Gunner, Juggernaut, Carpet Bomber, Final Strike.
+
+## Open risks and follow-ups (as of round 260)
+
+- The host doesn't check earned killstreaks online.
+- Online weather changes only apply after leaving the room.
+- The enemy scope glint and the bots' help calls only run offline or on the host.
+- The 2× zoom is unavailable if weapon swap is rebound away from the mouse wheel.
+- No prone; no destructible glass (windows are merged decoration).
+- A bot-only Capture the Flag balance test never got a result (the hidden test browser was too slow).
+- Size budget: 340.8 of 345 kB. Ask before raising it again.
