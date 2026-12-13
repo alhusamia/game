@@ -20,7 +20,7 @@ const SET_ROWS = [
   ['volume', 'Master volume', 'Overall game volume', 0, 1, .05],
   ['sfxVol', 'Effects volume', 'Guns, footsteps, explosions and the world', 0, 1, .05],
   ['stepVol', 'Enemy footsteps', 'How loud enemy footsteps are, on top of Effects volume (%)', 0, 200, 10],
-  ['stepViz', 'Show footsteps', 'A mark around the crosshair points to enemy footsteps you can hear (for playing without sound)'],
+  ['stepViz', 'Show footsteps', 'Marks around the crosshair point to enemy footsteps you can hear, and to enemy gunfire within 50 m (red) · for playing without sound'],
   ['selfStep', 'Your footsteps', 'How loud your own footsteps are (%)', 0, 200, 10],
   ['uiVol', 'Menu & cues volume', 'Menu clicks, the countdown and the match-end jingles', 0, 1, .05],
   ['musicVol', 'Music volume', 'The menu music and the match-end jingles, on top of Menu & cues volume', 0, 1, .05],

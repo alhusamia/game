@@ -5,11 +5,11 @@
 // Friendly fire stays off (config/modes.js foe()). Killstreaks are offline-only for now. Kill Confirmed: the host drops and hands out the tags (events).
 // Search & Destroy: the host plays every round; snapshots carry the side, the bomb and who's planting/defusing, events the defuse / blast / result.
 import { SND } from '../audio/sound.js';
-import { FFA, MODE, MODES, MODE_ID } from '../config/modes.js';
+import { FFA, MODE, MODES, MODE_ID, foe } from '../config/modes.js';
 import { GRENADE, RULES, SMOKE } from '../config/tuning.js';
 import { WEAPONS, stats } from '../config/weapons.js';
 import { S, prof } from '../core/settings.js';
-import { addPing, match } from '../core/state.js';
+import { addPing, match, view } from '../core/state.js';
 import { V3, clamp, pick } from '../core/util.js';
 import { chars, makeChar, player } from '../game/characters.js';
 import { CLASSES, classWeapon } from '../game/loadout.js';
@@ -148,7 +148,7 @@ function shotFx(c, end) { // someone else's shot, drawn here (like a bot's: rend
   const m = u && u.gun.visible ? u.gun.position.clone().addScaledVector(dir, u.gun.userData.len - .08) : o.clone().addScaledVector(dir, .9);
   if (gf.tracer && Math.random() < 1 / (gf.tracer + 1)) tracer(m, e);
   puff(m, 0xc9c4bb, { size: .05, grow: 4, life: .8, rise: .3, alpha: .12, v: dir.clone().multiplyScalar(.6) });
-  SND.farShot(o, G2.id); c.firedT = match.time; c.protectT = 0;
+  SND.farShot(o, G2.id); c.firedT = match.time; c.protectT = 0; if (S.stepViz && foe(c, player) && o.distanceTo(player.pos) < 50 && !(match.time - c.vizT < .5 && match.time >= c.vizT)) { c.vizT = match.time; (view.steps ||= []).push({ p: o.clone(), t: match.time, g: 1 }); } // Settings → Show footsteps: enemy gunfire within 50 m marks too (red, at most twice a second per shooter)
 }
 
 // ---------- messages ----------
