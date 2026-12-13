@@ -1,7 +1,7 @@
 // Settings panel.
 import { SND, applyVolume } from '../audio/sound.js';
 import { DEF, S, saveS } from '../core/settings.js';
-import { $ } from '../core/util.js';
+import { $, clamp } from '../core/util.js';
 import { ACTIONS, bindKey, keyName, refused, shownKey } from '../config/keys.js';
 import { renderClasses } from './loadout-editor.js';
 
@@ -91,7 +91,9 @@ export function readCross(code) { // 'VX' + base64 JSON → the crosshair settin
     if (a && typeof a === 'object') { if (typeof v === 'string' && v in a) out[k] = v; } else if (typeof a === 'number') { if (Number.isFinite(v)) out[k] = Math.min(hi, Math.max(a, Math.round(v / st) * st)); } else if (typeof v === 'boolean') out[k] = v; }
   return Object.keys(out).length ? out : null;
 }
-export function applyCross() { for (const id of ['minimap', 'topc', 'objs', 'feed', 'health', 'ammo', 'streak']) $(id).style.zoom = (S.hud ?? 100) / 100; for (const id of ['topc', 'objs', 'feed']) $(id).style.opacity = (S.hudOp ?? 100) / 100; $('minimap').style.opacity = (S.mmOp ?? 90) / 100; // Settings → Minimap opacity // Settings → HUD size (the crosshair keeps its own size settings)
+const bigK = () => clamp(innerHeight / 1080, 1, 1.4); // taller than 1080 px (a 1440p or 4K screen): the HUD grows with it, so 100% isn't tiny there
+addEventListener('resize', () => applyCross());
+export function applyCross() { for (const id of ['minimap', 'topc', 'objs', 'feed', 'health', 'ammo', 'streak']) $(id).style.zoom = (S.hud ?? 100) / 100 * bigK(); for (const id of ['topc', 'objs', 'feed']) $(id).style.opacity = (S.hudOp ?? 100) / 100; $('minimap').style.opacity = (S.mmOp ?? 90) / 100; // Settings → Minimap opacity // Settings → HUD size (the crosshair keeps its own size settings)
  // CSS variables on the page root drive both the match crosshair and the preview
   const r = document.documentElement.style; r.setProperty('--xc', XCOL[S.xColor] || XCOL.white); r.setProperty('--xl', S.xLen + 'px'); r.setProperty('--xt', S.xThick + 'px'); r.setProperty('--hc', XCOL[S.xHit] || XCOL.white);
   document.documentElement.classList.toggle('xdot', !!S.xDot); document.documentElement.classList.toggle('xline', !!S.xOutline); document.documentElement.classList.toggle('xtee', !!S.xT); document.documentElement.classList.toggle('nohit', S.xHit === 'off'); $('xPrev')?.firstElementChild.style.setProperty('--gap', S.xGap + 'px'); if ($('xPrev')) $('xPrev').firstElementChild.style.opacity = (S.xOp ?? 100) / 100;
