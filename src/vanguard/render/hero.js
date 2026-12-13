@@ -33,9 +33,10 @@ export const heroReady = Promise.all([assetsReady, gunsReady]).then(() => {
   rest = u.bones.map(b => b.quaternion.clone()); // the bind pose: restored before every frame's pose, so nothing accumulates
   setHero(want, wantSkin);
 });
+const heroGuns = {}; // one built per gun + skin: a new one on every class switch piled up on the GPU
 export function setHero(wid, skin = '') { // the chosen class's primary in its skin (its real model; the code-built one if a model failed)
   want = wid; wantSkin = skin; if (!op || gunId === wid + skin) return;
-  const u = op.userData; heroScene.remove(u.gun); u.gun = wearSkin(botRifle(wid), wid, skin); u.gun.castShadow = true; heroScene.add(u.gun); gunId = wid + skin;
+  const u = op.userData; heroScene.remove(u.gun); u.gun = heroGuns[wid + skin] ||= wearSkin(botRifle(wid), wid, skin); u.gun.castShadow = true; heroScene.add(u.gun); gunId = wid + skin;
 }
 // windows wider than 1920 px: the backdrop renders at half resolution into a target, then is drawn up to the screen (tone mapped there)
 let rt = null, shift = .19; const quad = new FullScreenQuad(new THREE.MeshBasicMaterial()), sz = new THREE.Vector2();

@@ -177,3 +177,8 @@ test('a screen change in a background tab flags the title, and coming back clear
   assert.ok(s.includes("if (document.hidden) document.title = '● Vanguard'"), 'flag set in setScreen');
   assert.ok(s.includes("if (!document.hidden) document.title = 'Vanguard'"), 'flag cleared on return');
 });
+
+test('the menu hero reuses its gun per weapon + skin (a new one each class switch piled up on the GPU)', async () => {
+  const { readFileSync } = await import('node:fs');
+  assert.ok(readFileSync('src/vanguard/render/hero.js', 'utf8').includes('u.gun = heroGuns[wid + skin] ||= wearSkin(botRifle(wid), wid, skin)'));
+});
