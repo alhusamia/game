@@ -240,7 +240,7 @@ function event(ev) { // host events, replayed on a friend's game
   else if (ev.t === 'left') { const c = byNid(ev.by); if (c && c !== player && !c.name.endsWith(' (bot)')) { c.bot = true; leftNote(c); } }
   else if (ev.t === 'chat') { const by = byNid(ev.by); if (by && by !== player && by.team === player.team && Number.isInteger(ev.i) && CHAT[ev.i]) showChat(by, ev.i); }
   else if (ev.t === 'spray') { const by = byNid(ev.by); if (by && by !== player && Array.isArray(ev.p) && ev.p.length === 6) sprayIn(ev, by); }
-  else if (ev.t === 'ping') { const by = byNid(ev.by); if (by && by !== player && by.team === player.team && Array.isArray(ev.p)) { addPing(+ev.p[0] || 0, +ev.p[1] || 0, by, ev.e === 1); SND.click(); } }
+  else if (ev.t === 'ping') { const by = byNid(ev.by); if (by && by !== player && by.team === player.team && Array.isArray(ev.p)) { addPing(+ev.p[0] || 0, +ev.p[1] || 0, by, ev.e === 1); if (ev.h === 1) view.pings.at(-1).help = true; SND.click(); } } // (h: a hurt bot's call for help, green)
   else if (ev.t === 'kc') kcEvent(ev, byNid);
   else if (ev.t === 'ks') ksEvent(ev, byNid);
   else if (ev.t === 'nade') { const by = byNid(ev.by); if (by !== player) addNade(new V3(...ev.o), new V3(...ev.v), by, true, ev.k, nadeFuse(ev)); }

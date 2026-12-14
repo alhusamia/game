@@ -25,7 +25,7 @@ import { loadEfk } from '../render/efk.js';
 import { scene, std } from '../render/scene.js';
 import { botRifle, hitReact } from '../render/soldiers.js';
 import { firstCard, showDeath } from '../ui/screens.js';
-import { NET, clientStarted, hostHurt, hostKill, netHit } from '../net/sync.js';
+import { NET, clientStarted, hostHurt, hostKill, netHit, queue } from '../net/sync.js';
 const DROP = { geo: new THREE.BoxGeometry(.4, .25, .3), mat: null }; // Scavenger ammo drops share one shape and material
 
 export const hardcore = () => !!S.hc && !NET.on && !MODE.practice, hsOnly = () => !!S.hsOnly && !NET.on && !MODE.practice, grav = () => MOVE.gravity * (S.lowGrav && !NET.on && !MODE.practice ? .35 : 1); // (grav: Low gravity, an offline match option) // offline only: online the host's rules would differ from the friends'
@@ -70,7 +70,7 @@ export function damage(t, amount, by, head, src, at, dir, part) { // src: undefi
   t.hp -= amount; t.hurtT = match.time; t.hurtBy = by; t.dmg.set(by, match.time);
   hurtFeedback(t, amount, by, at); hostHurt(t, by, amount, head, at, src);
   if (!t.isPlayer) { t.errY += rnd(-.07, .07); t.errP += rnd(.02, .07); } // bots flinch too: their aim is thrown off when hit
-  if (t.hp > 0 && t.hp < 40 && t.bot && !NET.on && !FFA && !MODE.practice && t.team === player.team && !(match.time - match.helpT < 30 && match.time >= match.helpT)) { match.helpT = match.time; showChat(t, 0); addPing(t.pos.x, t.pos.z, t); view.pings.at(-1).help = true; } // a hurt teammate bot calls for help (at most every 30 s): its ping shows you where, and another bot goes
+  if (t.hp > 0 && t.hp < 40 && t.bot && !NET.client && !FFA && !MODE.practice && t.team === player.team && !(match.time - match.helpT < 30 && match.time >= match.helpT)) { match.helpT = match.time; showChat(t, 0); addPing(t.pos.x, t.pos.z, t); view.pings.at(-1).help = true; queue({ t: 'chat', i: 0, by: t.nid }); queue({ t: 'ping', p: [Math.round(t.pos.x), Math.round(t.pos.z)], by: t.nid, h: 1 }); } // a hurt teammate bot calls for help (at most every 30 s): its ping shows you where, and another bot goes · online the host's bots call too, and friends on that team get the line and the green ping
   if (t.hp > 0) return false;
   if (at && t.mesh) { const u = t.mesh.userData; u.hitDir.set(t.pos.x - at.x, 0, t.pos.z - at.z).normalize(); u.hitK = clamp(amount / 90, 1, 2.2); u.hitPart = 'blast'; } // thrown away from the blast, not the thrower
   kill(t, by, head, src, !!(at || dir));
