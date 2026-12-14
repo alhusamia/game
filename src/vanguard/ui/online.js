@@ -14,6 +14,7 @@ import { match } from '../core/state.js';
 const fillPings = () => { for (const s of document.querySelectorAll('#online [data-ms]')) { const ms = NET.host ? NET.pings.get(s.dataset.ms) : NET.ping; s.textContent = ms == null ? '' : `${ms} ms`; } }; // host: each friend's ms; a friend: their own ms to the host
 setInterval(() => { if (NET.on) fillPings(); }, 2000);
 const invite = () => `${location.origin}${location.pathname}?join=${NET.code}`;
+$('pInvite').onclick = async () => { SND.click(); try { await navigator.clipboard.writeText(invite()); $('pInvite').textContent = 'Invite link copied'; } catch { $('pInvite').textContent = invite(); } setTimeout(() => $('pInvite').textContent = 'Copy invite link', 3000); }; // pause menu, host: invite a friend mid-match
 export function renderOnline() {
   const el = $('online'); if (!el) return; const said = $('netSay'), draft = said?.value || '', typing = said && document.activeElement === said; // (the lobby re-renders on every update: keep a half-typed chat line)
   const note = LOBBY.msg ? `<p class="net-msg${LOBBY.err ? ' err' : ''}" role="status">${esc(LOBBY.msg)}</p>` : '';

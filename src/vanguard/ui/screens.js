@@ -190,7 +190,7 @@ addEventListener('keydown', e => { // the pick: 1–3 a class, Enter deploys, Es
 setDeployFlow(deploy);
 setHostGone(() => { if (match.state !== 'deploy') toDeploy(); }); // the host left: back to the sheet (the panel says why)
 function renderMute() { // pause menu: the other people in an online match, each a mute toggle for their quick chat and pings
-  $('pHint').textContent = (NET.on ? 'Online, the match keeps running: you can still be hit. ' : '') + (NET.host && chars.some(c => c.bot) ? `Friends can still join with room code ${NET.code}. ` : '') + 'Click Resume to recapture the mouse.';
+  $('pHint').textContent = (NET.on ? 'Online, the match keeps running: you can still be hit. ' : '') + (($('pInvite').hidden = !(NET.host && chars.some(c => c.bot))) ? '' : `Friends can still join with room code ${NET.code}. `) + 'Click Resume to recapture the mouse.';
   const people = chars.filter(c => !c.isPlayer && !c.bot); $('pMuteBox').hidden = !people.length;
   $('pMute').innerHTML = people.map(c => `<button aria-pressed="${view.muted.has(c.name)}" data-n="${esc(c.name)}">${esc(c.name)}${view.muted.has(c.name) ? ' · muted' : ''}</button>`).join('');
   for (const b of $('pMute').children) b.onclick = () => { const n = b.dataset.n; view.muted.has(n) ? view.muted.delete(n) : view.muted.add(n); SND.click(); renderMute(); };
