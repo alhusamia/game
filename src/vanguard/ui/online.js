@@ -1,7 +1,7 @@
 // The deploy screen's "Play with friends" panel: host a room or join one by code, then the lobby (players, teams, bots).
 // The host's Deploy starts the match for everyone (ui/screens.js); friends wait for it.
 import { SND } from '../audio/sound.js';
-import { FFA, MODE } from '../config/modes.js';
+import { FFA, MODE, MODES } from '../config/modes.js';
 import { $, esc } from '../core/util.js';
 import { S } from '../core/settings.js';
 import { DIFF } from '../config/tuning.js';
@@ -25,7 +25,7 @@ export function renderOnline() {
       <div class="net-row"><label class="net-k" for="netName">Your name</label><input id="netName" class="net-in" maxlength="16" value="${esc(myName())}" autocomplete="nickname"></div>
       <div class="net-row"><button class="pen" id="netHost" ${ok ? '' : 'disabled'}>Host a match</button><span class="net-or">or</span>
         <input id="netCode" class="net-in code" maxlength="5" placeholder="CODE" aria-label="Room code" autocapitalize="characters" spellcheck="false" value="${esc(lastCode)}"><button class="pen" id="netJoin">Join</button></div>
-      ${ok ? '' : `<p class="net-msg">${esc(MODE.name)} is offline only: pick Team Deathmatch, Domination or Free-for-all to host.</p>`}${note}`;
+      ${ok ? '' : `<p class="net-msg">${esc(MODE.name)} is offline only: to host, pick ${ONLINE_MODES.map(id => MODES[id].name).join(', ')}.</p>`}${note}`;
     $('netName').onchange = () => setName($('netName').value);
     $('netHost').onclick = () => { SND.click(); setName($('netName').value); hostRoom(); };
     const go = () => { const c = lastCode = cleanCode($('netCode').value); if (c.length < 5) { LOBBY.msg = 'Room codes have 5 letters.'; LOBBY.err = true; return renderOnline(); } SND.click(); setName($('netName').value); LOBBY.msg = 'Connecting…'; LOBBY.err = false; renderOnline(); joinRoom(c); };
