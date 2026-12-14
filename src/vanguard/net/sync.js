@@ -206,7 +206,7 @@ let hostSt; // the host's state in its last snapshot
 function applySnap(m) {
   const was = hostSt; hostSt = m.st;
   match.timeLeft = m.tl; match.score = m.sc; match.overtime = !!m.ot; // (before the state: the end screen judges the final score)
-  if (m.st && match.state !== m.st && !(m.st === 'live' && match.state === 'countdown')) { if (m.st === 'ending' && match.state === 'live') endMatch(); else if (m.st === 'live') match.state = 'live'; else if (m.st === 'countdown' && match.state === 'live' && was === 'live') { /* only the host going live → countdown (S&D's next round), not its match-start countdown running a moment behind this game's */ match.state = 'countdown'; match.countdown = 3.999; match.lastCount = 4; } } // (S&D: the next round's countdown)
+  if (m.st && match.state !== m.st && match.state !== 'loading' && !(m.st === 'live' && match.state === 'countdown')) { if (m.st === 'ending' && match.state === 'live') endMatch(); else if (m.st === 'live') match.state = 'live'; else if (m.st === 'countdown' && match.state === 'live' && was === 'live') { /* only the host going live → countdown (S&D's next round), not its match-start countdown running a moment behind this game's */ match.state = 'countdown'; match.countdown = 3.999; match.lastCount = 4; } } // (S&D: the next round's countdown) · not while this game still loads: jumping it to 'live' skipped its own startMatch, so a slow friend never spawned (no gun, camera on the floor)
   if (m.hl) setHill(...m.hl); // Hardpoint: the live zone first, so its state lands on it
   m.fl?.forEach(([o, ct, p], i) => FLAGS[i] && setFlag(FLAGS[i], o, ct, p));
   for (const ev of m.ev || []) event(ev);
