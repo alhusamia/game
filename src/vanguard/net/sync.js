@@ -121,10 +121,11 @@ export function netTick(h) {
     send({ t: 'st', p: [P.pos.x, P.pos.y, P.pos.z].map(r3), v: [P.vel.x, P.vel.z].map(r3), yaw: r3(P.yaw), pitch: r3(P.pitch), h: r3(P.h), wid: myWid(), sk: mySkin(), sp: P.sprinting ? 1 : 0, e: held('KeyE') ? 1 : 0, n: lifeN }); return; } // (e: holding the plant / defuse key)
   sendT = 1 / 20;
   toPlayers({ t: 'snap', st: match.state, tl: Math.round(match.timeLeft), ot: match.overtime ? 1 : 0, sc: match.score, fl: FLAGS.map(f => [f.owner, f.capTeam, r3(f.prog)]), hl: HILLS.length ? [HILL.i, r3(HILL.t)] : undefined, sd: sdSnap(),
-    ch: chars.map(c => [c.nid, r3(c.pos.x), r3(c.pos.y), r3(c.pos.z), r3(c.yaw), r3(c.pitch), r3(c.h), c.alive ? 1 : 0, Math.round(c.hp), r3(c.vel.x), r3(c.vel.z), c.isPlayer ? myWid() : c.G?.id || c.wid, c.sprinting ? 1 : 0, c.kills, c.deaths, c.assists, c.isPlayer ? mySkin() : c.sk || '', c.caps, c.tags, c.denies, c.reloadT > 0 ? 1 : 0]),
+    ch: chars.map(c => [c.nid, cm(c.pos.x), cm(c.pos.y), cm(c.pos.z), Math.round(c.yaw * 1000), Math.round(c.pitch * 1000), cm(c.h), c.alive ? 1 : 0, Math.round(c.hp), cm(c.vel.x), cm(c.vel.z), c.isPlayer ? myWid() : c.G?.id || c.wid, c.sprinting ? 1 : 0, c.kills, c.deaths, c.assists, c.isPlayer ? mySkin() : c.sk || '', c.caps, c.tags, c.denies, c.reloadT > 0 ? 1 : 0]),
     ev: Q.splice(0) });
 }
 const r3 = x => Math.round(x * 1000) / 1000;
+const cm = x => Math.round(x * 100); // snapshots carry whole numbers (cm, milliradians): the wire packs them in 1-5 bytes, a fraction always takes 9 (57% smaller snapshots)
 const toPlayers = m => { for (const c of chars) if (c.remote && !c.bot) send(m, c.remote); }; // snapshots go only to friends in this match (not to one waiting in the room for the next)
 const myWid = () => classWeapon(CLASSES[S.cls] || CLASSES[0]), mySkin = () => (CLASSES[S.cls] || CLASSES[0]).skin || '';
 
@@ -227,7 +228,8 @@ function applySnap(m) {
   m.fl?.forEach(([o, ct, p], i) => FLAGS[i] && setFlag(FLAGS[i], o, ct, p));
   for (const ev of m.ev || []) event(ev);
   sdSync(m.sd, byNid); // (after the events: a defuse's snip needs the bomb still there)
-  for (const [nid, x, y, z, yaw, pitch, h, alive, hp, vx, vz, wid, sp, k, d, a, sk = '', cp = 0, tg = 0, dn = 0, rl = 0] of m.ch) {
+  for (const [nid, X, Y, Z, YW, PT, H, alive, hp, VX, VZ, wid, sp, k, d, a, sk = '', cp = 0, tg = 0, dn = 0, rl = 0] of m.ch) {
+    const x = X / 100, y = Y / 100, z = Z / 100, yaw = YW / 1000, pitch = PT / 1000, h = H / 100, vx = VX / 100, vz = VZ / 100;
     const c = byNid(nid); if (!c) continue;
     Object.assign(c, { kills: k, deaths: d, assists: a, caps: +cp || 0, tags: +tg || 0, denies: +dn || 0 }); // (the scoreboard's objective column)
     if (c === player) { if (player.alive) player.hp = hp; continue; } c.hp = hp; c.reloadT = rl; // your own position is yours; your health is the host's (everyone's: the death screen's "HP left") · rl: reloading (the Caught reloading medal)

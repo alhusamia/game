@@ -3,7 +3,7 @@
 // This module knows nothing about the game: net/sync.js plugs the game into it.
 const loadPeer = () => import('peerjs').then(m => m.Peer); // loaded on first use: single-player never downloads it
 
-export const PROTOCOL = 7, MAX_PLAYERS = 6;
+export const PROTOCOL = 8, MAX_PLAYERS = 6;
 const PREFIX = 'vanguard-game-v1-', LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I: codes are read aloud and typed
 export const NET = {
   on: false, host: false, client: false, code: '', myPid: '', peer: null, conns: new Map(), hostConn: null, ping: null, heardAt: 0, pings: new Map(), /* ping: a friend's ms to the host; pings: the host's ms to each friend */
