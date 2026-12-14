@@ -147,7 +147,8 @@ test('every setting that applies "from the next match" is in the weather check t
   const set = readFileSync('src/vanguard/ui/settings.js', 'utf8'), wx = readFileSync('src/vanguard/ui/screens.js', 'utf8').split('\n').find(l => l.startsWith('const wx = '));
   const keys = [...set.matchAll(/\['(\w+)', '[^']*', '[^']*from the next match[^']*'/g)].map(x => x[1]);
   assert.ok(keys.length >= 5 && wx, 'found the settings and wx()');
-  for (const k of keys) assert.ok(wx.includes(`S.${k} &&`), `${k} is in wx()`);
+  const wxk = readFileSync('src/vanguard/core/settings.js', 'utf8').match(/export const WXK = \[([^\]]*)\]/)?.[1] || ''; // online: the host's weather is sent to friends (round 281)
+  for (const k of keys) { assert.ok(wx.includes(`S.${k} &&`), `${k} is in wx()`); assert.ok(wxk.includes(`'${k}'`), `${k} is in WXK, so friends get the host's ${k}`); }
 });
 
 test('Night is lit after Rain and Snow, so their bright haze cannot turn the night into day', async () => {

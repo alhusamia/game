@@ -8,7 +8,7 @@ import { SND } from '../audio/sound.js';
 import { FFA, MODE, MODES, MODE_ID, foe } from '../config/modes.js';
 import { GRENADE, RULES, SMOKE } from '../config/tuning.js';
 import { WEAPONS, stats } from '../config/weapons.js';
-import { S, prof } from '../core/settings.js';
+import { HOST_WX, S, WXK, ownWeather, prof, saveS } from '../core/settings.js';
 import { addPing, match, view } from '../core/state.js';
 import { V3, clamp, pick } from '../core/util.js';
 import { chars, makeChar, player } from '../game/characters.js';
@@ -49,14 +49,15 @@ export async function joinRoom(code) {
   try { await join(code); } catch (e) { LOBBY.msg = brokerError(e); LOBBY.err = true; changed(); return; }
   send({ t: 'hello', v: PROTOCOL, name: myName(), lvl: prof.level });
 }
-function restoreOffline() { // out of online play: this page's own soldiers, teams and names again
+function restoreOffline() { ownWeather(); // out of online play: this page's own soldiers, teams and names again, and your own weather
   document.body.classList.remove('net'); if (!offline) return; hideAll();
   spare = [...chars, ...spare].filter(c => c !== player && !offline.some(o => o.c === c)); chars.length = 0; // (soldiers made for online play wait for the next room)
   for (const { c, name, team } of offline) { Object.assign(c, { name, team, remote: null, bot: !c.isPlayer, aimHold: false, nid: undefined }); chars.push(c); }
   offline = null;
 }
 export function leaveRoom() { if (NET.client) send({ t: 'bye' }); else broadcast({ t: 'closed' }); reset(); LOBBY.players = []; LOBBY.started = false; LOBBY.msg = ''; LOBBY.chat = []; restoreOffline(); changed(); }
-const lobbyMsg = () => ({ t: 'lobby', chat: LOBBY.chat, players: LOBBY.players, teams: LOBBY.teams, bots: LOBBY.bots, mode: MODE_ID, map: MAP_ID, diff: S.diff });
+const WX = Object.fromEntries(WXK.map(k => [k, !!S[k]])); // the weather this page's world was built with
+const lobbyMsg = () => ({ t: 'lobby', chat: LOBBY.chat, players: LOBBY.players, teams: LOBBY.teams, bots: LOBBY.bots, mode: MODE_ID, map: MAP_ID, diff: S.diff, wx: WX });
 export function kickPlayer(pid) { if (!NET.host || LOBBY.started || pid === 'host') return; send({ t: 'bad', why: 'The host removed you from the room.' }, pid); const c = NET.conns.get(pid); NET.conns.delete(pid); NET.onPeerLeft(pid); setTimeout(() => c?.close(), 300); } // host, in the lobby: their game shows the reason and leaves (they can join again with the code)
 const say = (n, s) => { LOBBY.chat = [...LOBBY.chat, { n, s }].slice(-6); broadcast(lobbyMsg()); changed(); }, saidAt = new Map();
 export function lobbySay(s) { s = s.trim().slice(0, 80); if (!s || LOBBY.started) return; if (NET.host) say(myName(), s); else if (NET.client) send({ t: 'say', s }); } // lobby text chat: the host relays every line to everyone
@@ -192,12 +193,13 @@ function hostMsg(m, pid) {
 }
 
 function clientMsg(m) {
-  if (m.t === 'bad') { LOBBY.msg = m.why; LOBBY.err = true; reset(); changed(); }
+  if (m.t === 'bad') { LOBBY.msg = m.why; LOBBY.err = true; reset(); ownWeather(); changed(); }
   else if (m.t === 'closed') { reset(); LOBBY.players = []; LOBBY.started = false; LOBBY.msg = 'The host closed the room.'; LOBBY.err = true; restoreOffline(); changed(); hostGone(); }
   else if (m.t === 'lobby') {
     Object.assign(LOBBY, { players: m.players, teams: m.teams, bots: m.bots, chat: Array.isArray(m.chat) ? m.chat.slice(-6) : [], msg: '', err: false });
     if (!MAPS[m.map] || !MODES[m.mode]) { LOBBY.msg = 'Your game is a different version from the host’s. Both reload the page, then join again.'; LOBBY.err = true; reset(); restoreOffline(); changed(); return; } // (an old tab can't load a newer map: reloading into it would loop)
-    if (m.mode !== MODE_ID || m.map !== MAP_ID) { S.mode = m.mode; S.map = m.map; S.diff = m.diff; localStorage.setItem('vanguard-settings', JSON.stringify(S)); sessionStorage.setItem(rejoinKey, NET.code); reset(); location.reload(); return; } // load the host's map and mode, then rejoin
+    const wxOff = m.wx && !MAPS[m.map].indoor && WXK.some(k => !!m.wx[k] !== WX[k]); if (wxOff) sessionStorage.setItem(HOST_WX, JSON.stringify(Object.fromEntries(WXK.map(k => [k, !!m.wx[k]])))); // the host's weather too (an older host sends none)
+    if (m.mode !== MODE_ID || m.map !== MAP_ID || wxOff) { S.mode = m.mode; S.map = m.map; S.diff = m.diff; saveS(); sessionStorage.setItem(rejoinKey, NET.code); reset(); location.reload(); return; } // load the host's map and mode, then rejoin
     S.diff = m.diff; changed();
   } else if (m.t === 'start') { applyRoster(m.roster, m.you); LOBBY.started = true; changed(); deployFlow(); }
   else if (m.t === 'snap') applySnap(m);
