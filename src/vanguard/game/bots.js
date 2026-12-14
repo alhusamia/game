@@ -92,7 +92,7 @@ const heard = (o, dist) => { if (!o.onGround || (o.isPlayer && has('dsil'))) ret
 function botThink(b, D) {
   const e = eye(b); let best = null, bd = 1e9;
   for (const o of chars) {
-    if (!foe(o, b) || !o.alive) continue;
+    if (!foe(o, b) || !o.alive || o.remote && !o.net?.have) continue; // (online: a friend whose game is still loading isn't a target yet)
     const c = chest(o), dx = c.x - e.x, dz = c.z - e.z, dist = Math.hypot(dx, dz);
     if (dist > (FLAGS.length ? 32 : 75) || dist > 15 && rotating(b) || foggy && !NET.on && dist > 38 || torch && !NET.on && dist > (o.isPlayer && torch.visible ? 75 : 45)) continue; // (Night: 45 m, unless your flashlight gives you away) // Domination / Hardpoint: don't stall in long-range duels, push the flags (rotating to the next zone: only fight what's close)
     const aware = Math.abs(angDiff(Math.atan2(-dx, -dz), b.yaw)) < 75 * DEG || (b.hurtBy === o && match.time - b.hurtT < 2) || dist < 5 || heard(o, dist) || (match.time - o.firedT < 1 && dist < (o.isPlayer && G.quiet ? 7 : 20)); // a shot fired close by turns its head (suppressed: only from right beside it)

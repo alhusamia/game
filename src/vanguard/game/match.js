@@ -55,7 +55,7 @@ export function startMatch() {
 
 // damage, kills, assists, killfeed
 export function damage(t, amount, by, head, src, at, dir, part) { // src: undefined = gun, or a killstreak id; at: blast position (damage arrow points there); dir, part: the hit's direction and body part (flinch, and the ragdoll's push if it kills)
-  if (!t.alive || !foe(t, by) || t.protectT > 0) return false;
+  if (!t.alive || !foe(t, by) || t.protectT > 0 || t.remote && !t.net?.have) return false; // (online: nobody can hurt a friend whose game is still loading)
   if (!src && !head && hsOnly()) return false;
   if (t.jugg) amount *= .35; // Juggernaut armor
   if (MODE.inf && t.team === 1) amount *= .4; // the infected are tough: they only have a knife
