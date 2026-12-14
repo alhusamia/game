@@ -34,7 +34,7 @@ Read this first when continuing Vanguard on a new machine. It holds the working 
 
 ## The working loop (rounds)
 
-Work goes in numbered "rounds", one small feature or fix each, run back to back without asking between rounds. The last round is 320. The owner asks for batches ("continue with round 301-320").
+Work goes in numbered "rounds", one small feature or fix each, run back to back without asking between rounds. The last round is 340. The owner asks for batches ("continue with round 321-340").
 
 For each round:
 
@@ -44,7 +44,7 @@ For each round:
 4. **Test on the dev server.**
    - Save localStorage first and restore it after: `vanguard-profile`, `vanguard-settings`, `vanguard-classes`, `vanguard-news`.
    - Never invent profile data.
-5. **Run `npm run build`.** The main JS must stay under **345 kB gzip**; it's 344.2 kB now. The limit is in `scripts/size-limit.mjs`; the owner approved raising it from 340 to 345 kB.
+5. **Run `npm run build`.** The main JS must stay under **345 kB gzip**; it's 338.3 kB now. The limit is in `scripts/size-limit.mjs`; the owner approved raising it from 340 to 345 kB. Since round 321 the build minifies with terser (2 compress passes, `vite.config.js`; a build-only dev dependency), which saved 6.7 kB over esbuild.
 6. **Smoke-test the built game** (`build-preview`, port 4173): Play → DEPLOY → Deploy → the timer runs → quit to the menu.
 7. **Commit and push.**
    - Message form: `Vanguard: round N - <what changed, in plain words>. Checked first: ... Tested: ... npm test 34/34; build X / 345 kB, built game runs and leaves to the menu`
@@ -106,15 +106,16 @@ At the end of each batch of 20:
 - **Settings and HUD:** HUD size and opacity settings, the HUD auto-scales on tall screens, Show footsteps (with gunfire marks), Reset to defaults.
 - **Killstreaks:** UAV, Counter-UAV, Care Package, Mortar, Airstrike, Sentry, Guided Missile, Chopper Gunner, Juggernaut, Carpet Bomber, Final Strike.
 
-## Open risks and follow-ups (as of round 320)
+## Open risks and follow-ups (as of round 340)
 
-- The host doesn't check earned killstreaks online.
+- The host checks a friend's killstreak only loosely (round 331): their best streak this match must reach its cost, or they opened a care package. It doesn't count how many times a streak was used.
+- Online friend markers (rounds 323-335) key on `NET.on && !c.bot`: a friend who leaves becomes a bot and loses them, which is intended.
 - **No TURN relay.** PeerJS's default relays (eu-0 / us-0.turn.peerjs.com) no longer resolve, so friends on strict networks (corporate, university, some mobile) can't connect at all. The join error suggests swapping who hosts or a phone hotspot. The real fix is a TURN service, which needs an account (ask the owner).
 - Online weather is fixed when the room opens: an online host's weather change applies after leaving the room (Settings says so).
 - Joining mid-match needs a bot to take over. In a No-bots room a late friend waits in the lobby (they get no snapshots) and comes in on the next Deploy or Play again. A kicked player can rejoin with the code.
-- **Network version 9** (rounds 304-316 made snapshots, friend updates, shot events and flag/zone state whole numbers). A friend on an older page is told to reload; any new field in a message needs the same cm/milliradian encoding and a version bump.
-- Not tested across real networks this batch: all online tests were two tabs on one machine (ping 1 ms). Test on the deployed link with the owner's phone or a second network after deploying.
+- **Network version 9.** Rounds 304-316 made snapshots, friend updates, shot events and flag/zone state whole numbers. It stayed 9 in rounds 321-340: round 322's results-screen "ready" message is ignored by a host that doesn't know it, and round 336 places the help ping from positions friends already had. A friend on an older page is told to reload; any new field in a message needs the same cm/milliradian encoding and a version bump.
+- Not tested across real networks in rounds 301-340: all online tests were two tabs on one machine (ping 1 ms). Test on the deployed link with the owner's phone or a second network after deploying.
 - The host's "Leave site?" prompt only shows if the host clicked in the page since it loaded (a browser rule).
 - No prone; no destructible glass (windows are merged decoration).
 - A bot-only Capture the Flag balance test never got a result (the hidden test browser was too slow).
-- **Size budget: 344.2 of 345 kB (0.8 kB left).** The next batch has room for only a few tiny changes; ask the owner before raising it again, or look for something to cut first.
+- **Size budget: 338.3 of 345 kB (6.7 kB left).** Rounds 322-339 cost under 1 kB together. Ask the owner before raising the limit again.
