@@ -12,6 +12,9 @@ import { hasReal, wearReal } from './gun-models.js';
 import { physWorld } from '../world/props.js';
 import { buildRagdoll, dropRagdoll } from '../world/ragdoll.js';
 import { torch } from '../world/maps.js';
+import { player } from '../game/characters.js';
+import { NET } from '../net/net.js';
+import { foe } from '../config/modes.js';
 const LAMP = new THREE.SpriteMaterial({ color: 0xfff1d6, map: (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, '#fff'); g.addColorStop(.25, 'rgba(255,255,255,.6)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })(), blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
 const GLINT = Object.assign(LAMP.clone(), { color: new THREE.Color(0xfff8e0), sizeAttenuation: false }); // an enemy scope aimed at you: a screen-sized flash so a far sniper still shows
 
@@ -111,7 +114,7 @@ export function poseSoldier(c, dt) {
   u.gun.position.copy(_va).addScaledVector(aim, .02 - u.kick * .05).addScaledVector(up, .06);
   u.flashT -= dt; u.muzzle.visible = u.flashT > 0;
   if (torch && c.name && !c.isPlayer) { u.lamp ??= scene.add(new THREE.Sprite(LAMP)).children.at(-1); u.lamp.visible = true; u.lamp.scale.setScalar(.6); u.lamp.position.copy(u.gun.position).addScaledVector(aim, u.gun.userData.len); } // Night: their flashlights glow too (they see yours); c.name: only real soldiers, not the menu operator or the podium poses
-  const gl = c.name && !c.isPlayer && (c.wid === 'dmr' || c.wid === 'sr') && c.target?.isPlayer && Math.sin(match.time * 5) > -.2; // scope glint: a bot sniper on you flashes, blinking so it reads as a lens, not a lamp
+  const gl = c.name && !c.isPlayer && (c.wid === 'dmr' || c.wid === 'sr') && (NET.client ? foe(c, player) && player.alive && _ax.copy(aim).setY(0).normalize().dot(_vb.subVectors(player.pos, c.pos).setY(0).normalize()) > .995 : c.target?.isPlayer) && Math.sin(match.time * 5) > -.2; // scope glint: a bot sniper on you flashes, blinking so it reads as a lens, not a lamp · on a friend's game (no bot AI there) the scope pointing at you within ~6°
   if (gl || u.glint) { u.glint ??= scene.add(new THREE.Sprite(GLINT)).children.at(-1); u.glint.visible = !!gl; u.glint.scale.setScalar(.055); u.glint.position.copy(u.gun.position).addScaledVector(aim, u.gun.userData.len * .45).addScaledVector(up, .07); }
   if (u.muzzle.visible) { u.muzzle.position.copy(u.gun.position).addScaledVector(aim, u.gun.userData.len - .08); u.muzzle.quaternion.copy(u.gun.quaternion); popFlash(u.muzzle, u.flashK, u.flashQ); }
   // support hand on the handguard, elbow down and out
