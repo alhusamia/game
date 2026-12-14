@@ -1,9 +1,8 @@
 // Real gun models (Sketchfab, CC BY — authors credited on the deploy screen), loaded once and fitted onto each weapon's rig:
 // turned barrel-forward, scaled to real length, placed by its own measured muzzle and bore, moving parts (magazine, bolt / slide) mapped.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { A } from './scene.js';
+import { A, loadGLB } from './scene.js';
 
 // rot: Euler (x, y, z) that turns the model barrel-forward (-z) and top-up (+y); len: real overall length (m);
 // hide: parts that aren't the gun (display props, scopes we replace); mag / ch: the node or bone that is the magazine / bolt-charging handle;
@@ -20,7 +19,7 @@ export const GUNS = {
   pistol: { file: 'pistol', rot: [0, -Math.PI / 2, 0], len: .216, hide: [], ch: 'joint_slide_02', top: .003 },
 };
 const loaded = {};
-export const gunsReady = Promise.all(Object.entries(GUNS).map(([id, c]) => new GLTFLoader().loadAsync(A[`models/guns/${c.file}/scene.glb`]).then(g => { loaded[id] = g.scene; }).catch(() => {})));
+export const gunsReady = Promise.all(Object.entries(GUNS).map(([id, c]) => loadGLB(A[`models/guns/${c.file}/scene.glb`]).then(g => { loaded[id] = g.scene; }).catch(() => {})));
 export const hasReal = id => !!loaded[id];
 // skins (per class): a real model's furniture (the tan / olive pixels of its texture, found by hue) recoloured, its shading and wear kept; metal untouched.
 // One colour, or several laid out as a camouflage pattern. Worn by one copy of the gun (its own material), so bots keep the factory finish.

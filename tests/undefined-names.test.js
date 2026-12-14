@@ -11,7 +11,7 @@ import { parseAst } from 'rollup/parseAst';
 const GLOBALS = new Set(`globalThis window self document navigator location history screen localStorage sessionStorage indexedDB caches crypto
   performance console alert confirm prompt open close setTimeout clearTimeout setInterval clearInterval requestAnimationFrame cancelAnimationFrame
   queueMicrotask structuredClone atob btoa fetch addEventListener removeEventListener dispatchEvent getComputedStyle matchMedia scrollTo
-  innerWidth innerHeight devicePixelRatio visualViewport URL URLSearchParams Blob File FileReader FormData Response Request Headers AbortController
+  innerWidth innerHeight devicePixelRatio visualViewport URL URLSearchParams Blob File FileReader FormData Response DecompressionStream Request Headers AbortController
   Image Audio AudioContext OfflineAudioContext AudioBuffer HTMLElement HTMLCanvasElement HTMLInputElement HTMLTextAreaElement Element Node
   Event KeyboardEvent MouseEvent PointerEvent CustomEvent MutationObserver ResizeObserver IntersectionObserver ImageData OffscreenCanvas
   createImageBitmap DOMParser XMLHttpRequest WebSocket RTCPeerConnection Worker TextDecoder TextEncoder WebAssembly

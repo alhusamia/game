@@ -26,12 +26,21 @@ camera.rotation.order = 'YXZ';
 export const hipVfov = () => 2 * Math.atan(Math.tan(S.fov * DEG / 2) / camera.aspect) / DEG;
 // real HDR sky photo (Poly Haven, CC0) is the background AND lights the scene; the sun light is aimed from the photo's sun
 export const A = new Proxy({}, { get: (_, k) => `${import.meta.env.BASE_URL}assets/${k}` });
+// .glb / .hdr also ship gzipped (scripts/gzip-assets.mjs): the Cloudflare host sends them uncompressed (~2x the bytes). The built game fetches the .gz and unpacks it here; anything odd → the plain file
+async function unz(url) {
+  if (!import.meta.env.PROD || typeof DecompressionStream === 'undefined') return url;
+  try { const r = await fetch(url + '.gz'), b = r.ok && await r.blob(), m = b && new Uint8Array(await b.slice(0, 2).arrayBuffer());
+    const head = m && String.fromCharCode(...m); // gzip bytes; or the file itself when the host already unpacked it (Content-Encoding), a glTF ('gl') or an HDR ('#?')
+    return head === '\x1f\x8b' ? URL.createObjectURL(await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).blob()) : head === 'gl' || head === '#?' ? URL.createObjectURL(b) : url; } catch { return url; }
+}
+const viaUnz = async (url, load) => { const u = await unz(url); try { return await load(u); } finally { if (u !== url) URL.revokeObjectURL(u); } };
+export const loadGLB = url => viaUnz(url, u => new GLTFLoader().setResourcePath(url.replace(/[^/]*$/, '')).loadAsync(u)); // (textures next to the model: found from the real folder, not the blob)
 export const sun = new THREE.DirectionalLight(0xffe4c4, 2.4);
 sun.position.set(-40, 50, 30); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -.0002; sun.shadow.normalBias = .03;
 scene.add(new THREE.HemisphereLight(0xe8eef5, 0x8a7a66, .55)); // warm bounce so shade reads soft, not muddy
 export let envTex = null;
 export const assetsReady = Promise.all([
-  new RGBELoader().setDataType(THREE.FloatType).loadAsync(A['sky/sky_2k.hdr']).then(hdr => {
+  viaUnz(A['sky/sky_2k.hdr'], u => new RGBELoader().setDataType(THREE.FloatType).loadAsync(u)).then(hdr => {
     hdr.mapping = THREE.EquirectangularReflectionMapping; envTex = hdr;
     scene.background = hdr; scene.environment = hdr; // (intensities: set per map, world/maps.js)
     const { width: Wd, height: Ht, data } = hdr.image; let best = 0, bi = 0;
@@ -39,8 +48,8 @@ export const assetsReady = Promise.all([
     const u = (bi % Wd + .5) / Wd, v = 1 - (Math.floor(bi / Wd) + .5) / Ht, lat = (v - .5) * Math.PI, lon = (u - .5) * 2 * Math.PI;
     sun.position.set(Math.cos(lon) * Math.cos(lat), Math.max(Math.sin(lat), .45), Math.sin(lon) * Math.cos(lat)).normalize().multiplyScalar(90); // keep shadows short enough to read
   }),
-  new GLTFLoader().loadAsync(A['models/operator/Swat.glb']).then(g => { soldierGLTF = g; }), // "S.W.A.T. Operator" (Mateusz Woliński, CC BY), refit to the game's mixamo skeleton
-  new GLTFLoader().loadAsync(A['models/operator/clips.glb']).then(g => { soldierClips = g.animations; }), // its Idle / Walk / Run (the game's mixamo clips, fitted to its legs: only the hips move, ×0.9)
+  loadGLB(A['models/operator/Swat.glb']).then(g => { soldierGLTF = g; }), // "S.W.A.T. Operator" (Mateusz Woliński, CC BY), refit to the game's mixamo skeleton
+  loadGLB(A['models/operator/clips.glb']).then(g => { soldierClips = g.animations; }), // its Idle / Walk / Run (the game's mixamo clips, fitted to its legs: only the hips move, ×0.9)
 ]);
 export let soldierGLTF = null, soldierClips = null;
 Object.assign(sun.shadow.camera, { left: -52, right: 52, top: 52, bottom: -52, near: 1, far: 200 }); // (big maps widen this: world/maps.js)

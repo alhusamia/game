@@ -1,8 +1,7 @@
 // First-person arms (Sketchfab "First Person arms", DJMaesen, CC BY): a real skinned, textured arm mesh (sleeves, fingerless gloves).
 // Every frame both hands are put on the gun with two-bone IK (shoulder → elbow → wrist), turned to grip it, fingers closed round it.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { A } from './scene.js';
+import { A, loadGLB } from './scene.js';
 
 export const arms = { root: null, R: null, L: null }, SHOULDER = new THREE.Vector3(.07, -.29, -.33); // (shifted right with the lower CS-style hold: the support forearm rises from the bottom of the view, not across it from the left edge) (forward of and below the eye: a viewmodel cheat, still off screen; far enough forward that the support arm bends to reach a rifle handguard instead of stretching straight past the camera) // shoulder midpoint in camera space
 const SHOULDER_NEAR = new THREE.Vector3(0, -.2, -.2); // the pistol sits 35 cm out: from further forward the support arm would come in from the side instead of wrapping the grip
@@ -18,7 +17,7 @@ function side(g, s) { // one arm's bones (shoulder → elbow → wrist, the hand
   return b;
 }
 const REACH = .8, HAND = .18, BEND = new THREE.Vector3(-1, 0, 0); // BEND: the finger joints' closing axis in this rig; // shoulder-to-wrist reach (m; a viewmodel stretch, ~1.3x real, so the support hand gets to the handguard) and wrist-to-fingertip
-export const armsReady = new GLTFLoader().loadAsync(A['models/guns/arms/scene.glb']).then(gl => {
+export const armsReady = loadGLB(A['models/guns/arms/scene.glb']).then(gl => {
   const g = gl.scene; g.traverse(o => { if (o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = false; } });
   g.updateMatrixWorld(true); const raw = side(g, 'R'); g.scale.setScalar(REACH / (raw.upLen + raw.foreLen)); g.updateMatrixWorld(true);
   arms.R = side(g, 'R'); arms.L = side(g, 'L'); g.visible = false;
