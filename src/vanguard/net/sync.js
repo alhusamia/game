@@ -59,7 +59,8 @@ export function leaveRoom() { if (NET.client) send({ t: 'bye' }); else broadcast
 const WX = Object.fromEntries(WXK.map(k => [k, !!S[k]])); // the weather this page's world was built with
 const lobbyMsg = () => ({ t: 'lobby', chat: LOBBY.chat, players: LOBBY.players, teams: LOBBY.teams, bots: LOBBY.bots, busy: LOBBY.started, mode: MODE_ID, map: MAP_ID, diff: S.diff, wx: WX });
 export function kickPlayer(pid) { if (!NET.host || LOBBY.started || pid === 'host') return; send({ t: 'bad', why: 'The host removed you from the room.' }, pid); const c = NET.conns.get(pid); NET.conns.delete(pid); NET.onPeerLeft(pid); setTimeout(() => c?.close(), 300); } // host, in the lobby: their game shows the reason and leaves (they can join again with the code)
-const say = (n, s) => { LOBBY.chat = [...LOBBY.chat, { n, s }].slice(-6); broadcast(lobbyMsg()); changed(); }, saidAt = new Map();
+const flagChat = c => { if (document.hidden && c) document.title = `● ${c.n}: ${c.s}`; }; // a lobby line while you're in another tab
+const say = (n, s) => { LOBBY.chat = [...LOBBY.chat, { n, s }].slice(-6); broadcast(lobbyMsg()); changed(); flagChat({ n, s }); }, saidAt = new Map();
 export function lobbySay(s) { s = s.trim().slice(0, 80); if (!s || LOBBY.started) return; if (NET.host) say(myName(), s); else if (NET.client) send({ t: 'say', s }); } // lobby text chat: the host relays every line to everyone
 export function setReady(on) { if (NET.client) send({ t: 'ready', on }); }
 export function setOption(k, v) { LOBBY[k] = v; broadcast(lobbyMsg()); changed(); }
@@ -211,6 +212,7 @@ function clientMsg(m) {
   if (m.t === 'bad') { LOBBY.msg = m.why; LOBBY.err = true; reset(); ownWeather(); changed(); }
   else if (m.t === 'closed') { reset(); LOBBY.players = []; LOBBY.started = false; LOBBY.msg = 'The host closed the room.'; LOBBY.err = true; restoreOffline(); changed(); hostGone(); }
   else if (m.t === 'lobby') {
+    const c = Array.isArray(m.chat) && m.chat.at(-1), was = LOBBY.chat.at(-1); if (c && (c.n !== was?.n || c.s !== was?.s)) flagChat({ n: String(c.n), s: String(c.s) });
     Object.assign(LOBBY, { players: m.players, teams: m.teams, bots: m.bots, chat: Array.isArray(m.chat) ? m.chat.slice(-6) : [], msg: m.busy && !LOBBY.started ? 'A match is on: you join the next one when the host starts it.' : '', err: false });
     if (!MAPS[m.map] || !MODES[m.mode]) { LOBBY.msg = 'Your game is a different version from the host’s. Both reload the page, then join again.'; LOBBY.err = true; reset(); restoreOffline(); changed(); return; } // (an old tab can't load a newer map: reloading into it would loop)
     const wxOff = m.wx && !MAPS[m.map].indoor && WXK.some(k => !!m.wx[k] !== WX[k]); if (wxOff) sessionStorage.setItem(HOST_WX, JSON.stringify(Object.fromEntries(WXK.map(k => [k, !!m.wx[k]])))); // the host's weather too (an older host sends none)
