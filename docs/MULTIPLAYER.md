@@ -12,8 +12,8 @@ Play online with up to 6 friends, for free, while the game stays a static site o
 ## How it works
 
 - **One player's browser hosts.** Friends connect to it directly, browser to browser, over WebRTC. The free public PeerJS broker only introduces the browsers, and no game server exists. Cost: €0.
-- **Each player simulates their own soldier**, exactly as in single-player, so moving and shooting feel instant. Each player sends their state 30×/s.
-- **The host is the referee** for health, damage, kills, respawns, bots, score, clock and flags. It sends a snapshot 20×/s with every character, plus events: hurt, kill, spawn, shot and grenade.
+- **Each player simulates their own soldier**, exactly as in single-player, so moving and shooting feel instant. Each player sends their state 30×/s (65 bytes: positions in whole cm, angles in milliradians).
+- **The host is the referee** for health, damage, kills, respawns, bots, score, clock and flags. It sends a snapshot 20×/s with every character (whole cm and milliradians, about 7.7 KB/s upload for one friend), plus events: hurt, kill, spawn, shot and grenade. Friends waiting in the lobby get no snapshots. The network version is 8; a friend on an older page is told to reload.
 - **Hits are claims that the host checks.** A friend's hit is a claim ("I hit player 4 in the head for 38"). The host rejects claims where the shooter or target is dead, the target is the shooter, the target is a teammate, or the range is over 160 m. It also clamps the damage. This suits friends, not strangers.
 - **Others' grenades are visual only** on each screen; the damage comes from the thrower's side through the host.
 - **Disconnects:** both sides send a heartbeat every 2 s. After 10 s of silence the connection counts as gone.
@@ -33,12 +33,13 @@ XP, levels and unlocks stay on each player's own machine.
 ## Not in this version
 
 - **Killstreaks** all work online. The host does the damage for strikes, sentries and the guided missile; a chopper gunner's shots are hit claims like any other shot.
-- **A friend who leaves mid-match** turns into a bot. **Joining mid-match** works: a friend who opens the link while a match runs takes over a bot (their own soldier, score kept, if they dropped out). A room with no bots refuses until the match ends.
+- **A friend who leaves mid-match** turns into a bot. **Joining mid-match** works: a friend who opens the link while a match runs takes over a bot (their own soldier, score kept, if they dropped out). In a room with no bots they wait in the lobby ("A match is on: you join the next one"), the host's kill feed says they are waiting, and they come in on the next Deploy or Play again. Anyone in the match can copy the invite link from the pause menu.
 - **Everyone plays in the host's weather.** A friend's game reloads into it, like it does for the map; their own setting comes back when they leave.
-- **A hidden host tab keeps the match running** (a worker timer drives the game while the browser gives the tab no frames).
+- **A hidden tab keeps the match running**, for the host and for friends (a worker timer drives the game while the browser gives the tab no frames). A hidden tab's title shows who joined ("● 2 in room · Vanguard") and new lobby chat ("● Ana: ready?").
 - **Connection trouble** shows on a friend's screen after 1.5 s without updates from the host, and "no signal" on the host's scoreboard for a friend; the heartbeat drops a player after 10 s.
 - **Typed chat**: Enter in an online match.
-- **If the host leaves,** the match ends for everyone, with a message.
+- **If the host leaves,** the match ends for everyone, with a message. The scoreboard tags the host HOST.
+- **Records** mark online matches (History and the menu's Last match line), and Copy result names the friends: "… · online with Bo, Ana · …".
 - **No relay server.** PeerJS 1.5.5 lists eu-0 / us-0.turn.peerjs.com as TURN relays, but those names no longer resolve (checked 2026-12-14), so there is no fallback. Some strict networks (corporate, university, some mobile) block direct connections; the joiner then sees "Could not reach that room", which suggests swapping who hosts or another network. The real fix is a TURN service, which needs an account.
 - **The host's connection matters.** Everyone plays through it.
 - **The pause menu does not pause online.** The match keeps running.
