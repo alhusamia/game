@@ -13,7 +13,7 @@ import { addPing, match, view } from '../core/state.js';
 import { V3, clamp, pick } from '../core/util.js';
 import { chars, makeChar, player } from '../game/characters.js';
 import { CLASSES, classWeapon } from '../game/loadout.js';
-import { CHAT, damage, endMatch, hurtFeedback, kill, leftNote, showChat } from '../game/match.js';
+import { CHAT, damage, endMatch, hurtFeedback, inNote, kill, leftNote, showChat } from '../game/match.js';
 import { ksEvent, ksHost } from '../game/killstreaks.js';
 import { FLAGS, HILL, HILLS, kcEvent, sdEvent, sdSnap, sdSync, setFlag, setHill } from '../game/modes.js';
 import { k as held } from '../input/input.js';
@@ -173,7 +173,7 @@ function hostMsg(m, pid) {
   else if (m.t === 'ready') { const p = LOBBY.players.find(x => x.pid === pid); if (p && !LOBBY.started) { p.ready = !!m.on; broadcast(lobbyMsg()); changed(); } } // a friend's Ready button (an older host ignores it)
   else if (m.t === 'st' && c) { // their own game moves them; the host keeps the latest
     if (c.net.n !== undefined && m.n !== c.net.n) return; // (sent before their game heard of this life's spawn: it would drag them back to where they died)
-    c.net.tgt.set(...m.p); c.net.have = true; c.vel.set(m.v[0], 0, m.v[1]); c.yaw = m.yaw; c.pitch = m.pitch; c.h = m.h; c.sprinting = !!m.sp; c.aimHold = !m.sp; c.useKey = m.e === 1;
+    if (!c.net.have && match.state === 'live') inNote(c); c.net.tgt.set(...m.p); c.net.have = true; c.vel.set(m.v[0], 0, m.v[1]); c.yaw = m.yaw; c.pitch = m.pitch; c.h = m.h; c.sprinting = !!m.sp; c.aimHold = !m.sp; c.useKey = m.e === 1;
     if (m.wid && WEAPONS[m.wid] && (m.wid !== c.wid || (m.sk || '') !== (c.sk || ''))) setGun(c, m.wid, m.sk);
   } else if (m.t === 'fx' && c && vec(m.e, 3) && !tooSoon(c, 'fxAt', .04)) { shotFx(c, m.e); queue({ t: 'shot', c: c.nid, e: m.e }); } // (finite numbers, at most 25 shots a second)
   else if (m.t === 'ks' && c) ksHost(m, c); // a friend used a killstreak

@@ -140,6 +140,7 @@ export const CHAT = ['Need help', 'Enemy here', 'On my way', 'Nice shot']; // qu
 function feedNote(c, text) { // a line about someone in the kill feed, for 5 s
   const el = document.createElement('div'); el.className = 'kf'; el.innerHTML = `<span class="${c.team ? 'tb' : 'ta'}">${esc(c.name)}</span><span class="w">${text}</span>`;
   $('feed').prepend(el); while ($('feed').children.length > 4) $('feed').lastChild.remove(); setTimeout(() => el.style.opacity = '0', 4600); setTimeout(() => el.remove(), 5000); }
+export const inNote = c => feedNote(c, 'is in · finished loading'); // online, host: a friend whose game loaded after the countdown
 export function leftNote(c) { feedNote(c, 'left · a bot takes over'); c.name += ' (bot)'; } // online: a friend left mid-match; their soldier is now a bot
 export function showChat(by, i, text = CHAT[i]) { // a teammate's (or your) quick chat line, in the kill feed
   if (!by.isPlayer && view.muted.has(by.name)) return; // muted (pause menu)
