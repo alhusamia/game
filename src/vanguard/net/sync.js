@@ -13,7 +13,7 @@ import { addPing, match, view } from '../core/state.js';
 import { V3, clamp, pick } from '../core/util.js';
 import { chars, makeChar, player } from '../game/characters.js';
 import { CLASSES, classWeapon } from '../game/loadout.js';
-import { CHAT, damage, endMatch, hurtFeedback, inNote, kill, leftNote, showChat } from '../game/match.js';
+import { CHAT, damage, endMatch, hurtFeedback, inNote, joinNote, kill, leftNote, showChat } from '../game/match.js';
 import { ksEvent, ksHost } from '../game/killstreaks.js';
 import { FLAGS, HILL, HILLS, kcEvent, sdEvent, sdSnap, sdSync, setFlag, setHill } from '../game/modes.js';
 import { k as held } from '../input/input.js';
@@ -163,12 +163,22 @@ NET.onPeerLeft = pid => { // host: a friend closed their game; mid-match their s
 NET.onHostLost = () => { LOBBY.players = []; LOBBY.started = false; LOBBY.msg = 'The host left, so the match ended.'; LOBBY.err = true; restoreOffline(); changed(); hostGone(); };
 let hostGone = () => {}; export const setHostGone = f => { hostGone = f; };
 
+function lateJoin(m, pid) { // a friend joining a match in progress takes over a bot: their own soldier if they dropped out, else one on the side with fewer people
+  const name = String(m.name || 'Player').slice(0, 16), people = t => chars.filter(x => !x.bot && x.team === t).length;
+  const c = chars.find(x => x.bot && x.name === name + ' (bot)') || chars.filter(x => x.bot).sort((a, b) => people(a.team) - people(b.team))[0];
+  if (!c) return send({ t: 'bad', why: 'That match has already started and has no bot to take over. Ask the host to let you in after it ends.' }, pid);
+  if (c.name !== name + ' (bot)') c.kills = c.deaths = c.assists = 0; // (a bot's score isn't theirs; their own soldier keeps its score)
+  Object.assign(c, { bot: false, remote: pid, aimHold: true, name, target: null, net: { tgt: new V3(), have: false } });
+  LOBBY.players.push({ pid, name, lvl: Math.min(999, Math.max(0, m.lvl | 0)) || undefined, t: c.team }); broadcast(lobbyMsg()); changed(); // (their game first loads the host's map and weather, if it must)
+  send({ t: 'start', roster: chars.map(x => ({ nid: x.nid, name: x.isPlayer ? LOBBY.players[0]?.name : x.name, team: x.team, pid: x.isPlayer ? 'host' : x.remote, bot: x.bot, wid: x.isPlayer ? myWid() : x.wid })), you: pid, mode: MODE_ID, map: MAP_ID, diff: S.diff }, pid);
+  spawn(c); joinNote(c); queue({ t: 'joined', by: c.nid, name });
+}
 function hostMsg(m, pid) {
   const c = chars.find(x => x.remote === pid);
   if (m.t === 'hello') {
     if (m.v !== PROTOCOL) return send({ t: 'bad', why: 'Your game is a different version from the host’s. Both reload the page and try again.' }, pid);
-    if (LOBBY.started) return send({ t: 'bad', why: 'That match has already started. Ask the host to let you in after it ends.' }, pid);
     if (LOBBY.players.length >= MAX_PLAYERS) return send({ t: 'bad', why: `The room is full (${MAX_PLAYERS} players).` }, pid);
+    if (LOBBY.started) return lateJoin(m, pid);
     LOBBY.players.push({ pid, name: String(m.name || 'Player').slice(0, 16), lvl: Math.min(999, Math.max(0, m.lvl | 0)) || undefined }); broadcast(lobbyMsg()); changed(); // lvl: their level, shown in the list (an older game sends none)
   } else if (m.t === 'bye') { NET.conns.get(pid)?.close(); }
   else if (m.t === 'say') { const p = LOBBY.players.find(x => x.pid === pid), s = String(m.s || '').trim().slice(0, 80); if (p && s && !LOBBY.started && Date.now() - (saidAt.get(pid) || 0) > 500) { saidAt.set(pid, Date.now()); say(p.name, s); } } // (one line per half second each)
@@ -242,6 +252,7 @@ function event(ev) { // host events, replayed on a friend's game
   } else if (ev.t === 'shot') { const c = byNid(ev.c); if (c && c !== player) shotFx(c, ev.e); }
   else if (ev.t === 'sd') sdEvent(ev, byNid);
   else if (ev.t === 'left') { const c = byNid(ev.by); if (c && c !== player && !c.name.endsWith(' (bot)')) { c.bot = true; leftNote(c); } }
+  else if (ev.t === 'joined') { const c = byNid(ev.by); if (c && c !== player && typeof ev.name === 'string') { c.name = ev.name.slice(0, 16); c.bot = false; joinNote(c); } } // a friend joined the match in progress
   else if (ev.t === 'msg') { const by = byNid(ev.by); if (by && by !== player && typeof ev.s === 'string') showChat(by, 0, ev.s.slice(0, 80)); }
   else if (ev.t === 'chat') { const by = byNid(ev.by); if (by && by !== player && by.team === player.team && Number.isInteger(ev.i) && CHAT[ev.i]) showChat(by, ev.i); }
   else if (ev.t === 'spray') { const by = byNid(ev.by); if (by && by !== player && Array.isArray(ev.p) && ev.p.length === 6) sprayIn(ev, by); }
