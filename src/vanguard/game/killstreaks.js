@@ -127,6 +127,8 @@ const callBanner = (id, by) => { const n = STREAKS[id].name.toUpperCase(); banne
 const fin = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite);
 export function ksHost(m, c) { // host: a friend used a streak (their game counted it from the host's kills)
   if (!c || !c.alive) return;
+  const sid = { strike: m.id, call: m.id, crate: 'care' }[m.k] ?? m.k; // which streak this is (missile: its impact)
+  if (STREAKS[sid] && (c.best ?? 0) < STREAKS[sid].kills - 1) { if (!(c.kc > 0 && ['uav', 'mortar', 'air'].includes(sid))) return; c.kc--; } // shortcut: checks the friend reached that streak once this match (-1: Hardline) or opened a crate, not how many times they used it
   if (m.k === 'uav') callUAV(c.team, c);
   else if (m.k === 'cuav') callCUAV(c.team, c);
   else if (m.k === 'jugg') c.jugg = true;
@@ -135,7 +137,7 @@ export function ksHost(m, c) { // host: a friend used a streak (their game count
   else if (m.k === 'sentry' && fin(m.p, 3) && Number.isFinite(m.y) && c.pos.distanceTo(new V3(...m.p)) < 4) placeSentry(c, new V3(...m.p), m.y);
   else if (m.k === 'missile' && fin(m.p, 3)) { const at = new V3(clamp(m.p[0], -BOUNDS.w / 2, BOUNDS.w / 2), clamp(m.p[1], 0, 100), clamp(m.p[2], -BOUNDS.d / 2, BOUNDS.d / 2)); explode(at, c, MISSILE); queue({ t: 'ks', k: 'boom', p: [at.x, at.y, at.z].map(r3), by: c.nid }); }
   else if (m.k === 'call' && (m.id === 'missile' || m.id === 'chopper')) { callBanner(m.id, c); queue({ t: 'ks', k: 'call', id: m.id, by: c.nid }); }
-  else if (m.k === 'open') { const cr = KS.crates.find(x => x.id === m.id && x.owner === c); if (cr) { removeCrate(cr); queue({ t: 'ks', k: 'open', id: cr.id }); } }
+  else if (m.k === 'open') { const cr = KS.crates.find(x => x.id === m.id && x.owner === c); if (cr) { removeCrate(cr); c.kc = (c.kc || 0) + 1; queue({ t: 'ks', k: 'open', id: cr.id }); } } // kc: a crate's streak the friend may now use
 }
 export function ksEvent(ev, byNid) { // a friend: what the host started
   const by = byNid(ev.by);
