@@ -121,7 +121,7 @@ export function netTick(h) {
   if (NET.client) { sendT = 1 / 30; const P = player;
     send({ t: 'st', p: [P.pos.x, P.pos.y, P.pos.z].map(cm), v: [P.vel.x, P.vel.z].map(cm), yaw: Math.round(P.yaw * 1000), pitch: Math.round(P.pitch * 1000), h: cm(P.h), wid: myWid(), sk: mySkin(), sp: P.sprinting ? 1 : 0, e: held('KeyE') ? 1 : 0, n: lifeN }); return; } // (e: holding the plant / defuse key)
   sendT = 1 / 20;
-  toPlayers({ t: 'snap', st: match.state, tl: Math.round(match.timeLeft), ot: match.overtime ? 1 : 0, sc: match.score, fl: FLAGS.map(f => [f.owner, f.capTeam, r3(f.prog)]), hl: HILLS.length ? [HILL.i, r3(HILL.t)] : undefined, sd: sdSnap(),
+  toPlayers({ t: 'snap', st: match.state, tl: Math.round(match.timeLeft), ot: match.overtime ? 1 : 0, sc: match.score, fl: FLAGS.map(f => [f.owner, f.capTeam, cm(f.prog)]), hl: HILLS.length ? [HILL.i, cm(HILL.t)] : undefined, sd: sdSnap(),
     ch: chars.map(c => [c.nid, cm(c.pos.x), cm(c.pos.y), cm(c.pos.z), Math.round(c.yaw * 1000), Math.round(c.pitch * 1000), cm(c.h), c.alive ? 1 : 0, Math.round(c.hp), cm(c.vel.x), cm(c.vel.z), c.isPlayer ? myWid() : c.G?.id || c.wid, c.sprinting ? 1 : 0, c.kills, c.deaths, c.assists, c.isPlayer ? mySkin() : c.sk || '', c.caps, c.tags, c.denies, c.reloadT > 0 ? 1 : 0]),
     ev: Q.splice(0) });
 }
@@ -226,8 +226,8 @@ function applySnap(m) {
   const was = hostSt; hostSt = m.st;
   match.timeLeft = m.tl; match.score = m.sc; match.overtime = !!m.ot; // (before the state: the end screen judges the final score)
   if (m.st && match.state !== m.st && match.state !== 'loading' && !(m.st === 'live' && match.state === 'countdown')) { if (m.st === 'ending' && match.state === 'live') endMatch(); else if (m.st === 'live') match.state = 'live'; else if (m.st === 'countdown' && match.state === 'live' && was === 'live') { /* only the host going live → countdown (S&D's next round), not its match-start countdown running a moment behind this game's */ match.state = 'countdown'; match.countdown = 3.999; match.lastCount = 4; } } // (S&D: the next round's countdown) · not while this game still loads: jumping it to 'live' skipped its own startMatch, so a slow friend never spawned (no gun, camera on the floor)
-  if (m.hl) setHill(...m.hl); // Hardpoint: the live zone first, so its state lands on it
-  m.fl?.forEach(([o, ct, p], i) => FLAGS[i] && setFlag(FLAGS[i], o, ct, p));
+  if (m.hl) setHill(m.hl[0], m.hl[1] / 100); // Hardpoint: the live zone first, so its state lands on it
+  m.fl?.forEach(([o, ct, p], i) => FLAGS[i] && setFlag(FLAGS[i], o, ct, p / 100)); // (progress in %, the zone's clock in centiseconds: whole numbers pack small)
   for (const ev of m.ev || []) event(ev);
   sdSync(m.sd, byNid); // (after the events: a defuse's snip needs the bomb still there)
   for (const [nid, X, Y, Z, YW, PT, H, alive, hp, VX, VZ, wid, sp, k, d, a, sk = '', cp = 0, tg = 0, dn = 0, rl = 0] of m.ch) {
