@@ -150,6 +150,7 @@ th{font-size:12px;font-weight:550;letter-spacing:.06em;color:var(--text-tertiary
 th:first-child,td:first-child{text-align:left}
 td{padding:6px 8px;text-align:right;border-top:1px solid var(--border-subtle)}
 tr.me td{background:var(--accent-soft)}
+tr.dead td{opacity:.45} /* scoreboard: dead right now (waiting to respawn, or out for the S&D round) */
 .bot{font-size:10px;color:var(--text-tertiary);border:1px solid var(--border-default);border-radius:4px;padding:0 4px;margin-left:6px;letter-spacing:.06em}
 .bot.mvp{color:var(--amber);border-color:var(--amber)} /* the results card's match MVP */
 #death{position:absolute;left:50%;top:58%;transform:translateX(-50%);text-align:center;background:rgba(11,13,16,.75);border:1px solid var(--border-subtle);border-radius:var(--r-lg);padding:16px 24px}
