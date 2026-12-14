@@ -52,7 +52,8 @@ const LONG_SPRINT = [-.15, .35, .55], PISTOL_SPRINT = [.3, .1, .2]; // sprint ca
 const DYN = { scale: 1, max: Math.min(devicePixelRatio, 1.5), ema: 16, t: 0, gfx: S.gfx };
 function adaptRes(dt) {
   DYN.ema += (dt * 1000 - DYN.ema) * .05; if ((DYN.t += dt) < 1) return; DYN.t = 0;
-  $('fps').hidden = !S.fps && !S.clock; $('fps').textContent = [S.fps && `${Math.round(1000 / DYN.ema)} FPS` + (NET.client && NET.ping != null ? ` · ${NET.ping} ms` : ''), S.clock && new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })].filter(Boolean).join(' · '); // Settings → FPS counter (updated once a second)
+  const lag = !S.fps && NET.client && NET.ping >= 150; // online: a high ping shows even with the FPS counter off
+  $('fps').classList.toggle('lag', lag); $('fps').hidden = !S.fps && !S.clock && !lag; $('fps').textContent = [S.fps && `${Math.round(1000 / DYN.ema)} FPS` + (NET.client && NET.ping != null ? ` · ${NET.ping} ms` : ''), lag && `High ping · ${NET.ping} ms`, S.clock && new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })].filter(Boolean).join(' · '); // Settings → FPS counter (updated once a second)
   if (S.gfx && DYN.scale <= .55 && DYN.ema > 22) { S.gfx = false; saveS(); banner('RUNNING SLOW · HIGH QUALITY GRAPHICS OFF'); sun.shadow.mapSize.setScalar(2048); sun.shadow.map?.dispose(); sun.shadow.map = null; } // (and the low-graphics shadow map, 4x fewer pixels) // still slow at the lowest resolution: drop AO + bloom (they also draw the scene a second time); Settings turns it back on
   const s = clamp(DYN.ema > 22 ? DYN.scale - .1 : DYN.ema < 17.5 ? DYN.scale + .05 : DYN.scale, .55, 1);
   if (Math.abs(s - DYN.scale) < .01 && DYN.gfx === S.gfx) return;
