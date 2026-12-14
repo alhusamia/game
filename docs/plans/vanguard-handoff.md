@@ -6,7 +6,7 @@ Read this first when continuing Vanguard on a new machine. It holds the working 
 
 1. Clone the repo: `git clone https://github.com/alhusamia/game.git`, then `cd game && npm install`.
 2. Sign in to GitHub on the new machine (`gh auth login`), so pushes and `gh run list` work.
-3. Run `npm run dev` for the dev server (vanguard.html) and `npm test` for the tests (34 pass as of round 260). `npm run build` builds the game and checks the size budget.
+3. Run `npm run dev` for the dev server (vanguard.html) and `npm test` for the tests (34 pass as of round 280). `npm run build` builds the game and checks the size budget.
 4. `.claude/launch.json` has two servers, `games` (Vite dev, port 5173) and `build-preview` (vite preview, port 4173).
 5. Claude's memory notes don't travel with the repo (they live in `~/.claude/projects/...`). Their content is copied into "Rules" and "Testing tricks" below. Ask Claude to save them as memory again on the new laptop if you want.
 
@@ -34,7 +34,7 @@ Read this first when continuing Vanguard on a new machine. It holds the working 
 
 ## The working loop (rounds)
 
-Work goes in numbered "rounds", one small feature or fix each, run back to back without asking between rounds. The last round is 260. The owner asks for batches ("continue with round 261-280").
+Work goes in numbered "rounds", one small feature or fix each, run back to back without asking between rounds. The last round is 280. The owner asks for batches ("continue with round 261-280").
 
 For each round:
 
@@ -54,7 +54,7 @@ For each round:
 At the end of each batch of 20:
 - Add loading tips (the `TIPS` array in `ui/screens.js`, appended at the end).
 - Replace the 6 `<li>` items in `<ul class="news">` in `vanguard.html`.
-- Bump `const NEWS = '260'` in `ui/screens.js` to the new round number, so What's new shows as unread.
+- Bump `const NEWS = '280'` in `ui/screens.js` to the new round number, so What's new shows as unread.
 - Report what was done, what was skipped, and the risks, then wait for the owner to deploy.
 
 ## Rules the owner has set
@@ -105,12 +105,11 @@ At the end of each batch of 20:
 - **Settings and HUD:** HUD size and opacity settings, the HUD auto-scales on tall screens, Show footsteps (with gunfire marks), Reset to defaults.
 - **Killstreaks:** UAV, Counter-UAV, Care Package, Mortar, Airstrike, Sentry, Guided Missile, Chopper Gunner, Juggernaut, Carpet Bomber, Final Strike.
 
-## Open risks and follow-ups (as of round 260)
+## Open risks and follow-ups (as of round 280)
 
 - The host doesn't check earned killstreaks online.
 - Online weather changes only apply after leaving the room.
-- The enemy scope glint and the bots' help calls only run offline or on the host.
-- The 2× zoom is unavailable if weapon swap is rebound away from the mouse wheel.
+- Online, bots only call for help to the host's team (it's the host's bots that call).
 - No prone; no destructible glass (windows are merged decoration).
 - A bot-only Capture the Flag balance test never got a result (the hidden test browser was too slow).
-- Size budget: 340.8 of 345 kB. Ask before raising it again.
+- Size budget: 342.1 of 345 kB. Ask before raising it again.
