@@ -6,7 +6,7 @@ Read this first when continuing Vanguard on a new machine. It holds the working 
 
 1. Clone the repo: `git clone https://github.com/alhusamia/game.git`, then `cd game && npm install`.
 2. Sign in to GitHub on the new machine (`gh auth login`), so pushes and `gh run list` work.
-3. Run `npm run dev` for the dev server (vanguard.html) and `npm test` for the tests (34 pass as of round 280). `npm run build` builds the game and checks the size budget.
+3. Run `npm run dev` for the dev server (vanguard.html) and `npm test` for the tests (34 pass as of round 300). `npm run build` builds the game and checks the size budget.
 4. `.claude/launch.json` has two servers, `games` (Vite dev, port 5173) and `build-preview` (vite preview, port 4173).
 5. Claude's memory notes don't travel with the repo (they live in `~/.claude/projects/...`). Their content is copied into "Rules" and "Testing tricks" below. Ask Claude to save them as memory again on the new laptop if you want.
 
@@ -34,7 +34,7 @@ Read this first when continuing Vanguard on a new machine. It holds the working 
 
 ## The working loop (rounds)
 
-Work goes in numbered "rounds", one small feature or fix each, run back to back without asking between rounds. The last round is 280. The owner asks for batches ("continue with round 261-280").
+Work goes in numbered "rounds", one small feature or fix each, run back to back without asking between rounds. The last round is 300. The owner asks for batches ("continue with round 281-300").
 
 For each round:
 
@@ -54,7 +54,7 @@ For each round:
 At the end of each batch of 20:
 - Add loading tips (the `TIPS` array in `ui/screens.js`, appended at the end).
 - Replace the 6 `<li>` items in `<ul class="news">` in `vanguard.html`.
-- Bump `const NEWS = '280'` in `ui/screens.js` to the new round number, so What's new shows as unread.
+- Bump `const NEWS = '300'` in `ui/screens.js` to the new round number, so What's new shows as unread.
 - Report what was done, what was skipped, and the risks, then wait for the owner to deploy.
 
 ## Rules the owner has set
@@ -105,11 +105,13 @@ At the end of each batch of 20:
 - **Settings and HUD:** HUD size and opacity settings, the HUD auto-scales on tall screens, Show footsteps (with gunfire marks), Reset to defaults.
 - **Killstreaks:** UAV, Counter-UAV, Care Package, Mortar, Airstrike, Sentry, Guided Missile, Chopper Gunner, Juggernaut, Carpet Bomber, Final Strike.
 
-## Open risks and follow-ups (as of round 280)
+## Open risks and follow-ups (as of round 300)
 
 - The host doesn't check earned killstreaks online.
-- Online weather changes only apply after leaving the room.
-- Online, bots only call for help to the host's team (it's the host's bots that call).
+- **No TURN relay.** PeerJS's default relays (eu-0 / us-0.turn.peerjs.com) no longer resolve, so friends on strict networks (corporate, university, some mobile) can't connect at all. The join error suggests swapping who hosts or a phone hotspot. The real fix is a TURN service, which needs an account (ask the owner).
+- Online weather is fixed when the room opens: an online host's weather change applies after leaving the room (Settings says so).
+- Joining mid-match needs a bot to take over; a room with No bots refuses late joiners until the match ends. A kicked player can rejoin with the code.
+- The host's "Leave site?" prompt only shows if the host clicked in the page since it loaded (a browser rule).
 - No prone; no destructible glass (windows are merged decoration).
 - A bot-only Capture the Flag balance test never got a result (the hidden test browser was too slow).
-- Size budget: 342.1 of 345 kB. Ask before raising it again.
+- Size budget: 343.6 of 345 kB (1.4 kB left). Ask before raising it again.
