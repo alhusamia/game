@@ -130,12 +130,14 @@ export function updateHUD(dt) {
   for (const c of chars) {
     if (c.isPlayer) continue;
     let t = chev.get(c); if (!t) { t = { el: document.createElement('i'), a: 0 }; t.el.className = 'chev'; $('nums').append(t.el); chev.set(c, t); }
-    const on = P.alive && c.alive && !foe(c, P) && c.pos.distanceTo(P.pos) < 60;
+    const pal = NET.on && !c.bot; // online: a friend, not a bot (green, named, any range, kept on screen)
+    const on = P.alive && c.alive && !foe(c, P) && (pal || c.pos.distanceTo(P.pos) < 60);
     const top = c.mesh?.visible && c.mesh.userData.B.HeadTop_End; // the model's real head top (crouching, leaning); else standing height
     t.a = clamp(t.a + (on ? dt : -dt) / .2, 0, 1); (top ? _p.setFromMatrixPosition(top.matrixWorld) : _p.set(c.pos.x, c.pos.y + c.h, c.pos.z)).project(camera);
-    const vis = t.a > 0 && _p.z < 1; t.el.style.display = vis ? 'block' : 'none';
-    const pal = NET.on && !c.bot; // online: a friend, not a bot (green, named at any range)
-    if (vis) { t.el.classList.toggle('pal', pal); if (pal) t.el.style.setProperty('--hp', `${Math.round(c.hp)}%`); t.el.dataset.n = S.mateNames !== false && (pal || c.pos.distanceTo(P.pos) < 25) ? c.name : ''; t.el.style.opacity = op(t.a); t.el.style.transform = `translate(${((_p.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - _p.y) / 2 * innerHeight - 12).toFixed(1)}px) translate(-50%,-100%)`; } // (a teammate's name shows over the chevron when close)
+    let sx = (_p.x + 1) / 2 * innerWidth, sy = (1 - _p.y) / 2 * innerHeight - 12;
+    if (pal && (_p.z > 1 || sx < 40 || sx > innerWidth - 40 || sy < 50 || sy > innerHeight - 120)) { if (_p.z > 1) { sx = innerWidth - sx; sy = innerHeight - 120; } sx = clamp(sx, 40, innerWidth - 40); sy = clamp(sy, 50, innerHeight - 120); } // a friend off-screen or behind you: their chevron waits at the edge on their side
+    const vis = t.a > 0 && (_p.z < 1 || pal); t.el.style.display = vis ? 'block' : 'none';
+    if (vis) { t.el.classList.toggle('pal', pal); if (pal) t.el.style.setProperty('--hp', `${Math.round(c.hp)}%`); t.el.dataset.n = S.mateNames !== false && (pal || c.pos.distanceTo(P.pos) < 25) ? c.name : ''; t.el.style.opacity = op(t.a); t.el.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-100%)`; } // (a teammate's name shows over the chevron when close)
   }
   for (const [c, t] of chev) if (!chars.includes(c)) { t.el.remove(); chev.delete(c); } // players who left, last match's bots
   for (const p of view.pings) { if (view.muted.has(p.by.name) && !p.by.isPlayer || p.help && p.by === P) continue; // pings in the world: a yellow diamond and the distance over the spot (kept on screen)
