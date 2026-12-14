@@ -15,6 +15,7 @@ const fillPings = () => { for (const s of document.querySelectorAll('#online [da
 setInterval(() => { if (NET.on) fillPings(); }, 2000);
 const invite = () => `${location.origin}${location.pathname}?join=${NET.code}`;
 $('pInvite').onclick = async () => { SND.click(); try { await navigator.clipboard.writeText(invite()); $('pInvite').textContent = 'Invite link copied'; } catch { $('pInvite').textContent = invite(); } setTimeout(() => $('pInvite').textContent = 'Copy invite link', 3000); }; // pause menu, online: invite a friend mid-match (anyone in the room can)
+let lastCode = ''; // the room code you last tried or were in: kept in the Join box after an error or when the room ends
 export function renderOnline() {
   const el = $('online'); if (!el) return; const said = $('netSay'), draft = said?.value || '', typing = said && document.activeElement === said; // (the lobby re-renders on every update: keep a half-typed chat line)
   const note = LOBBY.msg ? `<p class="net-msg${LOBBY.err ? ' err' : ''}" role="status">${esc(LOBBY.msg)}</p>` : '';
@@ -23,13 +24,13 @@ export function renderOnline() {
     el.innerHTML = `<h2 class="roll-h">Play with friends</h2>
       <div class="net-row"><label class="net-k" for="netName">Your name</label><input id="netName" class="net-in" maxlength="16" value="${esc(myName())}" autocomplete="nickname"></div>
       <div class="net-row"><button class="pen" id="netHost" ${ok ? '' : 'disabled'}>Host a match</button><span class="net-or">or</span>
-        <input id="netCode" class="net-in code" maxlength="5" placeholder="CODE" aria-label="Room code" autocapitalize="characters" spellcheck="false"><button class="pen" id="netJoin">Join</button></div>
+        <input id="netCode" class="net-in code" maxlength="5" placeholder="CODE" aria-label="Room code" autocapitalize="characters" spellcheck="false" value="${esc(lastCode)}"><button class="pen" id="netJoin">Join</button></div>
       ${ok ? '' : `<p class="net-msg">${esc(MODE.name)} is offline only: pick Team Deathmatch, Domination or Free-for-all to host.</p>`}${note}`;
     $('netName').onchange = () => setName($('netName').value);
     $('netHost').onclick = () => { SND.click(); setName($('netName').value); hostRoom(); };
-    const go = () => { const c = cleanCode($('netCode').value); if (c.length < 5) { LOBBY.msg = 'Room codes have 5 letters.'; LOBBY.err = true; return renderOnline(); } SND.click(); setName($('netName').value); LOBBY.msg = 'Connecting…'; LOBBY.err = false; renderOnline(); joinRoom(c); };
+    const go = () => { const c = lastCode = cleanCode($('netCode').value); if (c.length < 5) { LOBBY.msg = 'Room codes have 5 letters.'; LOBBY.err = true; return renderOnline(); } SND.click(); setName($('netName').value); LOBBY.msg = 'Connecting…'; LOBBY.err = false; renderOnline(); joinRoom(c); };
     $('netJoin').onclick = go; $('netCode').onkeydown = e => { if (e.key === 'Enter') go(); };
-  } else {
+  } else { if (NET.client && NET.code) lastCode = NET.code;
     const me = LOBBY.players.find(p => p.pid === NET.myPid), friends = LOBBY.players.filter(p => p.pid !== 'host'), nReady = friends.filter(p => p.ready).length;
     const coop = LOBBY.teams === 'coop' && !FFA, list = LOBBY.players.map((p, i) => `<li><span class="net-n">${i + 1}</span>${esc(p.name)}${coop || FFA ? '' : ` <button class="net-team t${p.t ?? i % 2}" data-team="${i}"${NET.host && !LOBBY.started ? ` title="Move to the other team"` : ' disabled'}>${p.t ?? i % 2 ? 'Orange' : 'Blue'}</button>`}${Number.isInteger(p.lvl) ? ` <span class="net-lv">Lv ${p.lvl}</span>` : ''}${(NET.host && p.pid !== 'host') || (NET.client && p.pid === NET.myPid) ? ` <span class="net-lv" data-ms="${esc(p.pid)}"></span>` : ''}${p.pid === 'host' ? ' <em>host</em>' : ''}${p.pid === NET.myPid && NET.client ? ' <em>you</em>' : ''}${p.ready ? ' <em class="net-ok">ready</em>' : ''}${NET.host && !LOBBY.started && p.pid !== 'host' ? ` <button class="net-kick" data-kick="${esc(p.pid)}" aria-label="Remove ${esc(p.name)}">remove</button>` : ''}</li>`).join('');
     el.innerHTML = `<h2 class="roll-h">Play with friends</h2>
