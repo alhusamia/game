@@ -63,7 +63,7 @@ export function showPanel(id) {
   panel = id; for (const p of document.querySelectorAll('.m-panel')) p.hidden = p.id !== id;
   for (const b of document.querySelectorAll('#deploy [data-go]')) b.setAttribute('aria-current', b.dataset.go === id);
   if (id === 'pNew') { localStorage.setItem('vanguard-news', NEWS); $('newLink').textContent = 'What\'s new'; }
-  if (id === 'pInfo') $('ctrlKeys').innerHTML = '<b>Mouse</b> look · ' + ACTIONS.map(a => `<b>${shownKey(a)}</b> ${a.label}`).join(' · ') + ' · <b>Esc</b> pause · <b>F2</b> screenshot<br><span class="sm">Your keys: change any of them in Settings → Controls</span>'; // the player's own bindings
+  if (id === 'pInfo') $('ctrlKeys').innerHTML = '<b>Mouse</b> look · ' + ACTIONS.map(a => `<b>${shownKey(a)}</b> ${a.label}`).join(' · ') + ' · <b>Enter</b> chat (online match) · <b>Esc</b> pause · <b>F2</b> screenshot<br><span class="sm">Your keys: change any of them in Settings → Controls</span>'; // the player's own bindings
   if (id === 'pRec') { // records: your profile, personal bests, the drill and the duel (all kept in this browser)
     const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '-';
     const ch = dailyFor(dayNum()), dl = prof.daily?.day === dayNum() ? prof.daily : { n: 0 };
