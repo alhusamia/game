@@ -97,7 +97,7 @@ input:focus-visible{outline:none;box-shadow:var(--glow-focus)}
 .kf .w{color:var(--text-tertiary);margin:0 6px;font-size:11px;letter-spacing:.06em}
 .kf .wi{height:15px;max-width:64px;vertical-align:-3px;opacity:.85}
 .kf .hs{width:13px;height:13px;margin-left:5px;vertical-align:-2px;color:var(--amber)}
-.kf .me{text-decoration:underline;text-underline-offset:3px}
+.kf .me{text-decoration:underline;text-underline-offset:3px}.kf .pal::before{content:'●';color:#4FD18B;margin-right:3px} /* online: a friend (as their green chevron) */
 #health{position:absolute;left:24px;bottom:24px;width:96px;height:96px}
 #health svg{width:100%;height:100%}
 #hpNum{position:absolute;inset:0;display:grid;place-items:center;font-size:24px;font-weight:700}
