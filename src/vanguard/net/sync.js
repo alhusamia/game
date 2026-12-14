@@ -178,7 +178,7 @@ function hostMsg(m, pid) {
   if (m.t === 'hello') {
     if (m.v !== PROTOCOL) return send({ t: 'bad', why: 'Your game is a different version from the host’s. Both reload the page and try again.' }, pid);
     if (LOBBY.players.length >= MAX_PLAYERS) return send({ t: 'bad', why: `The room is full (${MAX_PLAYERS} players).` }, pid);
-    if (LOBBY.started) return lateJoin(m, pid);
+    if (LOBBY.started && (match.state === 'live' || match.state === 'countdown')) return lateJoin(m, pid); // (on the results screen they join the room, and Play again brings them in)
     LOBBY.players.push({ pid, name: String(m.name || 'Player').slice(0, 16), lvl: Math.min(999, Math.max(0, m.lvl | 0)) || undefined }); broadcast(lobbyMsg()); changed(); // lvl: their level, shown in the list (an older game sends none)
   } else if (m.t === 'bye') { NET.conns.get(pid)?.close(); }
   else if (m.t === 'say') { const p = LOBBY.players.find(x => x.pid === pid), s = String(m.s || '').trim().slice(0, 80); if (p && s && !LOBBY.started && Date.now() - (saidAt.get(pid) || 0) > 500) { saidAt.set(pid, Date.now()); say(p.name, s); } } // (one line per half second each)
