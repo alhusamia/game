@@ -39,7 +39,7 @@ XP, levels and unlocks stay on each player's own machine.
 - **Connection trouble** shows on a friend's screen after 1.5 s without updates from the host, and "no signal" on the host's scoreboard for a friend; the heartbeat drops a player after 10 s.
 - **Typed chat**: Enter in an online match.
 - **If the host leaves,** the match ends for everyone, with a message.
-- **Relay:** PeerJS falls back to its free public TURN relay (eu-0 / us-0.turn.peerjs.com) when a direct connection fails. It's shared and not guaranteed; if strict networks (corporate, university, some mobile) still see "Could not reach that room", a dedicated TURN service is the fix, which needs an account.
+- **No relay server.** PeerJS 1.5.5 lists eu-0 / us-0.turn.peerjs.com as TURN relays, but those names no longer resolve (checked 2026-12-14), so there is no fallback. Some strict networks (corporate, university, some mobile) block direct connections; the joiner then sees "Could not reach that room", which suggests swapping who hosts or another network. The real fix is a TURN service, which needs an account.
 - **The host's connection matters.** Everyone plays through it.
 - **The pause menu does not pause online.** The match keeps running.
 

@@ -69,7 +69,7 @@ export function reset() { // leave: close every connection and the broker regist
 export function brokerError(e) { // the PeerJS error types worth explaining to a player
   const t = e?.type || e?.message;
   return t === 'peer-unavailable' ? 'No room with that code. Check it with your friend.'
-    : t === 'timeout' ? 'Could not reach that room. Your network may block direct connections.'
+    : t === 'timeout' ? 'Could not reach that room. Your network may block direct connections: try having the other person host, or another network (a phone hotspot often works).'
     : t === 'network' || t === 'server-error' || t === 'socket-error' ? 'The connection service is unreachable. Check your internet and try again.'
     : t === 'browser-incompatible' ? 'This browser cannot make direct connections. Try Chrome, Edge or Firefox.'
     : 'Connection failed. Try again.';
