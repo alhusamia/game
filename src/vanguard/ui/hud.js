@@ -155,7 +155,7 @@ export function updateHUD(dt) {
     const hostile = foe(c, P), near = has('tracker') && hostile && c.pos.distanceTo(P.pos) < KSR.trackerRange && Math.hypot(c.vel.x, c.vel.z) > 1, spot = has('spotter') && hostile && match.time - (c.spotT ?? -9) < 3;
     if (hostile && match.time - c.firedT > 1.5 && !uav && !near && !spot && !((g => g >= 0 && g < 1.5)(match.time - (c.litT ?? -9)))) continue; // (g >= 0: a flash from the last match doesn't count)
     mm.globalAlpha = hostile && !uav && match.time - c.firedT > 1.5 ? .55 : 1;
-    mm.fillStyle = hostile ? '#EF4444' : '#4F9DFF'; mm.beginPath(); mm.arc(mx(c.pos.x), mz(c.pos.z), 2.5, 0, 7); mm.fill(); mm.globalAlpha = 1;
+    mm.fillStyle = hostile ? '#EF4444' : NET.on && !c.bot ? '#4FD18B' : '#4F9DFF'; mm.beginPath(); mm.arc(mx(c.pos.x), mz(c.pos.z), hostile || c.bot || !NET.on ? 2.5 : 3.5, 0, 7); mm.fill(); mm.globalAlpha = 1;
   }
   if (P.alive && !view.wasAlive) view.nemT = match.time; view.wasAlive = P.alive; const nm = match.nemesis; // for 5 s after you respawn, a ring marks whoever killed you last
   if (nm?.alive && foe(nm, P) && match.time - view.nemT < 5) { const x = mx(nm.pos.x), z = mz(nm.pos.z); mm.strokeStyle = mm.fillStyle = '#EF4444'; mm.lineWidth = 1.5; mm.beginPath(); mm.arc(x, z, 5 + Math.sin(match.time * 8), 0, 7); mm.stroke(); mm.beginPath(); mm.arc(x, z, 2.5, 0, 7); mm.fill(); }
