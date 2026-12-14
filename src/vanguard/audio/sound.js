@@ -22,7 +22,7 @@ verb.connect(openIR).connect(openG).connect(verbOut); verb.connect(roomIR); room
   for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
   openIR.buffer = b; }
 // outdoor impulse: Cthonophonic "Canyon Soundings", Site E Wide (KVR, CC0), folded to stereo and cut to 2 s
-fetch(A['sounds/reverb/ir-canyon.flac']).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { openIR.buffer = b; }).catch(() => {});
+fetch(A['sounds/reverb/ir-canyon.flac'], { priority: 'low' }).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { openIR.buffer = b; }).catch(() => {});
 roomIR.buffer = smallRoom(AC.sampleRate);
 export function smallRoom(sr, rt60 = .45) { // generated small-room impulse: a few early reflections off near walls, then a dense tail that loses its highs as it decays
   const len = Math.floor(sr * rt60 * 1.1), b = AC.createBuffer(2, len, sr);
@@ -49,7 +49,7 @@ export function setMuffle(k) { // 0 = clear … 1 = near death: the world's soun
 // quieter and dull (through the walls); your own unsuppressed shots dip it for a moment (duckAmbience).
 const ambIn = AC.createGain(), ambLp = AC.createBiquadFilter(), amb = AC.createGain(); amb.gain.value = 0; ambLp.frequency.value = 20000;
 ambIn.connect(ambLp).connect(amb).connect(muffle); // (not sfx: the indoor room reverb would wash it)
-fetch(A['sounds/ambience/city-wind.flac']).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { const s = AC.createBufferSource(); s.buffer = b; s.loop = true; s.connect(ambIn); s.start(); }).catch(() => {});
+fetch(A['sounds/ambience/city-wind.flac'], { priority: 'low' }).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { const s = AC.createBufferSource(); s.buffer = b; s.loop = true; s.connect(ambIn); s.start(); }).catch(() => {});
 export const rainLoop = () => { const b = AC.createBuffer(1, AC.sampleRate * 3, AC.sampleRate), d = b.getChannelData(0), s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; s.buffer = b; s.loop = true; f.type = 'bandpass'; f.frequency.value = 2200; f.Q.value = .5; g.gain.value = .3; s.connect(f).connect(g).connect(ambIn); s.start(); }; // Rain: a steady hiss on the ambience bus (fades with it, dull indoors)
 let ambOn = false; const AMB = .45;
 export function setAmbience(on) { if (on === ambOn) return; ambOn = on; amb.gain.cancelScheduledValues(AC.currentTime); amb.gain.setTargetAtTime(on ? AMB : 0, AC.currentTime, on ? .8 : .25); }

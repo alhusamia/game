@@ -58,7 +58,7 @@ const quietBufs = {};
 // casings (Freesound, CC0): Nox_Sound 490309 empty brass on concrete, 5 takes; rammbostein 436070 12-gauge hull on concrete
 const BRASS_DROPS = [[0, 1.25], [1.75, 2.7], [3.24, 3.95], [4.4, 5.5], [5.94, 7.05]], casing = {};
 const recordings = {}, files = {}; // id → { near, far } decoded AudioBuffers; files: one fetch per file even when guns share it
-const load = f => files[f] ||= fetch(A[`sounds/guns/${f}`]).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a));
+const load = f => files[f] ||= fetch(A[`sounds/guns/${f}`], { priority: 'low' }).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a));
 for (const [id, f] of Object.entries(RECORDED)) for (const k of ['near', 'far']) if (f[k])
   load(f[k]).then(b => { (recordings[id] ||= {})[k] = b; });
 for (const [k, r] of Object.entries(RELOAD_SRC)) load(r.file).then(b => { reloadBufs[k] = b; });
@@ -118,7 +118,7 @@ function farShot(pos, id = 'ar') {
 // SoftDistortionFX 398937 boots on a metal grate; OpenGameArt (CC0): mikeask "Steps in wood floor" (opengameart.org/node/83765).
 // Each file: single steps in 0.35 s slots, all at the same peak (wood has 7, the others 10). The surface comes from what's underfoot.
 const stepBufs = SND.steps = {}, synthStep = SND.step, synthStepAt = SND.stepAt, STEP_SLOTS = { walk: 10, run: 10, metal: 10, wood: 7 };
-for (const k of Object.keys(STEP_SLOTS)) fetch(A[`sounds/steps/steps-${k}.flac`]).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { stepBufs[k] = b; });
+for (const k of Object.keys(STEP_SLOTS)) fetch(A[`sounds/steps/steps-${k}.flac`], { priority: 'low' }).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { stepBufs[k] = b; });
 const _feet = new V3(), DOWN = new V3(0, -1, 0);
 export const underfoot = p => worldHit(_feet.set(p.x, p.y + .3, p.z), DOWN, .6)?.surf; // 'concrete' for the ground
 function footstep(pos, run, vol, opt) { // false while the files load (caller falls back to the synth step)
@@ -137,7 +137,7 @@ SND.stepAt = (pos, run) => { // an enemy: quieter and duller with distance, pann
 // [file, slot length s, hits in the file, volume, pitch]: each file holds single hits, one per slot
 const IMPACT = { concrete: ['impact-concrete.flac', .35, 8, .24, 1.35], metal: ['impact-metal.flac', .6, 8, .2, 1], wood: ['impact-wood.flac', .4, 2, .3, 1.1],
   glass: ['impact-glass.flac', 1.2, 1, .22, 1], rico: ['ricochet.flac', .42, 3, .1, 1] }, impBufs = SND.impacts = {}, synthImpact = SND.impact;
-for (const [k, [f]] of Object.entries(IMPACT)) fetch(A[`sounds/impacts/${f}`]).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { impBufs[k] = b; });
+for (const [k, [f]] of Object.entries(IMPACT)) fetch(A[`sounds/impacts/${f}`], { priority: 'low' }).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { impBufs[k] = b; });
 function impactAt(k, d, pan, vol = 1) {
   const [, slot, n, v, rate] = IMPACT[k]; sample(impBufs[k], { vol: v * vol * (1 - d / 40), from: (Math.random() * n | 0) * slot, dur: slot * .96, rate: rate * rnd(.92, 1.08),
     pan, delay: d / 343, lp: Math.max(1500, 12000 - d * 260), hp: k === 'concrete' ? 400 : 0 }); // farther = later and duller; concrete: the thud filtered off, the chip left
@@ -151,7 +151,7 @@ SND.impact = (surf, pos) => {
 // bullets passing you (Freesound, CC0): craigsmith 675946 bullets flying overhead (Hollywood mag effects), GO_s0unds123 730351 bullet fly-bys;
 // crack.flac: the sharp snaps from 730351, played on very close passes (a supersonic round cracks before it whizzes)
 const flyBufs = SND.flybys = {}; let lastWhiz = 0;
-for (const k of ['whiz', 'crack']) fetch(A[`sounds/impacts/${k}.flac`]).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { flyBufs[k] = b; });
+for (const k of ['whiz', 'crack']) fetch(A[`sounds/impacts/${k}.flac`], { priority: 'low' }).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { flyBufs[k] = b; });
 SND.whiz = (pos, miss) => { // pos: where the round passed closest, miss: how close (m)
   if (!flyBufs.whiz || AC.currentTime - lastWhiz < .09) return; lastWhiz = AC.currentTime; // a burst: not every round, or it turns to mush
   const rel = angDiff(Math.atan2(-(pos.x - camera.position.x), -(pos.z - camera.position.z)), player.yaw), pan = -Math.sin(rel) * .9, v = clamp(1 - miss / 2.5, .15, 1);
@@ -193,7 +193,7 @@ SND.grenade = (phase, pos, speed = 3) => {
 // your body (Freesound, CC0): Shamewap 389678 jump landings, boots + gear (6 takes, 0.5 s slots); trettfilms 128227 injured grunts
 // (9 takes, 0.55 s slots); JustInvoke 138481 a bullet into flesh. All peak-matched.
 const body = SND.body = {}, synthHurt = SND.hurt; let gruntAt = 0, lastGrunt = -1;
-for (const k of ['land', 'grunts', 'hit-flesh']) fetch(A[`sounds/body/${k}.flac`]).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { body[k] = b; });
+for (const k of ['land', 'grunts', 'hit-flesh']) fetch(A[`sounds/body/${k}.flac`], { priority: 'low' }).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { body[k] = b; });
 SND.land = v => { if (body.land) sample(body.land, { vol: clamp((v - 2) / 8, .25, .7), from: (Math.random() * 6 | 0) * .5, dur: .48, rate: jit(1, .04) }); }; // v: fall speed m/s (a jump lands at ~5)
 SND.hurt = () => { // the hit, and a grunt (not on every bullet of a burst)
   if (!body['hit-flesh']) return synthHurt();

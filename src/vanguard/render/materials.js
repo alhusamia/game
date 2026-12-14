@@ -5,7 +5,7 @@ import { A, renderer } from './scene.js';
 // ---------- photo-scanned PBR materials (Poly Haven, CC0): color + normal + roughness ----------
 export const ANISO = renderer.capabilities.getMaxAnisotropy(), tl = new THREE.TextureLoader();
 export function scan(id, repeat = 1) {
-  const t = k => { const x = tl.load(A[`tex/${id}_${k}.jpg`]); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = ANISO; x.repeat.setScalar(repeat); if (k === 'color') x.colorSpace = THREE.SRGBColorSpace; return x; };
+  const t = k => { const x = tl.load(A[`tex/${id}_${k}.webp`]); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = ANISO; x.repeat.setScalar(repeat); if (k === 'color') x.colorSpace = THREE.SRGBColorSpace; return x; };
   return { map: t('color'), normalMap: t('normal'), roughnessMap: t('rough') };
 }
 export const TEX = { concrete: scan('concrete_panels'), metal: scan('rusty_metal_02'), container: scan('container_side'), wood: scan('weathered_planks'),

@@ -75,7 +75,7 @@ for (const { x, z, w, d, h, surf, y0 } of dressList) {
 const LEAVES = [[15, 20, 135, 400], [168, 22, 177, 378], [368, 30, 127, 340], [528, 50, 137, 320], [710, 20, 125, 402], [15, 645, 172, 355], [220, 593, 142, 427], [432, 617, 143, 393]]; // x, y, w, h in the 1k atlas, stem at the bottom
 const leafMat = new THREE.MeshStandardMaterial({ alphaTest: .45, side: THREE.DoubleSide, roughness: .75, vertexColors: true }), leafDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaTest: .45 });
 const loadImg = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
-Promise.all([loadImg(A['tex/olive_leaves_color.jpg']), loadImg(A['tex/olive_leaves_alpha.jpg'])]).then(([col, alp]) => {
+Promise.all([loadImg(A['tex/olive_leaves_color.webp']), loadImg(A['tex/olive_leaves_alpha.webp'])]).then(([col, alp]) => {
   if (!col || !alp) { leafMat.visible = leafDepth.visible = false; console.error('olive leaf texture failed to load: trees drawn without crowns'); return; } // (untextured, the leaf cards would show as squares)
   const N = 1024, atlas = document.createElement('canvas'); atlas.width = atlas.height = N; const ag = atlas.getContext('2d', { willReadFrequently: true }); ag.drawImage(alp, 0, 0, N, N);
   const mask = ag.getImageData(0, 0, N, N).data; ag.drawImage(col, 0, 0, N, N); const px = ag.getImageData(0, 0, N, N); for (let i = 0; i < mask.length; i += 4) px.data[i + 3] = mask[i]; ag.putImageData(px, 0, 0); // RGBA leaves
@@ -129,7 +129,7 @@ for (const s of [1, -1]) {
   for (const [x, z] of [[-45, -34], [-30, -36], [-6, -35], [12, -36], [34, -35], [46, -26], [47, 4], [45, 22]]) olive(x * s * MW / 80, z * s * MD / 60, rnd(1.6, 2.1));
 }
 { const leaves = new THREE.Mesh(merged(leafGeos), leafMat); leaves.castShadow = leaves.receiveShadow = true; leaves.customDepthMaterial = leafDepth; leaves.userData.noAO = true; // leafy shadows, not rectangles
-  const bt = k => { const t = new THREE.TextureLoader().load(A[`tex/olive_bark_${k}.jpg`]); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO; if (k === 'color') t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const bt = k => { const t = new THREE.TextureLoader().load(A[`tex/olive_bark_${k}.webp`]); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO; if (k === 'color') t.colorSpace = THREE.SRGBColorSpace; return t; };
   const bark = new THREE.Mesh(merged(barkGeos), new THREE.MeshStandardMaterial({ map: bt('color'), normalMap: bt('normal'), roughness: .95 })); bark.castShadow = bark.receiveShadow = true;
   scene.add(leaves, bark); }
 for (const [surf, list] of Object.entries(geoBy)) {

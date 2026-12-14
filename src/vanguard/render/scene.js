@@ -36,7 +36,7 @@ async function unz(url) {
 const viaUnz = async (url, load) => { const u = await unz(url); try { return await load(u); } finally { if (u !== url) URL.revokeObjectURL(u); } };
 export const loadGLB = url => viaUnz(url, u => new GLTFLoader().setResourcePath(url.replace(/[^/]*$/, '')).loadAsync(u)); // (textures next to the model: found from the real folder, not the blob)
 export const sun = new THREE.DirectionalLight(0xffe4c4, 2.4);
-sun.position.set(-40, 50, 30); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -.0002; sun.shadow.normalBias = .03;
+sun.position.set(-40, 50, 30); sun.castShadow = true; sun.shadow.mapSize.setScalar(S.gfx ? 4096 : 2048); sun.shadow.bias = -.0002; sun.shadow.normalBias = .03;
 scene.add(new THREE.HemisphereLight(0xe8eef5, 0x8a7a66, .55)); // warm bounce so shade reads soft, not muddy
 export let envTex = null;
 export const assetsReady = Promise.all([
