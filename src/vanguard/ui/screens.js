@@ -177,6 +177,7 @@ function deploy() { // the deploy screen: map, the mode's rules, a tip, and the 
   $('pickKeys').textContent = NET.on ? '1 – 3 class · Q / E gun' : '1 – 3 class · Q / E gun · Enter deploy · Esc back';
   const start = () => { if (match.state !== 'loading') return; lock(); setScreen('hud'); startMatch(); }; // (offline the Deploy press is the gesture the pointer lock needs)
   if (NET.on) Promise.all([warm, wait(3000)]).then(start); // online: everyone starts together, as before (the pick is open for those 3 s)
+  if (NET.on) for (let n = 3; n > 0; n--) setTimeout(() => { if (match.state === 'loading') go.textContent = `Match starting · ${n}`; }, (3 - n) * 1000); // the 3 s to pick, counted down
   else Promise.all([warm, wait(600)]).then(() => { if (match.state !== 'loading') return; go.disabled = false; go.textContent = 'Deploy'; });
   go.onclick = () => { if (go.disabled) return; start(); };
 }
