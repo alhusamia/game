@@ -59,7 +59,7 @@ export function leaveRoom() { if (NET.client) send({ t: 'bye' }); else broadcast
 const WX = Object.fromEntries(WXK.map(k => [k, !!S[k]])); // the weather this page's world was built with
 const lobbyMsg = () => ({ t: 'lobby', chat: LOBBY.chat, players: LOBBY.players, teams: LOBBY.teams, bots: LOBBY.bots, busy: LOBBY.started, mode: MODE_ID, map: MAP_ID, diff: S.diff, wx: WX });
 export function kickPlayer(pid) { if (!NET.host || LOBBY.started || pid === 'host') return; send({ t: 'bad', why: 'The host removed you from the room.' }, pid); const c = NET.conns.get(pid); NET.conns.delete(pid); NET.onPeerLeft(pid); setTimeout(() => c?.close(), 300); } // host, in the lobby: their game shows the reason and leaves (they can join again with the code)
-const flagChat = c => { if (document.hidden && c) document.title = `● ${c.n}: ${c.s}`; }; // a lobby line while you're in another tab
+const flagChat = c => { if (document.hidden && c) document.title = `● ${c.n}: ${c.s}`; }; // a lobby or match chat line while you're in another tab
 const say = (n, s) => { LOBBY.chat = [...LOBBY.chat, { n, s }].slice(-6); broadcast(lobbyMsg()); changed(); flagChat({ n, s }); }, saidAt = new Map();
 export function lobbySay(s) { s = s.trim().slice(0, 80); if (!s || LOBBY.started) return; if (NET.host) say(myName(), s); else if (NET.client) send({ t: 'say', s }); } // lobby text chat: the host relays every line to everyone
 export function setReady(on) { if (NET.client) send({ t: 'ready', on }); }
@@ -193,7 +193,7 @@ function hostMsg(m, pid) {
     if (m.wid && WEAPONS[m.wid] && (m.wid !== c.wid || (m.sk || '') !== (c.sk || ''))) setGun(c, m.wid, m.sk);
   } else if (m.t === 'fx' && c && vec(m.e, 3) && !tooSoon(c, 'fxAt', .04)) { shotFx(c, m.e); queue({ t: 'shot', c: c.nid, e: m.e }); } // (finite numbers, at most 25 shots a second)
   else if (m.t === 'ks' && c) ksHost(m, c); // a friend used a killstreak
-  else if (m.t === 'msg' && c && typeof m.s === 'string') { const t = m.s.trim().slice(0, 80); if (!t || tooSoon(c, 'msgAt', 1)) return; showChat(c, 0, t); queue({ t: 'msg', s: t, by: c.nid }); } // a friend's typed line (at most one a second)
+  else if (m.t === 'msg' && c && typeof m.s === 'string') { const t = m.s.trim().slice(0, 80); if (!t || tooSoon(c, 'msgAt', 1)) return; showChat(c, 0, t); flagChat({ n: c.name, s: t }); queue({ t: 'msg', s: t, by: c.nid }); } // a friend's typed line (at most one a second)
   else if (m.t === 'chat' && c && CHAT[m.i] && Number.isInteger(m.i)) { if (tooSoon(c, 'chatAt', 2)) return; if (c.team === player.team) showChat(c, m.i); queue({ t: 'chat', i: m.i, by: c.nid }); if (m.i === 0 && c.alive) { addPing(c.pos.x, c.pos.z, c); view.pings.at(-1).help = true; } } // a friend's "Need help" calls a bot over too (game/bots.js)
   else if (m.t === 'spray' && c && Array.isArray(m.p) && m.p.length === 6) { if (tooSoon(c, 'sprayAt', 1)) return; const e = { t: 'spray', p: m.p.map(x => clamp(+x || 0, -500, 500)), c: SPRAY_COLS[m.c] ? m.c : 'red', by: c.nid }; sprayIn(e, c); queue(e); } // (passed on cleaned)
   else if (m.t === 'ping' && c && Array.isArray(m.p)) { if (tooSoon(c, 'pingAt', 1)) return; const p = [clamp(+m.p[0] || 0, -500, 500), clamp(+m.p[1] || 0, -500, 500)]; if (c.team === player.team) { addPing(...p, c, m.e === 1); SND.click(); } queue({ t: 'ping', p, by: c.nid, e: m.e === 1 ? 1 : 0 }); }
@@ -259,7 +259,7 @@ function event(ev) { // host events, replayed on a friend's game
   else if (ev.t === 'sd') sdEvent(ev, byNid);
   else if (ev.t === 'left') { const c = byNid(ev.by); if (c && c !== player && !c.name.endsWith(' (bot)')) { c.bot = true; leftNote(c); } }
   else if (ev.t === 'joined') { const c = byNid(ev.by); if (c && c !== player && typeof ev.name === 'string') { c.name = ev.name.slice(0, 16); c.bot = false; joinNote(c); } } // a friend joined the match in progress
-  else if (ev.t === 'msg') { const by = byNid(ev.by); if (by && by !== player && typeof ev.s === 'string') showChat(by, 0, ev.s.slice(0, 80)); }
+  else if (ev.t === 'msg') { const by = byNid(ev.by); if (by && by !== player && typeof ev.s === 'string') { showChat(by, 0, ev.s.slice(0, 80)); flagChat({ n: by.name, s: ev.s.slice(0, 80) }); } }
   else if (ev.t === 'chat') { const by = byNid(ev.by); if (by && by !== player && by.team === player.team && Number.isInteger(ev.i) && CHAT[ev.i]) showChat(by, ev.i); }
   else if (ev.t === 'spray') { const by = byNid(ev.by); if (by && by !== player && Array.isArray(ev.p) && ev.p.length === 6) sprayIn(ev, by); }
   else if (ev.t === 'ping') { const by = byNid(ev.by); if (by && by !== player && by.team === player.team && Array.isArray(ev.p)) { addPing(+ev.p[0] || 0, +ev.p[1] || 0, by, ev.e === 1); if (ev.h === 1) view.pings.at(-1).help = true; SND.click(); } } // (h: a hurt bot's call for help, green)
