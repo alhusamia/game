@@ -4,6 +4,7 @@ import { DEF, S, saveS } from '../core/settings.js';
 import { $, clamp } from '../core/util.js';
 import { ACTIONS, bindKey, keyName, refused, shownKey } from '../config/keys.js';
 import { renderClasses } from './loadout-editor.js';
+import { NET } from '../net/net.js';
 
 // settings panel (live preview, saved)
 const SET_ROWS = [
@@ -100,7 +101,7 @@ export function applyCross() { for (const id of ['minimap', 'topc', 'objs', 'fee
   document.documentElement.classList.toggle('xdot', !!S.xDot); document.documentElement.classList.toggle('xline', !!S.xOutline); document.documentElement.classList.toggle('xtee', !!S.xT); document.documentElement.classList.toggle('nohit', S.xHit === 'off'); $('xPrev')?.firstElementChild.style.setProperty('--gap', S.xGap + 'px'); if ($('xPrev')) $('xPrev').firstElementChild.style.opacity = (S.xOp ?? 100) / 100;
 }
 applyCross();
-const row = ([key, label, desc, min, max, st]) => typeof min === 'object'
+const row = ([key, label, desc, min, max, st]) => (desc = NET.on ? desc.replace('(from the next match)', NET.host ? '(after you leave the room: the match keeps the weather the room opened with)' : "(online, you play in the host's weather)") : desc, typeof min === 'object')
   ? `<label class="set"><span>${label}<span class="sm">${desc}</span></span><select data-k="${key}">${Object.entries(min).map(([v, t]) => `<option value="${v}" ${S[key] === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`
   : min === undefined
   ? `<label class="set"><span>${label}<span class="sm">${desc}</span></span><span></span><input type="checkbox" data-k="${key}" ${S[key] ? 'checked' : ''}></label>`
