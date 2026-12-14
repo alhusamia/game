@@ -118,7 +118,7 @@ export function netTick(h) {
   if (!NET.on || !LOBBY.started) return;
   sendT -= h; if (sendT > 0) return;
   if (NET.client) { sendT = 1 / 30; const P = player;
-    send({ t: 'st', p: [P.pos.x, P.pos.y, P.pos.z].map(r3), v: [P.vel.x, P.vel.z].map(r3), yaw: r3(P.yaw), pitch: r3(P.pitch), h: r3(P.h), wid: myWid(), sk: mySkin(), sp: P.sprinting ? 1 : 0, e: held('KeyE') ? 1 : 0, n: lifeN }); return; } // (e: holding the plant / defuse key)
+    send({ t: 'st', p: [P.pos.x, P.pos.y, P.pos.z].map(cm), v: [P.vel.x, P.vel.z].map(cm), yaw: Math.round(P.yaw * 1000), pitch: Math.round(P.pitch * 1000), h: cm(P.h), wid: myWid(), sk: mySkin(), sp: P.sprinting ? 1 : 0, e: held('KeyE') ? 1 : 0, n: lifeN }); return; } // (e: holding the plant / defuse key)
   sendT = 1 / 20;
   toPlayers({ t: 'snap', st: match.state, tl: Math.round(match.timeLeft), ot: match.overtime ? 1 : 0, sc: match.score, fl: FLAGS.map(f => [f.owner, f.capTeam, r3(f.prog)]), hl: HILLS.length ? [HILL.i, r3(HILL.t)] : undefined, sd: sdSnap(),
     ch: chars.map(c => [c.nid, cm(c.pos.x), cm(c.pos.y), cm(c.pos.z), Math.round(c.yaw * 1000), Math.round(c.pitch * 1000), cm(c.h), c.alive ? 1 : 0, Math.round(c.hp), cm(c.vel.x), cm(c.vel.z), c.isPlayer ? myWid() : c.G?.id || c.wid, c.sprinting ? 1 : 0, c.kills, c.deaths, c.assists, c.isPlayer ? mySkin() : c.sk || '', c.caps, c.tags, c.denies, c.reloadT > 0 ? 1 : 0]),
@@ -188,7 +188,7 @@ function hostMsg(m, pid) {
   else if (m.t === 'ready') { const p = LOBBY.players.find(x => x.pid === pid); if (p && !LOBBY.started) { p.ready = !!m.on; broadcast(lobbyMsg()); changed(); } } // a friend's Ready button (an older host ignores it)
   else if (m.t === 'st' && c) { // their own game moves them; the host keeps the latest
     if (c.net.n !== undefined && m.n !== c.net.n) return; // (sent before their game heard of this life's spawn: it would drag them back to where they died)
-    if (!c.net.have && match.state === 'live') inNote(c); c.net.tgt.set(...m.p); c.net.have = true; c.net.at = performance.now(); c.vel.set(m.v[0], 0, m.v[1]); c.yaw = m.yaw; c.pitch = m.pitch; c.h = m.h; c.sprinting = !!m.sp; c.aimHold = !m.sp; c.useKey = m.e === 1;
+    if (!c.net.have && match.state === 'live') inNote(c); c.net.tgt.set(m.p[0] / 100, m.p[1] / 100, m.p[2] / 100); c.net.have = true; c.net.at = performance.now(); c.vel.set(m.v[0] / 100, 0, m.v[1] / 100); c.yaw = m.yaw / 1000; c.pitch = m.pitch / 1000; c.h = m.h / 100; // cm and milliradians, like the snapshots c.sprinting = !!m.sp; c.aimHold = !m.sp; c.useKey = m.e === 1;
     if (m.wid && WEAPONS[m.wid] && (m.wid !== c.wid || (m.sk || '') !== (c.sk || ''))) setGun(c, m.wid, m.sk);
   } else if (m.t === 'fx' && c && vec(m.e, 3) && !tooSoon(c, 'fxAt', .04)) { shotFx(c, m.e); queue({ t: 'shot', c: c.nid, e: m.e }); } // (finite numbers, at most 25 shots a second)
   else if (m.t === 'ks' && c) ksHost(m, c); // a friend used a killstreak
