@@ -56,6 +56,7 @@ const SET_ROWS = [
   ['feedMine', 'Kill feed: only yours', 'The kill feed lists only your kills and your deaths'],
   ['feedTime', 'Kill feed time', 'How long each kill stays in the kill feed (s)', 2, 10, 1],
   ['medalPops', 'Medal pop-ups', 'Show medals (Buzzkill, No-scope, Blindside …) under the crosshair, with a chime (they count in Records either way)'],
+  ['botTalk', 'Bot chatter', 'Bots taunt you after they get you, grumble when you get them, and teammates say "Nice shot" (their calls for help stay)'],
   ['hud', 'HUD size', 'Size of the minimap, score, kill feed, health and ammo (%)', 75, 130, 5],
   ['hudOp', 'HUD opacity', 'How solid the ammo, health, score, kill feed and streak panels are (%)', 30, 100, 5],
   ['lowFx', 'Low-health effects', 'Red screen edges, muffled sound and a heartbeat when your health is low'],
