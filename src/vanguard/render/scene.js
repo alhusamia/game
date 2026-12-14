@@ -25,16 +25,20 @@ export const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 
 camera.rotation.order = 'YXZ';
 export const hipVfov = () => 2 * Math.atan(Math.tan(S.fov * DEG / 2) / camera.aspect) / DEG;
 // real HDR sky photo (Poly Haven, CC0) is the background AND lights the scene; the sun light is aimed from the photo's sun
-export const A = new Proxy({}, { get: (_, k) => `${import.meta.env.BASE_URL}assets/${k}` });
+// ?v=: the built game's asset version (vite.config.js: a hash of public/assets' file names + sizes). Assets are cached for a day, so a deploy that
+// changes them must change their URLs too, or a cached old model could ask for textures that no longer exist; a code-only deploy keeps the cache
+const AV = import.meta.env.VITE_ASSET_V ? `?v=${import.meta.env.VITE_ASSET_V}` : '';
+export const A = new Proxy({}, { get: (_, k) => `${import.meta.env.BASE_URL}assets/${k}${k.endsWith('/') ? '' : AV}` }); // (a folder key, e.g. 'fx/', stays bare)
 // .glb / .hdr also ship gzipped (scripts/gzip-assets.mjs): the Cloudflare host sends them uncompressed (~2x the bytes). The built game fetches the .gz and unpacks it here; anything odd → the plain file
 async function unz(url) {
   if (!import.meta.env.PROD || typeof DecompressionStream === 'undefined') return url;
-  try { const r = await fetch(url + '.gz'), b = r.ok && await r.blob(), m = b && new Uint8Array(await b.slice(0, 2).arrayBuffer());
+  try { const [path, q = ''] = url.split('?'), r = await fetch(`${path}.gz${q && '?' + q}`), b = r.ok && await r.blob(), m = b && new Uint8Array(await b.slice(0, 2).arrayBuffer());
     const head = m && String.fromCharCode(...m); // gzip bytes; or the file itself when the host already unpacked it (Content-Encoding), a glTF ('gl') or an HDR ('#?')
     return head === '\x1f\x8b' ? URL.createObjectURL(await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).blob()) : head === 'gl' || head === '#?' ? URL.createObjectURL(b) : url; } catch { return url; }
 }
 const viaUnz = async (url, load) => { const u = await unz(url); try { return await load(u); } finally { if (u !== url) URL.revokeObjectURL(u); } };
-export const loadGLB = url => viaUnz(url, u => new GLTFLoader().setResourcePath(url.replace(/[^/]*$/, '')).loadAsync(u)); // (textures next to the model: found from the real folder, not the blob)
+const glbFiles = new THREE.LoadingManager(); glbFiles.setURLModifier(u => AV && !/^(blob|data):|\?/.test(u) ? u + AV : u); // a model's own texture files get the version too
+export const loadGLB = url => viaUnz(url, u => new GLTFLoader(glbFiles).setResourcePath(url.split('?')[0].replace(/[^/]*$/, '')).loadAsync(u)); // (textures next to the model: found from the real folder, not the blob)
 export const sun = new THREE.DirectionalLight(0xffe4c4, 2.4);
 sun.position.set(-40, 50, 30); sun.castShadow = true; sun.shadow.mapSize.setScalar(S.gfx ? 4096 : 2048); sun.shadow.bias = -.0002; sun.shadow.normalBias = .03;
 scene.add(new THREE.HemisphereLight(0xe8eef5, 0x8a7a66, .55)); // warm bounce so shade reads soft, not muddy

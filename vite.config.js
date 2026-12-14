@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 
 // dev server only: bake-map.html (src/vanguard/dev/bake-map.js) posts a model map's baked collision / spawns / flags here → src/vanguard/world/mapdata/<name>.json
 const saveBake = { name: 'save-map-bake', configureServer(server) {
@@ -16,8 +17,13 @@ const saveBake = { name: 'save-map-bake', configureServer(server) {
   });
 } };
 
+// the built game's asset version (render/scene.js, A): changes only when a file in public/assets is added, removed or resized
+const files = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? files(`${d}/${e.name}`) : [`${d}/${e.name}:${fs.statSync(`${d}/${e.name}`).size}`]);
+const assetV = () => createHash('sha1').update(files('public/assets').sort().join('\n')).digest('hex').slice(0, 8);
+
 // the game page, plus index.html sending the site root to it
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  define: command === 'build' ? { 'import.meta.env.VITE_ASSET_V': JSON.stringify(assetV()) } : {},
   plugins: [saveBake],
   base: './', // built files work from any folder or host
   server: { port: 5173, strictPort: true }, // fixed port = saved progress (localStorage) stays put between runs
@@ -26,4 +32,4 @@ export default defineConfig({
     target: 'es2022', assetsDir: 'build', chunkSizeWarningLimit: 1100, // one page: three.js (~580 kB), PeerJS (~100 kB) and the game share one bundle
     rollupOptions: { input: { index: 'index.html', vanguard: 'vanguard.html' } },
   },
-});
+}));
