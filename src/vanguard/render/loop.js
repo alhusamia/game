@@ -217,4 +217,5 @@ const frame = () => {
   updateHUD(dt);
 };
 renderer.setAnimationLoop(frame);
+let bgTick = null; document.addEventListener('visibilitychange', () => { bgTick?.terminate(); bgTick = null; if (document.hidden && NET.host) { bgTick = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 33)']))); bgTick.onmessage = frame; } }); // online host: a hidden tab gets no animation frames, which froze the match for every friend; a worker's timer isn't slowed, so the game keeps running
 if (import.meta.env.DEV) window.__frame = frame; // dev: step frames by hand when the browser has stopped animating a hidden page
