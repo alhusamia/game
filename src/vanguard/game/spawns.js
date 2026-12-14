@@ -40,6 +40,7 @@ function spawnScore(sp, me, list, now) {
   if (!FFA) {
     side = sp.home === me.team ? .12 : sp.home === -1 ? .04 : -.4;                                   // never the enemy's home edge
     team = friends.some(f => f.pos.distanceTo(sp) < 14) && near > 15 ? .12 : 0;                      // spawn with your squad, behind the line
+    if (team && !me.bot && friends.some(f => !f.bot && f.pos.distanceTo(sp) < 14)) team = .25;       // online: a human regroups with a human friend
   }
   const reused = now - (sp.usedT ?? -99) < 4 ? -.2 : 0;
   return { score: dist * .5 - seen * .35 + recent * .15 + side + team + reused, near, seen };
