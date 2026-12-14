@@ -121,6 +121,7 @@ export function netTick(h) {
   if (NET.client) { sendT = 1 / 30; const P = player;
     send({ t: 'st', p: [P.pos.x, P.pos.y, P.pos.z].map(cm), v: [P.vel.x, P.vel.z].map(cm), yaw: Math.round(P.yaw * 1000), pitch: Math.round(P.pitch * 1000), h: cm(P.h), wid: myWid(), sk: mySkin(), sp: P.sprinting ? 1 : 0, e: held('KeyE') ? 1 : 0, n: lifeN }); return; } // (e: holding the plant / defuse key)
   sendT = 1 / 20;
+  for (const c of chars) if (c.remote && !c.bot && c.net.have) { const gap = performance.now() - c.net.at; if (gap > 3000) { if (!c.net.noted) showChat(c, 0, 'has connection trouble'); c.net.noted = true; } else if (gap < 1500) c.net.noted = false; } // the host hears it without holding the scoreboard (once per stall)
   toPlayers({ t: 'snap', st: match.state, tl: Math.round(match.timeLeft), ot: match.overtime ? 1 : 0, sc: match.score, fl: FLAGS.map(f => [f.owner, f.capTeam, cm(f.prog)]), hl: HILLS.length ? [HILL.i, cm(HILL.t)] : undefined, sd: sdSnap(),
     ch: chars.map(c => [c.nid, cm(c.pos.x), cm(c.pos.y), cm(c.pos.z), Math.round(c.yaw * 1000), Math.round(c.pitch * 1000), cm(c.h), c.alive ? 1 : 0, Math.round(c.hp), cm(c.vel.x), cm(c.vel.z), c.isPlayer ? myWid() : c.G?.id || c.wid, c.sprinting ? 1 : 0, c.kills, c.deaths, c.assists, c.isPlayer ? mySkin() : c.sk || '', c.caps, c.tags, c.denies, c.reloadT > 0 ? 1 : 0]),
     ev: Q.splice(0) });
