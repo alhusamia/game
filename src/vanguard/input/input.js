@@ -66,7 +66,7 @@ $('resume').onclick = () => { if (locked()) return unpause(); resuming = true; l
 document.addEventListener('pointerlockchange', () => { if (locked() && resuming) unpause(); });
 const confirmed = (b, ask) => { if (b.dataset.armed) return true; const was = b.textContent; b.dataset.armed = 1; b.textContent = ask; setTimeout(() => { delete b.dataset.armed; b.textContent = was; }, 3000); return false; }; // a second click within 3 s: a stray click doesn't throw the match away
 $('restart').onclick = () => { if (NET.on || !confirmed($('restart'), 'Click again to restart')) return; leave(); $('deployBtn').onclick(); }; // offline: leave without recording it, then deploy again (same map, mode and class)
-$('quit').onclick = () => { if (confirmed($('quit'), 'Click again to leave')) leave(); };
+$('quit').onclick = () => { if (confirmed($('quit'), NET.host && NET.conns.size ? 'Click again: this ends the match for everyone' : 'Click again to leave')) leave(); };
 const leave = () => { if (view.photo) photo(false); if (NET.on) leaveRoom(); $('pause').classList.add('hidden'); match.paused = false; resetStreaks(); if (view.playerBody) view.playerBody.visible = false; player.mesh = null; toDeploy(); };
 $('pSet').onclick = () => openSettings();
 const photo = on => { view.photo = on ? { pos: camera.position.clone(), yaw: camera.rotation.y, pitch: camera.rotation.x } : null; $('pause').classList.toggle('hidden', on); $('photoHint').classList.toggle('hidden', !on); document.body.classList.toggle('photo', on); }; // a free camera over the paused match (offline)
