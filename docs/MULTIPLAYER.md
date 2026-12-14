@@ -12,8 +12,8 @@ Play online with up to 6 friends, for free, while the game stays a static site o
 ## How it works
 
 - **One player's browser hosts.** Friends connect to it directly, browser to browser, over WebRTC. The free public PeerJS broker only introduces the browsers, and no game server exists. Cost: €0.
-- **Each player simulates their own soldier**, exactly as in single-player, so moving and shooting feel instant. Each player sends their state 30×/s (65 bytes: positions in whole cm, angles in milliradians).
-- **The host is the referee** for health, damage, kills, respawns, bots, score, clock and flags. It sends a snapshot 20×/s with every character (whole cm and milliradians, about 7.7 KB/s upload for one friend), plus events: hurt, kill, spawn, shot and grenade. Friends waiting in the lobby get no snapshots. The network version is 8; a friend on an older page is told to reload.
+- **Each player simulates their own soldier**, exactly as in single-player, so moving and shooting feel instant. Each player sends their state 30×/s (65 bytes: positions in whole cm, angles in milliradians; shot end points in whole cm too).
+- **The host is the referee** for health, damage, kills, respawns, bots, score, clock and flags. It sends a snapshot 20×/s with every character (whole cm and milliradians, about 7.7 KB/s upload for one friend), plus events: hurt, kill, spawn, shot and grenade. Friends waiting in the lobby get no snapshots. The network version is 9; a friend on an older page is told to reload.
 - **Hits are claims that the host checks.** A friend's hit is a claim ("I hit player 4 in the head for 38"). The host rejects claims where the shooter or target is dead, the target is the shooter, the target is a teammate, or the range is over 160 m. It also clamps the damage. This suits friends, not strangers.
 - **Others' grenades are visual only** on each screen; the damage comes from the thrower's side through the host.
 - **Disconnects:** both sides send a heartbeat every 2 s. After 10 s of silence the connection counts as gone.

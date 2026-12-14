@@ -135,7 +135,7 @@ export function netHit(t, amount, head, src, at, dir, part) { // friend: a claim
   send({ t: 'hit', v: t.nid, a: Math.round(amount), h: head ? 1 : 0, s: src || 0, b: at ? [at.x, at.y, at.z].map(r3) : 0, d: dir ? [r3(dir.x), r3(dir.z)] : 0, p: part || 0 }); }
 const vec = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite) ? a : null; // a peer's numbers: only finite ones reach the physics
 export function netShot(c, end) { // a shot was fired here: everyone else draws its muzzle flash, tracer and sound
-  if (!NET.on || !LOBBY.started) return; const e = [r3(end.x), r3(end.y), r3(end.z)];
+  if (!NET.on || !LOBBY.started) return; const e = [end.x, end.y, end.z].map(cm); // whole cm: 3 bytes a number on the wire instead of 9
   if (NET.client) send({ t: 'fx', e }); else queue({ t: 'shot', c: c.nid, e });
 }
 export function netSpray(at, n) { if (!NET.on || !LOBBY.started) return; const m = { t: 'spray', p: [r3(at.x), r3(at.y), r3(at.z), r3(n.x), r3(n.y), r3(n.z)], c: S.sprayCol, by: player.nid }; if (NET.client) send(m); else queue(m); } // everyone sees your tag
@@ -148,7 +148,7 @@ const nadeFuse = m => m.k === 'smoke' || m.k === 'stun' || m.k === 'gas' ? SMOKE
 export function netNade(o, v, k = 'frag', by = player, f) { if (!NET.on || !LOBBY.started) return; const m = { t: 'nade', o: o.toArray().map(r3), v: v.toArray().map(r3), by: by.nid, k, f: f == null ? undefined : r3(f) }; if (NET.client) send(m); else queue(m); } // f: fuse left (a cooked frag)
 function shotFx(c, end) { // someone else's shot, drawn here (like a bot's: render only)
   if (!c || !c.alive) return; const u = c.mesh?.userData, G2 = c.G || WEAPONS.ar, gf = GFX[G2.id] || GFX.ar;
-  const o = new V3(c.pos.x, c.pos.y + c.h - .12, c.pos.z), e = new V3(...end), dir = e.clone().sub(o).normalize();
+  const o = new V3(c.pos.x, c.pos.y + c.h - .12, c.pos.z), e = new V3(...end).divideScalar(100), dir = e.clone().sub(o).normalize();
   if (u) { u.kick = 1; u.flashT = .05; u.flashK = gf.flash; u.flashQ = false; }
   const m = u && u.gun.visible ? u.gun.position.clone().addScaledVector(dir, u.gun.userData.len - .08) : o.clone().addScaledVector(dir, .9);
   if (gf.tracer && Math.random() < 1 / (gf.tracer + 1)) tracer(m, e);
