@@ -137,7 +137,7 @@ export function updateHUD(dt) {
     let sx = (_p.x + 1) / 2 * innerWidth, sy = (1 - _p.y) / 2 * innerHeight - 12;
     if (pal && (_p.z > 1 || sx < 40 || sx > innerWidth - 40 || sy < 50 || sy > innerHeight - 120)) { if (_p.z > 1) { sx = innerWidth - sx; sy = innerHeight - 120; } sx = clamp(sx, 40, innerWidth - 40); sy = clamp(sy, 50, innerHeight - 120); } // a friend off-screen or behind you: their chevron waits at the edge on their side
     const vis = t.a > 0 && (_p.z < 1 || pal); t.el.style.display = vis ? 'block' : 'none';
-    if (vis) { t.el.classList.toggle('pal', pal); if (pal) t.el.style.setProperty('--hp', `${Math.round(c.hp)}%`); t.el.dataset.n = S.mateNames !== false && (pal || c.pos.distanceTo(P.pos) < 25) ? c.name : ''; t.el.style.opacity = op(t.a); t.el.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-100%)`; } // (a teammate's name shows over the chevron when close)
+    if (vis) { t.el.classList.toggle('pal', pal); if (pal) t.el.style.setProperty('--hp', `${Math.round(c.hp)}%`); const d = c.pos.distanceTo(P.pos); t.el.dataset.n = S.mateNames !== false && (pal || d < 25) ? c.name + (pal && d >= 25 ? ` · ${Math.round(d)} m` : '') : ''; t.el.style.opacity = op(t.a); t.el.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-100%)`; } // (a teammate's name shows over the chevron when close)
   }
   for (const [c, t] of chev) if (!chars.includes(c)) { t.el.remove(); chev.delete(c); } // players who left, last match's bots
   for (const p of view.pings) { if (view.muted.has(p.by.name) && !p.by.isPlayer || p.help && p.by === P) continue; // pings in the world: a yellow diamond and the distance over the spot (kept on screen)
