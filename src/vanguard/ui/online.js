@@ -6,9 +6,10 @@ import { $, esc } from '../core/util.js';
 import { S } from '../core/settings.js';
 import { DIFF } from '../config/tuning.js';
 import { MAX_PLAYERS, cleanCode } from '../net/net.js';
-import { LOBBY, NET, ONLINE_MODES, hostRoom, joinRoom, kickPlayer, leaveRoom, lobbySay, setReady, myName, setName, setOption, watchLobby } from '../net/sync.js';
+import { LOBBY, NET, ONLINE_MODES, hostRoom, joinRoom, kickPlayer, leaveRoom, lobbySay, netSay, setReady, myName, setName, setOption, watchLobby } from '../net/sync.js';
 import { MODE_ID } from '../config/modes.js';
 import { MAP } from '../world/maps.js';
+import { match } from '../core/state.js';
 
 const fillPings = () => { for (const s of document.querySelectorAll('#online [data-ms]')) { const ms = NET.host ? NET.pings.get(s.dataset.ms) : NET.ping; s.textContent = ms == null ? '' : `${ms} ms`; } }; // host: each friend's ms; a friend: their own ms to the host
 setInterval(() => { if (NET.on) fillPings(); }, 2000);
@@ -51,3 +52,7 @@ export function renderOnline() {
   if (!btn.disabled || btn.dataset.wait) { const wait = NET.client; btn.disabled = wait; btn.dataset.wait = wait ? '1' : ''; btn.textContent = wait ? 'WAITING' : 'DEPLOY'; }
 }
 watchLobby(renderOnline);
+// typed chat in an online match: Enter opens the line, Enter sends it, Esc or an empty line closes it (the lobby has its own chat)
+addEventListener('keydown', e => { if ((e.code !== 'Enter' && e.code !== 'NumpadEnter') || !NET.on || !LOBBY.started || !['live', 'countdown'].includes(match.state) || match.paused) return; e.preventDefault(); const b = $('mChat'); b.hidden = false; b.value = ''; b.focus(); });
+$('mChat').onkeydown = e => { e.stopPropagation(); const b = e.target; if (e.key === 'Enter') netSay(b.value); if (e.key === 'Enter' || e.key === 'Escape') { b.hidden = true; b.blur(); } };
+$('mChat').onblur = e => { e.target.hidden = true; };

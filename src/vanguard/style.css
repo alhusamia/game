@@ -90,6 +90,7 @@ input:focus-visible{outline:none;box-shadow:var(--glow-focus)}
 #topc{position:absolute;top:20px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;background:rgba(11,13,16,.6);border:1px solid var(--border-subtle);border-radius:var(--r-md);padding:6px 16px}
 #topc .sc{font-size:24px;font-weight:700;min-width:40px;text-align:center}
 .ta{color:var(--accent)}.tb{color:var(--amber)}
+#mChat{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);width:min(420px,80vw);padding:8px 12px;border-radius:var(--r-md);background:rgba(11,13,16,.88);border:1px solid var(--amber);color:#fff;font:inherit;font-size:14px;outline:none;pointer-events:auto}#mChat[hidden]{display:none}
 #feed{position:absolute;top:24px;right:24px;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
 .kf{background:rgba(11,13,16,.65);border:1px solid var(--border-subtle);border-radius:var(--r-sm);padding:4px 10px;font-size:13px;font-weight:550;animation:kfIn 180ms var(--ease-out);transition:opacity 400ms}
 @keyframes kfIn{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
