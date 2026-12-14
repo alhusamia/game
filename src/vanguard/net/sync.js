@@ -165,7 +165,7 @@ let hostGone = () => {}; export const setHostGone = f => { hostGone = f; };
 
 function lateJoin(m, pid) { // a friend joining a match in progress takes over a bot: their own soldier if they dropped out, else one on the side with fewer people
   const name = String(m.name || 'Player').slice(0, 16), people = t => chars.filter(x => !x.bot && x.team === t).length;
-  const c = chars.find(x => x.bot && x.name === name + ' (bot)') || chars.filter(x => x.bot).sort((a, b) => people(a.team) - people(b.team))[0];
+  const c = chars.find(x => x.bot && x.name === name + ' (bot)') || chars.filter(x => x.bot && !(LOBBY.teams === 'coop' && !FFA && x.team === 1)).sort((a, b) => people(a.team) - people(b.team))[0]; // (Friends vs bots: never the bots' side)
   if (!c) return send({ t: 'bad', why: 'That match has already started and has no bot to take over. Ask the host to let you in after it ends.' }, pid);
   if (c.name !== name + ' (bot)') c.kills = c.deaths = c.assists = 0; // (a bot's score isn't theirs; their own soldier keeps its score)
   Object.assign(c, { bot: false, remote: pid, aimHold: true, name, target: null, net: { tgt: new V3(), have: false } });

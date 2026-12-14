@@ -33,9 +33,13 @@ XP, levels and unlocks stay on each player's own machine.
 ## Not in this version
 
 - **Killstreaks** all work online. The host does the damage for strikes, sentries and the guided missile; a chopper gunner's shots are hit claims like any other shot.
-- **A friend who leaves mid-match** turns into a bot.
+- **A friend who leaves mid-match** turns into a bot. **Joining mid-match** works: a friend who opens the link while a match runs takes over a bot (their own soldier, score kept, if they dropped out). A room with no bots refuses until the match ends.
+- **Everyone plays in the host's weather.** A friend's game reloads into it, like it does for the map; their own setting comes back when they leave.
+- **A hidden host tab keeps the match running** (a worker timer drives the game while the browser gives the tab no frames).
+- **Connection trouble** shows on a friend's screen after 1.5 s without updates from the host, and "no signal" on the host's scoreboard for a friend; the heartbeat drops a player after 10 s.
+- **Typed chat**: Enter in an online match.
 - **If the host leaves,** the match ends for everyone, with a message.
-- **No relay server.** Some strict networks (corporate, university, some mobile) block direct connections; the joiner then sees "Could not reach that room". The fix, if friends hit it, is a free TURN relay tier, which needs an account.
+- **Relay:** PeerJS falls back to its free public TURN relay (eu-0 / us-0.turn.peerjs.com) when a direct connection fails. It's shared and not guaranteed; if strict networks (corporate, university, some mobile) still see "Could not reach that room", a dedicated TURN service is the fix, which needs an account.
 - **The host's connection matters.** Everyone plays through it.
 - **The pause menu does not pause online.** The match keeps running.
 
