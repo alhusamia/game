@@ -19,7 +19,7 @@ import { lock } from '../input/input.js';
 import { A, camera, renderer, scene } from '../render/scene.js';
 import { pickShowcase, showcaseArt } from '../render/showcase.js';
 import { showPodium } from '../render/podium.js';
-import { LOBBY, NET, hostStart, setDeployFlow, setHostGone } from '../net/sync.js';
+import { LOBBY, NET, hostStart, netRematch, setDeployFlow, setHostGone } from '../net/sync.js';
 import { cycleGun, pickClass, renderClasses, renderPick } from './loadout-editor.js';
 import { renderOnline } from './online.js';
 import { MAP, MAPS, MAP_ID } from '../world/maps.js';
@@ -243,7 +243,7 @@ export function showResults() {
   const next = Object.entries(MAPS).filter(([id, m]) => !m.practice && id !== MAP_ID).sort(() => Math.random() - .5).slice(0, 3); // next map: three others, one click plays there (offline; online the host changes it in the lobby)
   $('rMaps').hidden = NET.on || MODE.practice; $('rMaps').innerHTML = `<span class="label" style="margin-right:4px">Next map</span>` + next.map(([id, m]) => `<button class="btn secondary" data-id="${id}">${esc(m.name)}</button>`).join('');
   for (const b of $('rMaps').querySelectorAll('button')) b.onclick = () => { S.map = b.dataset.id; saveS(); SND.click(); sessionStorage.vgDeploy = '1'; location.reload(); }; // maps are built at load
-  $('again').disabled = NET.client; $('again').textContent = NET.client ? 'WAITING FOR HOST' : 'PLAY AGAIN';
+  $('again').disabled = false; $('again').textContent = NET.client ? 'READY FOR ANOTHER' : 'PLAY AGAIN';
   const rows = [['Daily challenge', dl.done && !was ? XP.daily : 0], ['Weekly challenge', wk.done && !wasW ? XP.weekly : 0], ['Kills', P.kills * XP.kill], ['Headshots', P.headshots * XP.headshot], ['Assists', P.assists * XP.assist], [win ? 'Match win' : 'Match loss', win ? XP.win : XP.loss],
     ['Match completion', XP.completion], ['First blood', match.firstKill === P ? XP.firstKill : 0], ['Revenge', (match.revenge || 0) * XP.revenge], ['Longshots', (match.longshots || 0) * XP.longshot], ['Clutch rounds', (match.clutches || 0) * XP.clutch], ['5-kill streak', P.best >= 5 ? XP.streak5 : 0], ['Flag captures', P.caps * XP.cap], ['Kills confirmed', P.tags * XP.tag], ['Kills denied', P.denies * XP.deny]].filter(r => r[1] > 0);
   const di = S.diff === 4 ? Math.round(match.adapt ?? 1) : S.diff; // (Adaptive: where the bots ended up)
@@ -281,7 +281,7 @@ export function showResults() {
   if (kept) { const old = JSON.parse(kept); for (const k of Object.keys(prof)) if (!(k in old)) delete prof[k]; Object.assign(prof, old); saveP(); $('rScore').innerHTML += ' <span class="sm">· watched, not counted</span>'; } // (put back after everything above wrote to it)
   wireSounds();
 }
-$('again').onclick = () => { if (NET.client) return; SND.click(); $('deployBtn').onclick(); }; // (online, only the host starts the next match)
+$('again').onclick = () => { SND.click(); if (NET.client) { netRematch(); $('again').disabled = true; $('again').textContent = 'WAITING FOR HOST'; return; } $('deployBtn').onclick(); }; // (online, only the host starts the next match)
 $('toMenu').onclick = () => { SND.click(); toDeploy(); };
 $('rCopy').onclick = async () => { const x = prof.recent?.[0]; if (!x) return; SND.click(); // the match you just finished, as one line to paste to friends
   const mates = chars.filter(c => !c.bot && !c.isPlayer).map(c => c.name); // online: the friends in that match

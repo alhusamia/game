@@ -98,7 +98,9 @@ function applyRoster(roster, mine) { // both sides: the soldiers of this match, 
   document.body.classList.add('net'); // (the HUD hides what online play leaves out)
 }
 function setGun(c, wid, sk = '') { const u = c.mesh?.userData; sk = SKINS[sk] ? sk : ''; if (!u || u.gunId === wid + sk) return; scene.remove(u.gun); u.gun = wearSkin(botRifle(wid), wid, sk); u.gun.visible = false; scene.add(u.gun); u.gunId = wid + sk; c.wid = wid; c.sk = sk; c.G = stats(wid); } // sk: the player's skin (checked: only known names)
+const ready = new Set(); export const netRematch = () => send({ t: 're' });
 export function hostStart() { // the host's Deploy: everyone into the match
+  ready.clear();
   if (!NET.host) return false;
   const roster = buildRoster(); applyRoster(roster, 'host'); for (const p of LOBBY.players) delete p.ready; // (asked again for the next match)
   for (const p of LOBBY.players) if (p.pid !== 'host') send({ t: 'start', roster, you: p.pid, mode: MODE_ID, map: MAP_ID, diff: S.diff }, p.pid);
@@ -194,6 +196,7 @@ function hostMsg(m, pid) {
     if (m.wid && WEAPONS[m.wid] && (m.wid !== c.wid || (m.sk || '') !== (c.sk || ''))) setGun(c, m.wid, m.sk);
   } else if (m.t === 'fx' && c && vec(m.e, 3) && !tooSoon(c, 'fxAt', .04)) { shotFx(c, m.e); queue({ t: 'shot', c: c.nid, e: m.e }); } // (finite numbers, at most 25 shots a second)
   else if (m.t === 'ks' && c) ksHost(m, c); // a friend used a killstreak
+  else if (m.t === 're' && c && match.state === 'results') { ready.add(pid); document.getElementById('again').textContent = `PLAY AGAIN · ${ready.size} ready`; } // a friend's Ready for another, on the host's results screen
   else if (m.t === 'msg' && c && typeof m.s === 'string') { const t = m.s.trim().slice(0, 80); if (!t || tooSoon(c, 'msgAt', 1)) return; showChat(c, 0, t); flagChat({ n: c.name, s: t }); queue({ t: 'msg', s: t, by: c.nid }); } // a friend's typed line (at most one a second)
   else if (m.t === 'chat' && c && CHAT[m.i] && Number.isInteger(m.i)) { if (tooSoon(c, 'chatAt', 2)) return; if (c.team === player.team) showChat(c, m.i); queue({ t: 'chat', i: m.i, by: c.nid }); if (m.i === 0 && c.alive) { addPing(c.pos.x, c.pos.z, c); view.pings.at(-1).help = true; } } // a friend's "Need help" calls a bot over too (game/bots.js)
   else if (m.t === 'spray' && c && Array.isArray(m.p) && m.p.length === 6) { if (tooSoon(c, 'sprayAt', 1)) return; const e = { t: 'spray', p: m.p.map(x => clamp(+x || 0, -500, 500)), c: SPRAY_COLS[m.c] ? m.c : 'red', by: c.nid }; sprayIn(e, c); queue(e); } // (passed on cleaned)
