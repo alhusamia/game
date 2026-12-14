@@ -264,7 +264,7 @@ function event(ev) { // host events, replayed on a friend's game
   else if (ev.t === 'left') { const c = byNid(ev.by); if (c && c !== player && !c.name.endsWith(' (bot)')) { c.bot = true; leftNote(c); } }
   else if (ev.t === 'joined') { const c = byNid(ev.by); if (c && c !== player && typeof ev.name === 'string') { c.name = ev.name.slice(0, 16); c.bot = false; joinNote(c); } } // a friend joined the match in progress
   else if (ev.t === 'msg') { const by = byNid(ev.by); if (by && by !== player && typeof ev.s === 'string') { showChat(by, 0, ev.s.slice(0, 80)); flagChat({ n: by.name, s: ev.s.slice(0, 80) }); } }
-  else if (ev.t === 'chat') { const by = byNid(ev.by); if (by && by !== player && by.team === player.team && Number.isInteger(ev.i) && CHAT[ev.i]) showChat(by, ev.i); }
+  else if (ev.t === 'chat') { const by = byNid(ev.by); if (by && by !== player && by.team === player.team && Number.isInteger(ev.i) && CHAT[ev.i]) { showChat(by, ev.i); if (ev.i === 0 && by.alive) { addPing(by.pos.x, by.pos.z, by); view.pings.at(-1).help = true; } } } // "Need help" (a friend's or the host's): the help ping where they stand, as the host gets
   else if (ev.t === 'spray') { const by = byNid(ev.by); if (by && by !== player && Array.isArray(ev.p) && ev.p.length === 6) sprayIn(ev, by); }
   else if (ev.t === 'ping') { const by = byNid(ev.by); if (by && by !== player && by.team === player.team && Array.isArray(ev.p)) { addPing(+ev.p[0] || 0, +ev.p[1] || 0, by, ev.e === 1); if (ev.h === 1) view.pings.at(-1).help = true; SND.click(); } } // (h: a hurt bot's call for help, green)
   else if (ev.t === 'kc') kcEvent(ev, byNid);
