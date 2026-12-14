@@ -214,7 +214,7 @@ function applySnap(m) {
   for (const [nid, x, y, z, yaw, pitch, h, alive, hp, vx, vz, wid, sp, k, d, a, sk = '', cp = 0, tg = 0, dn = 0] of m.ch) {
     const c = byNid(nid); if (!c) continue;
     Object.assign(c, { kills: k, deaths: d, assists: a, caps: +cp || 0, tags: +tg || 0, denies: +dn || 0 }); // (the scoreboard's objective column)
-    if (c === player) { if (player.alive) player.hp = hp; continue; } // your own position is yours; your health is the host's
+    if (c === player) { if (player.alive) player.hp = hp; continue; } c.hp = hp; // your own position is yours; your health is the host's (everyone's: the death screen's "HP left")
     c.net.tgt.set(x, y, z); if (!c.net.have) c.pos.set(x, y, z); c.net.have = true;
     Object.assign(c, { yaw, pitch, h, hp, sprinting: !!sp, aimHold: !sp }); c.vel.set(vx, 0, vz);
     if (wid && WEAPONS[wid] && (wid !== c.wid || sk !== (c.sk || ''))) setGun(c, wid, sk);
