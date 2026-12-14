@@ -160,6 +160,7 @@ NET.onPeerLeft = pid => { // host: a friend closed their game; mid-match their s
   const c = chars.find(x => x.remote === pid); if (c) { c.remote = null; c.bot = true; c.aimHold = false; if (LOBBY.started) { leftNote(c); queue({ t: 'left', by: c.nid }); } else c.name += ' (bot)'; } // (mid-match: say so in everyone's kill feed)
   changed();
 };
+addEventListener('beforeunload', e => { if (NET.host && NET.conns.size && (match.state === 'live' || match.state === 'countdown')) e.preventDefault(); }); // closing or reloading the host's tab ends the match for everyone: the browser asks first
 NET.onHostLost = () => { LOBBY.players = []; LOBBY.started = false; LOBBY.msg = 'The host left, so the match ended.'; LOBBY.err = true; restoreOffline(); changed(); hostGone(); };
 let hostGone = () => {}; export const setHostGone = f => { hostGone = f; };
 
