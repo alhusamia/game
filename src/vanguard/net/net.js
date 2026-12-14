@@ -6,13 +6,13 @@ const loadPeer = () => import('peerjs').then(m => m.Peer); // loaded on first us
 export const PROTOCOL = 7, MAX_PLAYERS = 6;
 const PREFIX = 'vanguard-game-v1-', LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I: codes are read aloud and typed
 export const NET = {
-  on: false, host: false, client: false, code: '', myPid: '', peer: null, conns: new Map(), hostConn: null, ping: null, pings: new Map(), /* ping: a friend's ms to the host; pings: the host's ms to each friend */
+  on: false, host: false, client: false, code: '', myPid: '', peer: null, conns: new Map(), hostConn: null, ping: null, heardAt: 0, pings: new Map(), /* ping: a friend's ms to the host; pings: the host's ms to each friend */
   onMessage: null, onPeerLeft: null, onHostLost: null, onStatus: null, // set by net/sync.js
 };
 const status = (s, err = false) => NET.onStatus?.(s, err);
 // heartbeat: a closed tab can take WebRTC half a minute to notice, so both sides say "still here" every 2 s and give up after 10 s of silence
 const heard = new Map(); let beat = 0;
-const got = (d, from) => { heard.set(from, performance.now()); if (d?.t !== 'hb') return NET.onMessage?.(d, from);
+const got = (d, from) => { heard.set(from, performance.now()); if (d?.t !== 'hb') { if (NET.client) NET.heardAt = performance.now(); return NET.onMessage?.(d, from); } // heardAt: the host's last game update (the HUD's Connection trouble notice)
   if (typeof d.s === 'number') (NET.host ? NET.conns.get(from) : NET.hostConn)?.send({ t: 'hb', e: d.s }); // ping: each side stamps its beat, the other echoes the stamp
   if (typeof d.e === 'number') { const ms = Math.round(performance.now() - d.e); if (NET.host) NET.pings.set(from, ms); else NET.ping = ms; } };
 function heartbeat() {
