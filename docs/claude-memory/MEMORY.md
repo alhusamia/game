@@ -1,0 +1,12 @@
+- [Asset upgrade workflow](feedback-vanguard-assets-workflow.md) — free CC0 only, user downloads, before/after preview, commit on approval
+- [Viewmodel check](feedback-vanguard-viewmodel-check.md) — verify gun/hand changes in full-size frames, CS/COD hip look, scope overlay
+- [Frame stepping in hidden pane](reference-vanguard-frame-stepping.md) — capture Vanguard animation frames when rAF is throttled
+- [Review every combo](feedback-vanguard-review-every-combo.md) — render + rate every gun×attachment, several angles, before reporting done
+- [Mid-line comments](feedback-vanguard-midline-comments.md) — scripted // comments must go at the end of the line, not mid-line
+- [Fair bot playtests](reference-vanguard-fair-bot-playtest.md) — bench idle player + one enemy bot, or team wins skew
+- [S&D Plaza plants](project-vanguard-sd-plaza-plants.md) — hidden staging (bf0644a) + 30 m defender rotation (735aaf8); fuse/plant-rule tweaks were dead ends
+- [Check ideas exist](feedback-vanguard-check-ideas-exist.md) — grep/screenshot each proposed round idea first; 3 rounds proposed existing features
+- [Continuous rounds](feedback-vanguard-continuous-rounds.md) — from round 22 run rounds back to back, no check-in question
+- [Push after local test + build](feedback-vanguard-no-push-without-ok.md) — test locally, npm run build, then push and watch the deploy run
+- [Deployed link](reference-vanguard-deployed-link.md) — vanguard.alhusamia-yazan.workers.dev/vanguard; user deploys, then I test there (online too)
+- [Dev console imports](reference-vanguard-dev-module-import.md) — import Vanguard modules via their ?t= URL on dev, or a 2nd copy breaks the tab

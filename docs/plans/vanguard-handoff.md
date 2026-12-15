@@ -8,7 +8,9 @@ Read this first when continuing Vanguard on a new machine. It holds the working 
 2. Sign in to GitHub on the new machine (`gh auth login`), so pushes and `gh run list` work.
 3. Run `npm run dev` for the dev server (vanguard.html) and `npm test` for the tests (34 pass as of round 300). `npm run build` builds the game and checks the size budget.
 4. `.claude/launch.json` has two servers, `games` (Vite dev, port 5173) and `build-preview` (vite preview, port 4173).
-5. Claude's memory notes don't travel with the repo (they live in `~/.claude/projects/...`). Their content is copied into "Rules" and "Testing tricks" below. Ask Claude to save them as memory again on the new laptop if you want.
+5. Claude's memory notes don't travel with the repo (they live in `~/.claude/projects/...`). Their content is copied into "Rules" and "Testing tricks" below (as of round 340). The note files themselves are copied in `docs/claude-memory/`: on the new laptop, ask Claude to save them as its memory again.
+6. The browser test helpers Claude kept in a tab are in `docs/plans/vanguard-test-helpers.md`, and its per-round check script is `scripts/check-round.sh`.
+7. To pick up where the last batch stopped, say "continue with round 341-360".
 
 ## The project
 
@@ -45,7 +47,7 @@ For each round:
    - Save localStorage first and restore it after: `vanguard-profile`, `vanguard-settings`, `vanguard-classes`, `vanguard-news`.
    - Never invent profile data.
 5. **Run `npm run build`.** The main JS must stay under **345 kB gzip**; it's 338.3 kB now. The limit is in `scripts/size-limit.mjs`; the owner approved raising it from 340 to 345 kB. Since round 321 the build minifies with terser (2 compress passes, `vite.config.js`; a build-only dev dependency), which saved 6.7 kB over esbuild.
-6. **Smoke-test the built game** (`build-preview`, port 4173): Play → DEPLOY → Deploy → the timer runs → quit to the menu.
+6. **Smoke-test the built game** (`build-preview`, port 4173): Play → DEPLOY → Deploy → the timer runs → quit to the menu. `scripts/check-round.sh` does steps 3 and 5 and serves the build on port 4190; the console snippets for the smoke test, saving and restoring localStorage, and two-tab online tests are in `docs/plans/vanguard-test-helpers.md`.
 7. **Commit and push.**
    - Message form: `Vanguard: round N - <what changed, in plain words>. Checked first: ... Tested: ... npm test 34/34; build X / 345 kB, built game runs and leaves to the menu`
    - Use `scripts/commit-round.sh N msg.txt`. Files outside `src/vanguard`, `vanguard.html` and `tests` must be `git add`-ed by hand first.
@@ -105,6 +107,8 @@ At the end of each batch of 20:
 - **Scopes and shots:** hold breath, 2× scope zoom and the enemy scope glint, vapour trails on sniper shots.
 - **Settings and HUD:** HUD size and opacity settings, the HUD auto-scales on tall screens, Show footsteps (with gunfire marks), Reset to defaults.
 - **Killstreaks:** UAV, Counter-UAV, Care Package, Mortar, Airstrike, Sentry, Guided Missile, Chopper Gunner, Juggernaut, Carpet Bomber, Final Strike.
+- **Online (rounds 321-340):** a friend's green chevron (name, distance, health bar, kept at the screen edge), larger green minimap dot and kill-feed dot; respawning near a friend; help pings for everyone; the last 5 chat lines on the scoreboard; READY FOR ANOTHER and "PLAY AGAIN · N ready"; the lobby ready chime; the pick countdown; invite link for everyone in the lobby; the kept room code; the host's killstreak check.
+- **Live host:** Cloudflare Workers doesn't gzip .glb/.hdr, so `npm run build` writes .gz copies (`scripts/gzip-assets.mjs`) that `render/scene.js` unpacks; a missing file returns index.html with status 200.
 
 ## Open risks and follow-ups (as of round 340)
 
@@ -114,6 +118,7 @@ At the end of each batch of 20:
 - Online weather is fixed when the room opens: an online host's weather change applies after leaving the room (Settings says so).
 - Joining mid-match needs a bot to take over. In a No-bots room a late friend waits in the lobby (they get no snapshots) and comes in on the next Deploy or Play again. A kicked player can rejoin with the code.
 - **Network version 9.** Rounds 304-316 made snapshots, friend updates, shot events and flag/zone state whole numbers. It stayed 9 in rounds 321-340: round 322's results-screen "ready" message is ignored by a host that doesn't know it, and round 336 places the help ping from positions friends already had. A friend on an older page is told to reload; any new field in a message needs the same cm/milliradian encoding and a version bump.
+- Round 340 was tested on the live link (2026-12-15, two tabs on one machine): lobby, ready count, pick countdown, the friend's green chevron/minimap dot/kill-feed dot, scoreboard chat and help pings both ways worked. Once, a friend's first "Need help" reached the host's chat without the ping; a repeat worked. Not checked live: Ready for another (needs a 10-minute match) and respawning near a friend.
 - Not tested across real networks in rounds 301-340: all online tests were two tabs on one machine (ping 1 ms). Test on the deployed link with the owner's phone or a second network after deploying.
 - The host's "Leave site?" prompt only shows if the host clicked in the page since it loaded (a browser rule).
 - No prone; no destructible glass (windows are merged decoration).
